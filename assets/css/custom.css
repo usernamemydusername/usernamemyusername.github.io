@@ -392,17 +392,22 @@ html[data-art] .page-footer a { color: var(--art-muted); }
 .art-seal-stamp svg { display: block; width: 100%; height: 100%; }
 html:not(.dark) .art-seal-stamp { mix-blend-mode: multiply; }
 
-/* ---------- Chinese pages ---------- */
+/* ---------- Chinese pages ----------
+   Name and section titles in a splashed running-script brush (云峰飞云体); body text in
+   clerical script (阿里妈妈刀隶体). Both are subsets made by tools/subset-fonts.py;
+   anything missing falls back to Noto Serif SC. */
+@font-face { font-family: "ArtBrush"; src: url("/fonts/art-brush.woff2") format("woff2"); font-display: swap; unicode-range: U+2E80-2FDF, U+3000-303F, U+3100-312F, U+31C0-31EF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
+@font-face { font-family: "ArtLishu"; src: url("/fonts/art-lishu.woff2") format("woff2"); font-display: swap; unicode-range: U+2E80-2FDF, U+3000-303F, U+3100-312F, U+31C0-31EF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF; }
 html[lang^="zh"][data-art] {
-  --art-font-display: "Noto Serif SC", "Songti SC", serif;
-  --art-font-body: "Noto Serif SC", "Noto Serif", serif;
+  --art-font-display: "ArtBrush", "Noto Serif SC", serif;
+  --art-font-body: "ArtLishu", "Noto Serif SC", "Noto Serif", serif;
 }
-html[lang^="zh"][data-art] body { letter-spacing: 0.02em; }
+html[lang^="zh"][data-art] body { letter-spacing: 0.04em; }
 html[lang^="zh"][data-art] h1, html[lang^="zh"][data-art] h2, html[lang^="zh"][data-art] h3,
-html[lang^="zh"][data-art] .text-3xl, html[lang^="zh"][data-art] .section-subheading { font-weight: 400; letter-spacing: 0.1em; }
-html[lang^="zh"][data-art] .hbb-section .text-3xl.font-bold { font-size: 2.2rem; font-weight: 600; letter-spacing: 0.22em; }
+html[lang^="zh"][data-art] .text-3xl, html[lang^="zh"][data-art] .section-subheading { font-weight: 400; letter-spacing: 0.08em; }
+html[lang^="zh"][data-art] .hbb-section .text-3xl.font-bold { font-size: 2.8rem; }
 html[lang^="zh"][data-art] .portrait-title h3 { font-family: var(--art-font-body); letter-spacing: 0.02em; }
-html[lang^="zh"][data-art] .portrait-title .text-3xl { font-family: "Long Cang", var(--art-font-brush); font-size: 3.6rem; letter-spacing: 0.06em; margin-top: 1.4rem; }
-html[lang^="zh"][data-art] .navbar-brand { font-family: "Long Cang", var(--art-font-brush); font-size: 2rem; font-weight: 400; }
-html[lang^="zh"][data-art] .nav-link { font-family: "Noto Serif SC", serif; font-size: 1rem; letter-spacing: 0.18em; }
-html[lang^="zh"][data-art] .prose { line-height: 1.95; }
+html[lang^="zh"][data-art] .portrait-title .text-3xl { font-family: "ArtBrush", var(--art-font-brush); font-size: 3.8rem; letter-spacing: 0.04em; margin-top: 1.4rem; }
+html[lang^="zh"][data-art] .navbar-brand { font-family: "ArtBrush", var(--art-font-brush); font-size: 2.1rem; font-weight: 400; }
+html[lang^="zh"][data-art] .nav-link { font-family: "ArtLishu", "Noto Serif SC", serif; font-size: 1.05rem; letter-spacing: 0.2em; }
+html[lang^="zh"][data-art] .prose { line-height: 2; font-size: 1.08em; }

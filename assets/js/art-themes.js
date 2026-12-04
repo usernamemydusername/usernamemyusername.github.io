@@ -291,7 +291,10 @@
       m.ox *= 0.94; m.oy *= 0.94;
     }
     var top = f((m.x / W) * 0.94 + 0.03) / 900 * H;
-    var wave = reduceMotion ? 0 : Math.sin(m.x * 0.012 + t / 1400 + m.l) * amp * Math.exp(-m.dy / (H * 0.08));
+    // no travelling wave: the ridge line itself never moves. Particles glide along the
+    // slope (m.v) and only those inside the body breathe a little, each on its own phase,
+    // so the silhouette stays whole like a real mountain.
+    var wave = reduceMotion ? 0 : Math.sin(t / 2400 + m.ph) * amp * 0.35 * (1 - Math.exp(-m.dy / (H * 0.03)));
     m.baseY = top + m.dy + wave + scrollP * (m.l + 1) * -14;
     return [m.x + m.ox, m.baseY + m.oy];
   }
