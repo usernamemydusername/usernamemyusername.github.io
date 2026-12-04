@@ -4,11 +4,10 @@
  *   ink      墨  ink wash on rice paper (default)
  *   night    星  starry night, composed like Ma Yuan's "one corner": a cliff and an old pine
  *               in the lower left, the rest of the picture left to the sky
- *   shanshui 青  blue-green landscape, composed like a long horizontal scroll in the
- *               "A Thousand Li of Rivers and Mountains" manner: massifs rising from water,
- *               azurite tops, malachite slopes, ochre feet, a bridge, houses and a boat
- *   snow     雪  snow scene after Fan Kuan's monumental winter landscapes: the sky washed
- *               dark so the white peak shows, a cold forest of bare trees, a plum branch
+ *   shanshui 青  blue-green landscape: painted like the ink wash, in mineral pigments
+ *               (azurite peaks, malachite slopes) dissolving into the silk
+ *   snow     雪  snow, drawn only with particles: far ridges stippled out of settled snow,
+ *               flakes falling at three depths, a few plum petals in the wind
  *   fusion   融  one hand-scroll that unrolls as you scroll: night -> moonlit ink -> blue-green
  */
 (function () {
@@ -127,8 +126,8 @@
     el("path", { d: d, stroke: color, "stroke-width": "1.3", "stroke-linecap": "round", fill: "none" }, g);
   }
   function buildNight(svg, defs) {
-    grad(defs, "g-night-far", [["0", "#2b2366"], ["1", "#120e35", 0.9]]);
-    grad(defs, "g-cliff", [["0", "#1a1442"], ["0.5", "#100c2e"], ["1", "#06051a"]]);
+    grad(defs, "g-night-far", [["0", "#13284a"], ["1", "#081530", 0.9]]);
+    grad(defs, "g-cliff", [["0", "#0d1a33"], ["0.5", "#07101f"], ["1", "#030810"]]);
     var g = el("g", { class: "m-night" }, svg);
     el("path", { d: area(softRidge(11, 790, 60, 0.5)), fill: "url(#g-night-far)", opacity: "0.75", class: "layer far" }, g);
     el("ellipse", { cx: "1100", cy: "780", rx: "800", ry: "30", filter: "url(#mist)", class: "mist" }, g);
@@ -147,11 +146,11 @@
       if (x > 330 + (y - 420) * 0.35) continue;
       tex += "M" + f1(x) + " " + f1(y) + " q" + f1(8 + r() * 10) + " " + f1(14 + r() * 18) + " " + f1(2 + r() * 6) + " " + f1(34 + r() * 30);
     }
-    el("path", { d: tex, stroke: "#3a3180", "stroke-width": "1.4", fill: "none", opacity: "0.25", "stroke-linecap": "round", filter: "url(#brush)" }, cliff);
+    el("path", { d: tex, stroke: "#2c4870", "stroke-width": "1.4", fill: "none", opacity: "0.25", "stroke-linecap": "round", filter: "url(#brush)" }, cliff);
 
     // an old pine leaning out over the drop
     var pine = el("g", { class: "layer near" }, corner);
-    var bark = "#07051a";
+    var bark = "#030810";
     el("path", { d: "M318 360 C 330 318, 352 300, 392 292 C 440 282, 470 262, 520 232 C 560 210, 600 205, 640 214", stroke: bark, "stroke-width": "11", fill: "none", "stroke-linecap": "round" }, pine);
     el("path", { d: "M392 292 C 420 300, 452 318, 490 318", stroke: bark, "stroke-width": "5", fill: "none", "stroke-linecap": "round" }, pine);
     el("path", { d: "M470 262 C 470 240, 456 222, 440 208", stroke: bark, "stroke-width": "4.5", fill: "none", "stroke-linecap": "round" }, pine);
@@ -166,160 +165,43 @@
     el("path", { d: "M256 359 Q262 356 268 359 L276 374 Q262 378 248 374 Z" }, fig);
   }
 
-  /* ---------- 青 blue-green landscape ---------- */
-  function peakPath(x, base, h, w, lean) {
-    var top = base - h, L = x - w / 2, R = x + w / 2, tx = x + lean * w;
-    return "M" + f1(L) + " " + f1(base) +
-      " C" + f1(L + w * 0.08) + " " + f1(base - h * 0.45) + " " + f1(tx - w * 0.22) + " " + f1(top + h * 0.28) + " " + f1(tx - w * 0.1) + " " + f1(top + h * 0.06) +
-      " Q" + f1(tx) + " " + f1(top - h * 0.03) + " " + f1(tx + w * 0.1) + " " + f1(top + h * 0.07) +
-      " C" + f1(tx + w * 0.22) + " " + f1(top + h * 0.3) + " " + f1(R - w * 0.1) + " " + f1(base - h * 0.4) + " " + f1(R) + " " + f1(base) + " Z";
-  }
-  function massif(g, cx, base, height, width, n, seed, cls) {
-    var r = rng(seed), peaks = [];
-    for (var i = 0; i < n; i++) {
-      var off = i === 0 ? 0 : (r() - 0.5) * width;
-      var h = i === 0 ? height : height * (0.35 + r() * 0.45) * (1 - Math.abs(off) / width * 0.8);
-      peaks.push({ x: cx + off, h: h, w: h * (0.42 + r() * 0.2), lean: (r() - 0.5) * 0.2 });
+  /* ---------- 青 blue-green landscape ----------
+     Painted the same way as the ink wash (soft, bleeding ridges that dissolve into the paper),
+     but in mineral pigments: azurite on the peaks, malachite on the slopes, a little ochre. */
+  function peakRidge(seed, base, amp, count) {
+    var r = rng(seed), peaks = [], pts = [];
+    for (var i = 0; i < count; i++) peaks.push({ x: r() * 1700 - 50, h: amp * (0.4 + r() * 0.6), w: 70 + r() * 150 });
+    for (var x = -50; x <= 1650; x += 8) {
+      var y = 0;
+      for (var j = 0; j < peaks.length; j++) {
+        var p = peaks[j], d = Math.abs(x - p.x) / p.w;
+        if (d < 1) y = Math.max(y, p.h * Math.pow(Math.cos(d * Math.PI / 2), 1.3));
+      }
+      y += Math.sin(x * 0.045 + seed) * 5 + (r() - 0.5) * 6;
+      pts.push([x, base - y]);
     }
-    peaks.sort(function (a, b) { return b.h - a.h; }); // tall ones behind
-    var grp = el("g", { class: cls }, g);
-    peaks.forEach(function (p, idx) {
-      el("path", { d: peakPath(p.x, base, p.h, p.w, p.lean), fill: "url(#g-qing-peak)", stroke: "#24594d", "stroke-width": "1.1", "stroke-opacity": "0.55" }, grp);
-      var top = base - p.h, tx = p.x + p.lean * p.w, d = "";
-      for (var k = 0; k < 3; k++) {
-        var sx = tx + (r() - 0.5) * p.w * 0.25;
-        d += "M" + f1(sx) + " " + f1(top + p.h * (0.12 + k * 0.08)) + " q" + f1(-p.w * (0.08 + r() * 0.1)) + " " + f1(p.h * 0.25) + " " + f1(-p.w * (0.1 + r() * 0.12)) + " " + f1(p.h * (0.5 - k * 0.08));
-      }
-      el("path", { d: d, stroke: "#1f4f48", "stroke-width": "1", fill: "none", opacity: "0.35" }, grp);
-      if (idx % 2 === 0) { // dotted trees at the foot
-        var dots = "";
-        for (var t = 0; t < 7; t++) dots += "M" + f1(p.x - p.w * 0.35 + r() * p.w * 0.7) + " " + f1(base - 4 - r() * p.h * 0.14) + " h0.1";
-        el("path", { d: dots, stroke: "#1d4a3a", "stroke-width": "5", "stroke-linecap": "round", opacity: "0.7" }, grp);
-      }
-    });
-    return grp;
+    return pts;
   }
   function buildShanshui(svg, defs) {
-    grad(defs, "g-qing-peak", [["0", "#1b4f72"], ["0.22", "#22698a"], ["0.48", "#2f8a6e"], ["0.8", "#7da86a"], ["1", "#c9a86c"]]);
-    grad(defs, "g-qing-far", [["0", "#8fb9b8"], ["1", "#e2d6b0", 0.2]]);
-    grad(defs, "g-water", [["0", "#cfe0cf", 0.9], ["1", "#e9dcb6", 0.6]]);
+    grad(defs, "g-qing-1", [["0", "#16506e", 0.95], ["0.25", "#1f6f74", 0.8], ["0.55", "#3d8f6a", 0.45], ["1", "#b89a5e", 0]]);
+    grad(defs, "g-qing-2", [["0", "#2a6a86", 0.75], ["0.4", "#4a9a83", 0.4], ["1", "#9fbf9a", 0]]);
+    grad(defs, "g-qing-3", [["0", "#6c9fae", 0.5], ["0.6", "#9cc0b4", 0.15], ["1", "#c9d8c0", 0]]);
     var g = el("g", { class: "m-qing" }, svg);
-    var far = el("g", { class: "layer far", opacity: "0.7" }, g);
-    var r = rng(5);
-    for (var i = 0; i < 14; i++) {
-      var x = -40 + i * 125 + r() * 50, h = 60 + r() * 90;
-      el("path", { d: peakPath(x, 690, h, h * 1.3, (r() - 0.5) * 0.2), fill: "url(#g-qing-far)" }, far);
-    }
-    el("rect", { x: "-60", y: "700", width: "1720", height: "260", fill: "url(#g-water)", class: "layer far" }, g);
-    var ripples = "";
-    for (var j = 0; j < 46; j++) {
-      var rx = -40 + r() * 1700, ry = 712 + r() * 220, len = 30 + r() * 70;
-      ripples += "M" + f1(rx) + " " + f1(ry) + " q" + f1(len / 4) + " -3 " + f1(len / 2) + " 0 t" + f1(len / 2) + " 0";
-    }
-    el("path", { d: ripples, stroke: "#5f948a", "stroke-width": "0.9", fill: "none", opacity: "0.45", class: "layer far" }, g);
-    massif(g, 330, 728, 500, 520, 8, 31, "layer mid");
-    el("ellipse", { cx: "300", cy: "560", rx: "420", ry: "28", filter: "url(#mist)", class: "mist" }, g);
-    massif(g, 1290, 722, 360, 480, 7, 47, "layer mid");
-    el("ellipse", { cx: "1300", cy: "610", rx: "360", ry: "24", filter: "url(#mist)", class: "mist" }, g);
-    massif(g, 840, 742, 150, 200, 4, 12, "layer near");
-    el("ellipse", { cx: "800", cy: "722", rx: "900", ry: "22", filter: "url(#mist)", class: "mist" }, g);
-    var life = el("g", { class: "layer near" }, g);
-    el("path", { d: "M560 742 Q 700 726 780 738", stroke: "#6b4b2a", "stroke-width": "3", fill: "none" }, life);
-    var posts = "";
-    for (var p = 0; p < 9; p++) posts += "M" + (575 + p * 23) + " " + f1(740 - Math.sin(p / 8 * Math.PI) * 13) + " v12";
-    el("path", { d: posts, stroke: "#6b4b2a", "stroke-width": "1.5" }, life);
-    el("path", { d: "M656 726 h22 v-10 h-22 Z", fill: "#f2ead6", stroke: "#6b4b2a", "stroke-width": "1" }, life);
-    el("path", { d: "M650 717 L667 706 L684 717 Z", fill: "#3b3b3b" }, life);
-    [[200, 724], [228, 726], [420, 722], [1210, 716], [1236, 719]].forEach(function (hs) {
-      el("rect", { x: hs[0], y: hs[1] - 8, width: "16", height: "8", fill: "#f4ecd8", stroke: "#6b4b2a", "stroke-width": "0.8" }, life);
-      el("path", { d: "M" + (hs[0] - 3) + " " + (hs[1] - 8) + " L" + (hs[0] + 8) + " " + (hs[1] - 15) + " L" + (hs[0] + 19) + " " + (hs[1] - 8) + " Z", fill: "#3b3b3b" }, life);
-    });
-    el("path", { d: "M1010 812 Q1040 822 1072 812 Q1062 819 1040 820 Q1020 819 1010 812 Z", fill: "#5a3b22" }, life);
-    el("circle", { cx: "1046", cy: "804", r: "2.4", fill: "#2a2a2a" }, life);
-    el("path", { d: "M1056 812 L1080 798", stroke: "#5a3b22", "stroke-width": "1.2" }, life);
+    el("path", { d: area(peakRidge(5, 600, 230, 12)), fill: "url(#g-qing-3)", filter: "url(#ink-far)", class: "layer far" }, g);
+    el("ellipse", { cx: "600", cy: "640", rx: "800", ry: "40", filter: "url(#mist)", class: "mist" }, g);
+    el("path", { d: area(peakRidge(17, 720, 330, 8)), fill: "url(#g-qing-2)", filter: "url(#ink-edge)", class: "layer mid" }, g);
+    el("ellipse", { cx: "1050", cy: "770", rx: "700", ry: "36", filter: "url(#mist)", class: "mist" }, g);
+    el("path", { d: area(peakRidge(29, 870, 300, 6)), fill: "url(#g-qing-1)", filter: "url(#ink-edge)", class: "layer near" }, g);
   }
 
-  /* ---------- 雪 snow ---------- */
-  function tree(x, y, len, ang, depth, w, r, ink, snow) {
-    var x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
-    var bend = (r() - 0.5) * len * 0.25;
-    var mx = (x + x2) / 2 + Math.cos(ang + Math.PI / 2) * bend, my = (y + y2) / 2 + Math.sin(ang + Math.PI / 2) * bend;
-    ink.push(["M" + f1(x) + " " + f1(y) + " Q" + f1(mx) + " " + f1(my) + " " + f1(x2) + " " + f1(y2), w]);
-    if (depth <= 4 && Math.abs(Math.sin(ang)) < 0.85) snow.push("M" + f1(x) + " " + f1(y - w * 0.6) + " Q" + f1(mx) + " " + f1(my - w * 0.6) + " " + f1(x2) + " " + f1(y2 - w * 0.6));
-    if (depth === 0) return;
-    var kids = depth > 3 ? 2 + (r() < 0.4 ? 1 : 0) : 2;
-    for (var i = 0; i < kids; i++) {
-      var na = ang + (i - (kids - 1) / 2) * (0.5 + r() * 0.35) + (r() - 0.5) * 0.3;
-      tree(x2, y2, len * (0.62 + r() * 0.16), na, depth - 1, w * 0.68, r, ink, snow);
-    }
-  }
-  function drawTree(g, x, y, h, seed) {
-    var r = rng(seed), ink = [], snow = [];
-    tree(x, y, h * 0.34, -Math.PI / 2 + (r() - 0.5) * 0.15, 6, 7 + h / 60, r, ink, snow);
-    ink.forEach(function (s) { el("path", { d: s[0], stroke: "#202428", "stroke-width": f1(Math.max(0.6, s[1])), fill: "none", "stroke-linecap": "round" }, g); });
-    el("path", { d: snow.join(" "), stroke: "#fbfcfd", "stroke-width": "1.6", fill: "none", "stroke-linecap": "round", opacity: "0.95" }, g);
-  }
-  function blossom(g, x, y, s, r) {
-    for (var i = 0; i < 5; i++) {
-      var a = i / 5 * Math.PI * 2 + r();
-      el("circle", { cx: f1(x + Math.cos(a) * s * 0.9), cy: f1(y + Math.sin(a) * s * 0.9), r: f1(s * 0.75), fill: "#c4352b" }, g);
-    }
-    el("circle", { cx: f1(x), cy: f1(y), r: f1(s * 0.45), fill: "#f1c35b" }, g);
-  }
-  function buildSnow(svg, defs) {
-    grad(defs, "g-snow-peak", [["0", "#ffffff"], ["0.35", "#f2f5f7"], ["0.75", "#d3dae0"], ["1", "#a9b3bc"]]);
-    var sb = el("filter", { id: "snow-blur", filterUnits: "userSpaceOnUse", x: "-100", y: "0", width: "1800", height: "1000" }, defs);
-    el("feGaussianBlur", { stdDeviation: "7" }, sb);
-    var g = el("g", { class: "m-snow" }, svg);
-    var mtn = el("g", { class: "layer far" }, g);
-    var r = rng(77);
-    [[[-60, 760], [-60, 470], [60, 430], [170, 470], [280, 420], [400, 520], [470, 620], [520, 760]],
-      [[1080, 760], [1150, 560], [1250, 430], [1340, 470], [1440, 380], [1560, 430], [1660, 420], [1660, 760]],
-      [[430, 760], [520, 520], [600, 330], [690, 190], [790, 135], [880, 160], [960, 250], [1040, 380], [1120, 560], [1180, 760]]]
-      .forEach(function (pts, k) {
-        var outline = crag(pts, 90 + k, 7);
-        el("path", { d: outline, fill: "url(#g-snow-peak)", stroke: "#2b2f33", "stroke-width": k === 2 ? "2.2" : "1.6", "stroke-linejoin": "round", filter: "url(#ink-edge)" }, mtn);
-        // ink washed into the ravines, so the snow on the ridges reads as white
-        var clip = el("clipPath", { id: "snow-clip-" + k }, defs);
-        el("path", { d: outline }, clip);
-        var wash = el("g", { "clip-path": "url(#snow-clip-" + k + ")" }, mtn);
-        var wx0 = Math.min.apply(null, pts.map(function (q) { return q[0]; })), wx1 = Math.max.apply(null, pts.map(function (q) { return q[0]; }));
-        var wy0 = Math.min.apply(null, pts.map(function (q) { return q[1]; }));
-        for (var v = 0; v < (k === 2 ? 7 : 4); v++) {
-          var vx = wx0 + (wx1 - wx0) * (0.15 + 0.7 * (v + r() * 0.6) / (k === 2 ? 7 : 4)), vy = wy0 + 60 + r() * 120;
-          el("path", { d: "M" + f1(vx) + " " + f1(vy) + " q" + f1((r() - 0.5) * 60) + " " + f1((760 - vy) * 0.5) + " " + f1((r() - 0.5) * 40) + " " + f1(760 - vy), stroke: "#4d5862", "stroke-width": f1(14 + r() * 22), fill: "none", opacity: "0.22", filter: "url(#snow-blur)", "stroke-linecap": "round" }, wash);
-        }
-        // rain-drop texture on the flanks; the snow stays as bare paper
-        var dots = "", minx = 1e9, maxx = -1e9, miny = 1e9;
-        pts.forEach(function (p) { minx = Math.min(minx, p[0]); maxx = Math.max(maxx, p[0]); miny = Math.min(miny, p[1]); });
-        for (var i = 0; i < (k === 2 ? 380 : 160); i++) {
-          var x = minx + r() * (maxx - minx), y = miny + 40 + Math.pow(r(), 0.6) * (760 - miny - 40);
-          if (!inside(pts, x, y)) continue;
-          if (r() < 0.45 && Math.abs(x - (minx + maxx) / 2) < (maxx - minx) * 0.18) continue;
-          dots += "M" + f1(x) + " " + f1(y) + " l" + f1((r() - 0.5) * 1.5) + " " + f1(1.2 + r() * 2.4);
-        }
-        el("path", { d: dots, stroke: "#3a4148", "stroke-width": "1.7", "stroke-linecap": "round", opacity: "0.4" }, mtn);
-      });
-    el("ellipse", { cx: "800", cy: "700", rx: "900", ry: "40", filter: "url(#mist)", class: "mist" }, g);
-    var bank = el("g", { class: "layer mid" }, g);
-    el("path", { d: "M-60 770 Q 400 752 800 768 T 1660 764 L1660 800 Q 1200 790 800 802 T -60 798 Z", fill: "#e9eef1", stroke: "#8b959d", "stroke-width": "1" }, bank);
-    el("path", { d: "M-60 820 Q 300 800 620 816 Q 900 828 1200 812 Q 1450 800 1660 818 L1660 960 L-60 960 Z", fill: "#fbfcfd", stroke: "#2b2f33", "stroke-width": "1.8", filter: "url(#ink-edge)" }, bank);
-    var trees = el("g", { class: "layer near" }, g);
-    [[40, 830, 320, 3], [120, 826, 250, 9], [205, 832, 290, 14], [300, 828, 180, 21],
-      [1330, 826, 210, 5], [1420, 830, 300, 13], [1510, 824, 260, 27], [1590, 832, 330, 33]]
-      .forEach(function (t) { drawTree(trees, t[0], t[1], t[2], t[3]); });
-    // a plum branch reaching in from the right: looking for plum blossom in the snow
-    var plum = el("g", { class: "layer near plum" }, g);
-    var pr = rng(64);
-    el("path", { d: "M1680 470 C 1600 480, 1560 430, 1500 440 C 1450 448, 1430 400, 1370 392 C 1330 388, 1300 360, 1262 352", stroke: "#2a1d18", "stroke-width": "9", fill: "none", "stroke-linecap": "round", filter: "url(#brush)" }, plum);
-    el("path", { d: "M1500 440 C 1490 480, 1470 500, 1430 520 M1370 392 C 1360 360, 1370 330, 1352 300 M1560 456 C 1560 420, 1580 395, 1570 370", stroke: "#2a1d18", "stroke-width": "4", fill: "none", "stroke-linecap": "round" }, plum);
-    el("path", { d: "M1660 466 C 1600 474, 1560 424, 1500 434 C 1450 442, 1430 394, 1370 386", stroke: "#fbfcfd", "stroke-width": "2.4", fill: "none", "stroke-linecap": "round" }, plum);
-    [[1262, 352, 7], [1300, 362, 6], [1352, 300, 6.5], [1362, 336, 5.5], [1430, 520, 7], [1455, 505, 5], [1520, 444, 6],
-      [1570, 370, 6.5], [1575, 410, 5], [1410, 402, 6], [1610, 466, 6]]
-      .forEach(function (b) { blossom(plum, b[0], b[1], b[2], pr); });
-    [[1282, 350], [1340, 312], [1445, 512], [1566, 392], [1398, 396]].forEach(function (b) {
-      el("circle", { cx: b[0], cy: b[1], r: "3", fill: "#a8251f" }, plum);
-    });
+  /* ---------- 雪 snow: drawn entirely with particles (see the canvas below) ---------- */
+  function ridgeAt(seed, base, amp, rough) { // a soft ridge sampled across the viewport, 0..1 in x
+    var pts = softRidge(seed, base, amp, rough);
+    return function (u) {
+      var x = u * 1700 - 50, i = Math.max(0, Math.min(pts.length - 2, Math.floor((x + 50) / 1700 * (pts.length - 1))));
+      var a = pts[i], b = pts[i + 1], t = (x - a[0]) / (b[0] - a[0]);
+      return a[1] + (b[1] - a[1]) * t;
+    };
   }
 
   /* ---------- particles ---------- */
@@ -344,7 +226,77 @@
         fall: 0.35 + r() * 0.9, sway: r() * 6.28
       });
     }
+    // a dense river of faint stars along the Milky Way, rising from behind the pine (lower left) to the upper right
+    var band = Math.min(900, Math.round((W * H) / 2200));
+    var len = Math.hypot(W, H * 0.95), nx = H * 0.95 / len, ny = W / len;
+    for (var m = 0; m < band; m++) {
+      var u = r(), off = (r() + r() + r() - 1.5) * 0.11 * len;
+      var bx = u * W, by = H * (0.95 - 0.95 * u);
+      parts.push({ x: bx + off * nx, y: by + off * ny, star: true, dust: true, size: 0.35 + Math.pow(r(), 4) * 1.0,
+        phase: r() * 6.28, tw: 0.4 + r(), vx: 0, vy: 0, rot: 0, hue: r(), fall: 0.35 + r() * 0.9, sway: r() * 6.28 });
+    }
+    // snow: three depths of flakes, mountains made of settled snow-points, a few plum petals
+    snow = [];
+    var sn = Math.min(420, Math.round((W * H) / 3200));
+    for (var q = 0; q < sn; q++) {
+      var depth = r() < 0.6 ? 0 : r() < 0.75 ? 1 : 2; // far, mid, near
+      snow.push({ x: r() * W, y: r() * H, d: depth, s: [0.7, 1.5, 3.2][depth] * (0.7 + r() * 0.6),
+        v: [0.35, 0.75, 1.5][depth] * (0.7 + r() * 0.6), sw: r() * 6.28, a: [0.55, 0.75, 0.5][depth] });
+    }
+    ridges = [];
+    [[31, 0.52, 0.22, 0.55, "84,100,118", 0.5], [8, 0.66, 0.24, 0.6, "58,72,88", 0.7], [52, 0.82, 0.18, 0.62, "34,44,56", 0.85]]
+      .forEach(function (cfg, li) {
+        var f = ridgeAt(cfg[0], cfg[1] * 900, cfg[2] * 900, cfg[3]), count = Math.round(W * (3.2 + li * 1.0));
+        for (var k = 0; k < count; k++) {
+          var u = r(), x = u * W, top = f((x / W) * 0.94 + 0.03) / 900 * H;
+          var dy = -Math.log(1 - r() * 0.98) * H * 0.05; // dense at the ridge, thinning downward
+          ridges.push({ x: x, y: top + dy, c: cfg[4], a: cfg[5] * Math.max(0.15, 1 - dy / (H * 0.22)), s: 0.5 + r() * 0.9, ph: r() * 6.28, l: li });
+        }
+      });
+    petals = [];
+    for (var pe = 0; pe < 9; pe++) petals.push({ x: r() * W, y: r() * H, v: 0.4 + r() * 0.5, rot: r() * 6.28, spin: (r() - 0.5) * 0.04, sw: r() * 6.28, s: 3 + r() * 2.5 });
     if (reduceMotion) draw(0);
+  }
+  var snow = [], ridges = [], petals = [];
+  function drawSnow(t) {
+    var drift = Math.sin(t / 5000) * 0.4;
+    // the mountains, stippled out of snow-points
+    for (var i = 0; i < ridges.length; i++) {
+      var m = ridges[i], tw = 0.75 + 0.25 * Math.sin(t / 1600 + m.ph);
+      ctx.fillStyle = "rgba(" + m.c + "," + (m.a * tw).toFixed(3) + ")";
+      ctx.fillRect(m.x, m.y + scrollP * (m.l + 1) * -14, m.s, m.s);
+    }
+    // falling snow, far to near; the near flakes are soft and out of focus
+    for (var j = 0; j < snow.length; j++) {
+      var f = snow[j];
+      if (!reduceMotion) {
+        f.y += f.v; f.x += Math.sin(t / 1800 + f.sw) * 0.25 * (f.d + 1) + drift * (f.d + 1) * 0.4;
+        if (f.y > H + 8) { f.y = -8; f.x = Math.random() * W; }
+        if (f.x < -8) f.x = W + 8; else if (f.x > W + 8) f.x = -8;
+      }
+      if (f.d === 2) {
+        var g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.s * 1.8);
+        g.addColorStop(0, "rgba(255,255,255," + f.a + ")"); g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(f.x, f.y, f.s * 1.8, 0, 6.283); ctx.fill();
+      } else {
+        ctx.fillStyle = "rgba(255,255,255," + f.a + ")";
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.s, 0, 6.283); ctx.fill();
+        if (f.d === 1) { ctx.strokeStyle = "rgba(120,135,150,0.18)"; ctx.lineWidth = 0.5; ctx.stroke(); }
+      }
+    }
+    // a few plum petals in the wind
+    for (var k = 0; k < petals.length; k++) {
+      var pt = petals[k];
+      if (!reduceMotion) {
+        pt.y += pt.v; pt.x += Math.sin(t / 1500 + pt.sw) * 0.7 + 0.25; pt.rot += pt.spin;
+        if (pt.y > H + 10) { pt.y = -10; pt.x = Math.random() * W; }
+        if (pt.x > W + 10) pt.x = -10;
+      }
+      ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot);
+      ctx.fillStyle = "rgba(190,52,44,0.75)";
+      ctx.beginPath(); ctx.ellipse(0, 0, pt.s, pt.s * 0.55, 0, 0, 6.283); ctx.fill();
+      ctx.restore();
+    }
   }
   function weights() {
     switch (theme) {
@@ -358,22 +310,18 @@
   function draw(t) {
     var w = weights();
     ctx.clearRect(0, 0, W, H);
-    for (var i = 0; i < parts.length; i++) {
+    if (w.snow) drawSnow(t);
+    for (var i = 0; i < parts.length && !w.snow; i++) {
       var p = parts[i], tw = 0.55 + 0.45 * Math.sin(t / 1000 * p.tw + p.phase);
       if (!reduceMotion) {
-        if (w.snow) { p.y += p.fall * (0.6 + p.size * 0.4); p.x += Math.sin(t / 1400 + p.sway) * 0.35; }
-        else { p.x += p.vx * (p.star ? 0.15 : 1); p.y += p.vy * (p.star ? 0.15 : 1) + (p.star ? 0 : 0.05); }
+        p.x += p.vx * (p.star ? 0.15 : 1); p.y += p.vy * (p.star ? 0.15 : 1) + (p.star ? 0 : 0.05);
         if (p.x < -5) p.x = W + 5; else if (p.x > W + 5) p.x = -5;
         if (p.y < -5) p.y = H + 5; else if (p.y > H + 5) p.y = -5;
       }
-      if (w.snow) {
-        ctx.fillStyle = "rgba(255,255,255," + (0.55 + 0.4 * (p.size / 2.2)).toFixed(3) + ")";
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 1.5 + 0.6, 0, 6.283); ctx.fill();
-        continue;
-      }
+      if (p.dust && !w.star) continue;
       if (p.star && w.star > 0) {
         var a = w.star * tw * (p.y < H * 0.75 ? 1 : 0.4);
-        var c = p.hue < 0.6 ? "236,232,255" : p.hue < 0.85 ? "196,182,255" : "255,226,160";
+        var c = p.hue < 0.55 ? "236,240,250" : p.hue < 0.8 ? "180,205,240" : "246,222,170";
         ctx.fillStyle = "rgba(" + c + "," + a.toFixed(3) + ")";
         ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.283); ctx.fill();
         if (p.size > 1.4) {
@@ -530,7 +478,7 @@
   var svg = document.getElementById("art-mountains");
   if (svg) {
     var defs = buildDefs(svg);
-    buildNight(svg, defs); buildInk(svg, defs); buildShanshui(svg, defs); buildSnow(svg, defs);
+    buildNight(svg, defs); buildInk(svg, defs); buildShanshui(svg, defs);
   }
   addSeal();
   apply(THEMES.indexOf(theme) >= 0 ? theme : "ink");

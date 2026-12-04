@@ -5,12 +5,12 @@ Built with Hugo Blox (Academic CV), in English (site root) and Chinese (`/zh/`).
 | Seal | Style | Composition |
 |---|---|---|
 | 墨 | Ink wash (default) | Rice paper, layered ink mountains fading into empty space, drifting ink motes. |
-| 星 | Starry night | After Ma Yuan's "one corner": a cliff and an old pine in the lower left, a figure looking up, the rest left to the sky, a crescent moon and shooting stars. |
-| 青 | Blue-green landscape | After the long-scroll manner of *A Thousand Li of Rivers and Mountains*: massifs rising from water, azurite tops, malachite slopes, ochre feet, a bridge, houses and a boat. |
-| 雪 | Snow scene | After Fan Kuan's winter landscapes: a monumental white peak against an ink-washed sky, a cold forest of bare trees, a red plum branch, falling snow. |
+| 星 | Starry night | Deep sea-blue and champagne gold. After Ma Yuan's "one corner": a cliff and an old pine in the lower left, the Milky Way rising behind it, an evening crescent, shooting stars. |
+| 青 | Blue-green landscape | Painted like the ink wash but in mineral pigments: azurite peaks and malachite slopes dissolving into silk. |
+| 雪 | Snow scene | Particles only: far ridges stippled out of settled snow, flakes falling at three depths, a few plum petals in the wind. |
 | 融 | Fusion | One hand-scroll that unrolls as you scroll: starry night → moonlit ink → blue-green peaks on a dark ground. |
 
-Calligraphy: a 梅奕丹印 name seal stamped at the foot of every page, like the close of a scroll; dry-brush underlines under section titles. On the Chinese pages the headings are set in brush fonts.
+Calligraphy: a 梅奕丹印 name seal stamped at the foot of every page, like the close of a scroll; dry-brush underlines under section titles. On the Chinese pages the name is set in a running-script brush font and headings in Song (serif).
 
 Everything is drawn in code, no image files: `assets/js/art-themes.js`, `assets/css/custom.css`, `layouts/partials/hooks/`, and the seal in `layouts/partials/art/seal.html` (印 from [LXGW Seal](https://github.com/lxgw/LxgwSeal), OFL-1.1, see `licenses/`; 梅奕丹 drawn by hand in small-seal style). Chinese content lives in `content_zh/` and falls back to `content/` for anything untranslated (see `config/_default/module.yaml`). Motion is off for visitors who ask for reduced motion.
 

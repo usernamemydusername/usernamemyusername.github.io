@@ -15,22 +15,22 @@
 
 /* ---------- palettes ---------- */
 html[data-art="night"] {
-  --art-bg: #0a0920;
-  --art-text: #e9e6ff;
-  --art-muted: #b4aedb;
-  --art-heading: #f4f1ff;
-  --art-accent: #b9a6ff;
-  --art-accent-2: #8fb6ff;
-  --art-panel: rgba(16, 13, 48, 0.55);
-  --art-border: rgba(185, 166, 255, 0.22);
-  --art-veil: rgba(10, 9, 32, 0.45);
-  --art-mist: rgba(120, 110, 200, 0.25);
-  --art-seal: #8f7bff;
-  --art-seal-text: #f4f1ff;
-  --color-primary-50: 245 243 255; --color-primary-100: 237 233 254; --color-primary-200: 221 214 254;
-  --color-primary-300: 196 181 253; --color-primary-400: 167 139 250; --color-primary-500: 139 92 246;
-  --color-primary-600: 124 58 237; --color-primary-700: 109 40 217; --color-primary-800: 91 33 182;
-  --color-primary-900: 76 29 149; --color-primary-950: 46 16 101;
+  --art-bg: #050b1a;
+  --art-text: #e6e9f2;
+  --art-muted: #a7afc4;
+  --art-heading: #f3efe4;
+  --art-accent: #d8bf8a;     /* champagne gold */
+  --art-accent-2: #7fa3c9;
+  --art-panel: rgba(8, 16, 36, 0.55);
+  --art-border: rgba(216, 191, 138, 0.22);
+  --art-veil: rgba(5, 11, 26, 0.42);
+  --art-mist: rgba(110, 140, 190, 0.18);
+  --art-seal: #b8463a;
+  --art-seal-text: #f6ecd9;
+  --color-primary-50: 252 249 240; --color-primary-100: 247 240 222; --color-primary-200: 238 224 190;
+  --color-primary-300: 226 205 155; --color-primary-400: 216 191 138; --color-primary-500: 196 166 108;
+  --color-primary-600: 168 137 84; --color-primary-700: 136 108 64; --color-primary-800: 104 82 48;
+  --color-primary-900: 74 58 34; --color-primary-950: 44 34 20;
 }
 
 html[data-art="ink"] {
@@ -120,16 +120,16 @@ html[data-art] #page-bg { display: none; }
 
 #art-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 #art-scene > * { position: absolute; inset: 0; transition: opacity 1.2s ease; }
-#art-particles { z-index: 3; }
-#art-mountains { width: 100%; height: 100%; z-index: 2; }
+#art-particles { z-index: 2; }
+#art-mountains { width: 100%; height: 100%; z-index: 1; }
 .art-veil { z-index: 4; }
 
-.art-sky, .art-moon, .art-sun { opacity: 0; }
+.art-sky, .art-moon, .art-sun, .art-milkyway { opacity: 0; }
 .art-sky--night {
   background:
-    radial-gradient(ellipse 60% 45% at 72% 18%, rgba(110, 84, 220, 0.35), transparent 70%),
-    radial-gradient(ellipse 50% 40% at 15% 70%, rgba(48, 90, 200, 0.25), transparent 70%),
-    linear-gradient(180deg, #06061a 0%, #120d3a 45%, #2a1c58 100%);
+    radial-gradient(ellipse 45% 30% at 78% 22%, rgba(52, 88, 150, 0.30), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 20% 85%, rgba(20, 60, 90, 0.35), transparent 70%),
+    linear-gradient(180deg, #02060f 0%, #061229 40%, #0b2142 75%, #12305a 100%);
 }
 .art-sky--ink {
   background:
@@ -147,23 +147,28 @@ html[data-art] #page-bg { display: none; }
   background:
     radial-gradient(ellipse 70% 40% at 50% 0%, rgba(70, 82, 96, 0.35), transparent 75%),
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.9 0.02' numOctaves='2' seed='6'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.33  0 0 0 0 0.36  0 0 0 0.08 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
-    linear-gradient(180deg, #8e9aa6 0%, #b6c0c9 30%, #d7dde2 60%, #e9edf0 100%);
+    linear-gradient(180deg, #6c7a89 0%, #9aa6b2 32%, #c9d0d7 62%, #e4e8ec 100%);
 }
 .art-sky--dusk { background: linear-gradient(180deg, #121426 0%, #20243a 60%, #2c3146 100%); }
 .art-sky--jade { background: linear-gradient(180deg, #071a1f 0%, #0d2f30 55%, #18453b 100%); }
 
+/* the Milky Way: a soft river of light with nebula colour and a dark dust lane */
 .art-milkyway {
-  opacity: 0;
-  background: linear-gradient(115deg, transparent 30%, rgba(190, 175, 255, 0.10) 44%, rgba(255, 240, 220, 0.14) 50%, rgba(160, 180, 255, 0.10) 56%, transparent 70%);
-  filter: blur(18px);
+  background:
+    linear-gradient(118deg, transparent 37%, rgba(10, 16, 34, 0.55) 49.2%, rgba(10, 16, 34, 0.55) 50.6%, transparent 54%),
+    radial-gradient(ellipse 22% 9% at 38% 58%, rgba(215, 170, 150, 0.26), transparent 70%),
+    radial-gradient(ellipse 18% 8% at 62% 36%, rgba(120, 170, 200, 0.26), transparent 70%),
+    radial-gradient(ellipse 14% 6% at 80% 18%, rgba(230, 205, 160, 0.22), transparent 70%),
+    linear-gradient(118deg, transparent 28%, rgba(120, 150, 210, 0.14) 40%, rgba(240, 228, 205, 0.32) 49%, rgba(200, 215, 240, 0.26) 53%, rgba(120, 150, 210, 0.12) 61%, transparent 72%);
+  filter: blur(14px);
 }
 #art-scene .art-moon {
   inset: auto;
-  top: 10vh; right: 12vw; width: 70px; height: 70px; border-radius: 50%;
-  background: transparent;
-  box-shadow: inset -15px 8px 0 0 #fbf4dc, 0 0 0 0 transparent;
-  filter: drop-shadow(0 0 14px rgba(240, 230, 190, 0.55)) drop-shadow(0 0 50px rgba(170, 150, 255, 0.35));
-  transform: rotate(-18deg);
+  top: 13vh; left: 16vw; width: 64px; height: 64px; border-radius: 50%; z-index: 3;
+  background: #050c1b; /* the unlit disc, same as the sky: hides stars that would sit behind the moon */
+  /* evening crescent: the lit limb faces the set sun, low on the right; horns point up and away */
+  box-shadow: inset -13px -10px 0 0 #fbf4dc;
+  filter: drop-shadow(0 0 6px rgba(246, 236, 205, 0.32));
 }
 #art-scene .art-sun {
   inset: auto;
@@ -197,7 +202,6 @@ html[data-art] #page-bg { display: none; }
 [data-art="ink"] #art-mountains .m-ink { opacity: 1; }
 
 [data-art="shanshui"] .art-sky--shanshui,
-[data-art="shanshui"] .art-sun,
 [data-art="shanshui"] #art-mountains .m-qing { opacity: 1; }
 
 [data-art="snow"] .art-sky--snow,
@@ -210,13 +214,7 @@ html[data-art] #page-bg { display: none; }
 [data-art="fusion"] .art-sky--dusk  { opacity: clamp(0, calc(1 - abs(var(--p) - 0.5) * 2.4), 1); }
 [data-art="fusion"] .art-sky--jade  { opacity: clamp(0, calc(var(--p) * 2.2 - 1.1), 1); }
 @supports not (opacity: abs(1)) {
-  [data-art="fusion"] .art-sky--snow {
-  background:
-    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(70, 82, 96, 0.35), transparent 75%),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.9 0.02' numOctaves='2' seed='6'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.33  0 0 0 0 0.36  0 0 0 0.08 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
-    linear-gradient(180deg, #8e9aa6 0%, #b6c0c9 30%, #d7dde2 60%, #e9edf0 100%);
-}
-.art-sky--dusk { opacity: clamp(0, calc(var(--p) * 2.2), 1); }
+  [data-art="fusion"] .art-sky--dusk { opacity: clamp(0, calc(var(--p) * 2.2), 1); }
 }
 [data-art="fusion"] .art-milkyway { opacity: clamp(0, calc(1 - var(--p) * 2.5), 1); }
 [data-art="fusion"] .art-moon { opacity: clamp(0, calc(1 - var(--p) * 1.6), 1); }
@@ -347,46 +345,44 @@ html[data-art] .page-footer a { color: var(--art-muted); }
   #art-scene .art-veil { inset: 0; background: var(--art-veil); }
 }
 
-/* ---------- style picker: one seal, the others fan out around it ---------- */
-.art-picker { position: fixed; right: 22px; bottom: 22px; z-index: 50; width: 48px; height: 48px; }
+/* ---------- style picker: one quiet seal; the styles fan out around it ---------- */
+.art-picker { position: fixed; right: 24px; bottom: 24px; z-index: 50; width: 40px; height: 40px; }
 .art-picker::before { /* keeps the fan open while the pointer travels to it */
-  content: ""; position: absolute; right: -22px; bottom: -22px; width: 190px; height: 190px;
+  content: ""; position: absolute; right: -24px; bottom: -24px; width: 170px; height: 170px;
   border-top-left-radius: 100%; pointer-events: none;
 }
 .art-picker.open::before { pointer-events: auto; }
 .art-picker__current {
   position: absolute; inset: 0; z-index: 2; display: grid; place-items: center;
-  border-radius: 9px; border: 0; cursor: pointer;
-  background: var(--art-seal); color: var(--art-seal-text);
-  font-family: var(--art-font-brush); font-size: 27px; line-height: 1;
-  box-shadow: inset 0 0 0 2px var(--art-seal), inset 0 0 0 4px var(--art-seal-text), 0 6px 18px -6px rgba(0, 0, 0, 0.45);
-  transition: transform 0.3s ease;
+  border-radius: 6px; border: 1px solid color-mix(in srgb, var(--art-seal) 70%, transparent); cursor: pointer;
+  background: color-mix(in srgb, var(--art-seal) 88%, transparent); color: var(--art-seal-text);
+  font-family: var(--art-font-brush); font-size: 21px; line-height: 1;
+  box-shadow: 0 4px 14px -6px rgba(0, 0, 0, 0.35);
+  opacity: 0.82; transition: opacity 0.3s ease;
 }
 .art-picker__current span { transform: translateY(1px); }
-.art-picker.open .art-picker__current, .art-picker__current:focus-visible { transform: scale(1.06); outline: none; }
+.art-picker.open .art-picker__current, .art-picker__current:hover, .art-picker__current:focus-visible { opacity: 1; outline: none; }
 .art-picker__ring button {
   --a: calc(90deg + var(--i) * 22.5deg);
-  position: absolute; left: 4px; top: 4px; width: 40px; height: 40px; border-radius: 50%;
+  position: absolute; left: 4px; top: 4px; width: 32px; height: 32px; border-radius: 50%;
   display: grid; place-items: center; cursor: pointer;
-  font-family: var(--art-font-brush); font-size: 21px; line-height: 1;
-  color: var(--art-seal); border: 1.5px solid var(--art-seal);
-  background: color-mix(in srgb, var(--art-bg) 82%, transparent); backdrop-filter: blur(6px);
-  opacity: 0; visibility: hidden; transform: translate(0, 0) scale(0.4) rotate(-90deg);
-  transition: transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1) calc(var(--i) * 35ms), opacity 0.25s ease calc(var(--i) * 35ms), visibility 0s linear 0.45s, background 0.2s, color 0.2s;
+  font-family: var(--art-font-display); font-size: 14px; line-height: 1;
+  color: var(--art-muted); border: 1px solid var(--art-border);
+  background: color-mix(in srgb, var(--art-bg) 70%, transparent); backdrop-filter: blur(8px);
+  opacity: 0; visibility: hidden; transform: translate(0, 0) scale(0.85);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 30ms), opacity 0.4s ease calc(var(--i) * 30ms), visibility 0s linear 0.5s, color 0.25s, border-color 0.25s;
 }
 .art-picker.open .art-picker__ring button {
   opacity: 1; visibility: visible;
-  transform: translate(calc(cos(var(--a)) * 98px), calc(sin(var(--a)) * -98px)) scale(1) rotate(0deg);
-  transition: transform 0.45s cubic-bezier(0.3, 1.35, 0.5, 1) calc(var(--i) * 35ms), opacity 0.25s ease calc(var(--i) * 35ms), visibility 0s, background 0.2s, color 0.2s;
+  transform: translate(calc(cos(var(--a)) * 76px), calc(sin(var(--a)) * -76px)) scale(1);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 30ms), opacity 0.4s ease calc(var(--i) * 30ms), visibility 0s, color 0.25s, border-color 0.25s;
 }
-.art-picker__ring button:hover, .art-picker__ring button:focus-visible { background: var(--art-seal); color: var(--art-seal-text); outline: none; }
-.art-picker__ring button[aria-checked="true"] { background: var(--art-seal); color: var(--art-seal-text); box-shadow: inset 0 0 0 2px var(--art-seal-text); }
+.art-picker__ring button:hover, .art-picker__ring button:focus-visible { color: var(--art-heading); border-color: var(--art-accent); outline: none; }
+.art-picker__ring button[aria-checked="true"] { color: var(--art-accent); border-color: color-mix(in srgb, var(--art-accent) 60%, transparent); }
 .art-picker__ring em {
   position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%);
-  white-space: nowrap; font-style: normal; font-family: var(--art-font-body); font-size: 12px; letter-spacing: 0.04em;
-  padding: 3px 8px; border-radius: 4px; color: var(--art-text);
-  background: color-mix(in srgb, var(--art-bg) 88%, transparent); box-shadow: 0 0 0 1px var(--art-border);
-  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  white-space: nowrap; font-style: normal; font-family: var(--art-font-body); font-size: 11.5px; letter-spacing: 0.06em;
+  color: var(--art-muted); opacity: 0; pointer-events: none; transition: opacity 0.2s;
 }
 .art-picker__ring button:hover em, .art-picker__ring button:focus-visible em { opacity: 1; }
 
@@ -397,15 +393,15 @@ html:not(.dark) .art-seal-stamp { mix-blend-mode: multiply; }
 
 /* ---------- Chinese pages ---------- */
 html[lang^="zh"][data-art] {
-  --art-font-display: "Ma Shan Zheng", "Noto Serif SC", serif;
+  --art-font-display: "Noto Serif SC", "Songti SC", serif;
   --art-font-body: "Noto Serif SC", "Noto Serif", serif;
 }
 html[lang^="zh"][data-art] body { letter-spacing: 0.02em; }
 html[lang^="zh"][data-art] h1, html[lang^="zh"][data-art] h2, html[lang^="zh"][data-art] h3,
 html[lang^="zh"][data-art] .text-3xl, html[lang^="zh"][data-art] .section-subheading { font-weight: 400; letter-spacing: 0.1em; }
-html[lang^="zh"][data-art] .hbb-section .text-3xl.font-bold { font-size: 2.7rem; }
+html[lang^="zh"][data-art] .hbb-section .text-3xl.font-bold { font-size: 2.2rem; font-weight: 600; letter-spacing: 0.22em; }
 html[lang^="zh"][data-art] .portrait-title h3 { font-family: var(--art-font-body); letter-spacing: 0.02em; }
-html[lang^="zh"][data-art] .portrait-title .text-3xl { font-family: "Zhi Mang Xing", var(--art-font-brush); font-size: 3.8rem; letter-spacing: 0.06em; margin-top: 1.4rem; }
-html[lang^="zh"][data-art] .navbar-brand { font-family: "Zhi Mang Xing", var(--art-font-brush); font-size: 2rem; font-weight: 400; }
+html[lang^="zh"][data-art] .portrait-title .text-3xl { font-family: "Long Cang", var(--art-font-brush); font-size: 3.6rem; letter-spacing: 0.06em; margin-top: 1.4rem; }
+html[lang^="zh"][data-art] .navbar-brand { font-family: "Long Cang", var(--art-font-brush); font-size: 2rem; font-weight: 400; }
 html[lang^="zh"][data-art] .nav-link { font-family: "Noto Serif SC", serif; font-size: 1rem; letter-spacing: 0.18em; }
 html[lang^="zh"][data-art] .prose { line-height: 1.95; }
