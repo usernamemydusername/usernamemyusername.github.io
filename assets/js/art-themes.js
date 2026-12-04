@@ -126,12 +126,13 @@
     el("path", { d: d, stroke: color, "stroke-width": "1.3", "stroke-linecap": "round", fill: "none" }, g);
   }
   function buildNight(svg, defs) {
-    grad(defs, "g-night-far", [["0", "#13284a"], ["1", "#081530", 0.9]]);
+    grad(defs, "g-night-far", [["0", "#0a1830"], ["1", "#040b18"]]);
+    grad(defs, "g-night-far2", [["0", "#1a3358"], ["0.6", "#10223f"], ["1", "#0a1830"]]);
     grad(defs, "g-cliff", [["0", "#0d1a33"], ["0.5", "#07101f"], ["1", "#030810"]]);
     var g = el("g", { class: "m-night" }, svg);
-    el("path", { d: area(softRidge(11, 790, 60, 0.5)), fill: "url(#g-night-far)", opacity: "0.75", class: "layer far" }, g);
-    el("ellipse", { cx: "1100", cy: "780", rx: "800", ry: "30", filter: "url(#mist)", class: "mist" }, g);
-
+    // two ranges of distant mountains under the sky: the far one paler, the near one darker
+    el("path", { d: area(peakRidge(23, 760, 230, 9)), fill: "url(#g-night-far2)", class: "layer far" }, g);
+    el("path", { d: area(peakRidge(41, 840, 170, 7)), fill: "url(#g-night-far)", class: "layer mid" }, g);
     // the corner group sits low and to the left; the sky gets the rest of the picture
     var corner = el("g", { transform: "translate(-70 250) scale(0.78)" }, g);
     var cliff = el("g", { class: "layer near" }, corner);
@@ -417,7 +418,7 @@
     else { root.classList.toggle("dark", dark); root.style.colorScheme = dark ? "dark" : "light"; }
     try { localStorage.setItem("art-theme", t); localStorage.setItem("wc-color-theme", dark ? "dark" : "light"); } catch (e) {}
     options.forEach(function (b) { b.setAttribute("aria-checked", String(b.dataset.theme === t)); });
-    if (current) { current.querySelector("span").textContent = LABELS[t].glyph; current.title = label(t); }
+    if (current) { current.querySelector("use").setAttribute("href", "#ico-" + t); current.title = label(t); }
     if (reduceMotion) draw(0);
   }
 
