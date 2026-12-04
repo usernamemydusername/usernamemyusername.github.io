@@ -293,7 +293,7 @@
     canvas.width = W * dpr; canvas.height = H * dpr;
     canvas.style.width = W + "px"; canvas.style.height = H + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (fx) { fxc.width = W * dpr; fxc.height = H * dpr; fxc.style.width = W + "px"; fxc.style.height = H + "px"; fx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    if (fx) { buildPlum(); fxc.width = W * dpr; fxc.height = H * dpr; fxc.style.width = W + "px"; fxc.style.height = H + "px"; fx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     var n = Math.min(280, Math.round((W * H) / 6500)), r = rng(99);
     parts = [];
     for (var i = 0; i < n; i++) {
@@ -603,8 +603,6 @@
       }
       while (sparks.length > 150) sparks.shift();
     }
-    if (mode() === "fusion" && last && Math.random() < 0.8) dust.push({ x: e.clientX + (Math.random() - 0.5) * 8, y: e.clientY + (Math.random() - 0.5) * 8, t: t, vx: (Math.random() - 0.5) * 0.3, vy: 0.15 + Math.random() * 0.25, s: 0.6 + Math.random() * 1.2 });
-    if (dust.length > 260) dust.shift();
     if (mode() === "shanshui" && last) {
       var moved = Math.hypot(e.clientX - last.x, e.clientY - last.y);
       for (var gi = 0; gi < Math.min(3, moved / 9); gi++) if (Math.random() < 0.7) goldLeaf(e.clientX, e.clientY, 10, -0.2);
@@ -615,7 +613,7 @@
     if (reduceMotion || e.button !== 0 || !fx) return;
     if (e.target.closest("a,button,input,textarea,select,label,summary,[role=button],img,svg,pre,code,p,li,h1,h2,h3,h4,td,#art-picker")) return;
     var t = now(), x = e.clientX, y = e.clientY;
-    if (theme === "fusion") { sigs.push({ k: "ripple", x: x, y: y, t: t, ph: Math.random() * 6.283 }); return; }
+    if (theme === "fusion") { sigs.push({ k: "scan", x: x, y: y, t: t }); return; }
     var m = mode();
     if (m === "night") {
       // a constellation of the five to seven stars nearest the click, joined nearest-first
@@ -637,8 +635,7 @@
       sigs.push({ k: "oracle", x: x, y: y, t: t, g: keys[Math.floor(Math.random() * keys.length)], size: 44 });
       for (var gb = 0; gb < 12; gb++) goldLeaf(x + (Math.random() - 0.5) * 150, y + (Math.random() - 0.5) * 150, 10, -0.2);
     } else if (m === "snow") {
-      if (sigs.filter(function (z) { return z.k === "plum"; }).length >= 3) sigs.splice(sigs.findIndex(function (z) { return z.k === "plum"; }), 1);
-      sigs.push(plumBranch(x, y, t));
+      growPlum(x, y);
     }
   });
 
@@ -657,39 +654,147 @@
     yun: [sub([[-0.6, -0.78], [0.6, -0.78]], 8), sub([[-0.75, -0.46], [0.75, -0.46]], 8),
       (function () { var o = []; for (var i = 0; i <= 40; i++) { var a = -1.2 + i / 40 * 9.6, r = 0.08 + i / 40 * 0.5; o.push([0.1 + Math.cos(a) * r, 0.32 + Math.sin(a) * r * 0.85]); } return o.reverse(); })()]
   };
-  // an angular plum limb (梅枝 turns sharply, never curves softly), two or three twigs,
-  // blossoms and buds near the tips
-  function plumBranch(x, y, t) {
-    var dir = Math.random() < 0.5 ? -1 : 1, limbs = [], flowers = [];
-    function limb(x0, y0, ang, len, segs, w0, w1, delay) {
-      var pts = [[x0, y0]], cx = x0, cy = y0, a = ang, step = len / segs;
-      for (var i = 0; i < segs; i++) {
-        a += (Math.random() - 0.5) * 0.9;
-        var nx = cx + Math.cos(a) * step, ny = cy + Math.sin(a) * step;
-        for (var k = 1; k <= 6; k++) pts.push([cx + (nx - cx) * k / 6, cy + (ny - cy) * k / 6]);
-        cx = nx; cy = ny;
+  // 雪中墨梅: an ink plum branch already lives in the snow scene, entering from the edges of
+  // the page (折枝). A click makes the nearest branch put out a new twig toward that point;
+  // it flowers red at the tip and, over the next few seconds, gathers snow like the rest.
+  var plum = { limbs: [], flowers: [] };
+  function plumLimb(pts0, w0, w1, born, dur, seed) {
+    var pts = [];
+    for (var i = 0; i < pts0.length - 1; i++) for (var k = 0; k < 6; k++)
+      pts.push([pts0[i][0] + (pts0[i + 1][0] - pts0[i][0]) * k / 6, pts0[i][1] + (pts0[i + 1][1] - pts0[i][1]) * k / 6]);
+    pts.push(pts0[pts0.length - 1]);
+    var lb = { pts: pts, w0: w0, w1: w1, born: born, dur: dur, seed: seed };
+    plum.limbs.push(lb); return lb;
+  }
+  function angular(r, x0, y0, ang, len, segs) { // a limb that turns sharply at each joint
+    var out = [[x0, y0]], a = ang, step = len / segs;
+    for (var i = 0; i < segs; i++) { a += (r() - 0.5) * 0.8; x0 += Math.cos(a) * step; y0 += Math.sin(a) * step; out.push([x0, y0]); }
+    return out;
+  }
+  function plumFlower(x, y, born, bud, r) {
+    plum.flowers.push({ x: x, y: y, born: born, bud: bud, r: r() * 6.283, tilt: 0.55 + r() * 0.45, sz: 0.8 + r() * 0.4 });
+  }
+  function buildPlum() {
+    var r = rng(77), old = -1e9; plum = { limbs: [], flowers: [] };
+    var reach = Math.max(170, Math.min(340, (W - 1100) / 2 + 160));
+    function branch(x0, y0, ang, len, w0, twigs) {
+      var main = plumLimb(angular(r, x0, y0, ang, len, 4), w0, w0 * 0.2, old, 1, r() * 10);
+      for (var i = 0; i < twigs; i++) {
+        var u = 0.35 + i * (0.55 / twigs), p = main.pts[Math.floor(u * (main.pts.length - 1))], side = i % 2 ? 1 : -1;
+        var tw = plumLimb(angular(r, p[0], p[1], ang + side * (0.75 + r() * 0.35), 40 + r() * 45, 2), w0 * 0.34, 0.9, old, 1, r() * 10);
+        plumFlower(tw.pts[tw.pts.length - 1][0], tw.pts[tw.pts.length - 1][1], old, true, r);
+        if (r() < 0.7) plumFlower(tw.pts[Math.floor(tw.pts.length * 0.55)][0] + side * 3, tw.pts[Math.floor(tw.pts.length * 0.55)][1] - 3, old, false, r);
       }
-      var lb = { pts: pts, w0: w0, w1: w1, delay: delay, seed: Math.random() * 10 }; limbs.push(lb); return lb;
+      [0.5, 0.78, 0.97].forEach(function (u, i) { var p = main.pts[Math.floor(u * (main.pts.length - 1))]; plumFlower(p[0] + (r() - 0.5) * 8, p[1] - 4 - r() * 3, old, i === 2, r); });
     }
-    var main = limb(x, y, dir > 0 ? -0.45 : Math.PI + 0.45, 150 + Math.random() * 60, 4, 9, 1.8, 0);
-    [0.35, 0.6, 0.82].forEach(function (u, i) {
-      var p = main.pts[Math.floor(u * (main.pts.length - 1))], side = i % 2 ? 1 : -1;
-      var base = Math.atan2(main.pts[main.pts.length - 1][1] - y, main.pts[main.pts.length - 1][0] - x);
-      var tw = limb(p[0], p[1], base + side * (0.7 + Math.random() * 0.4), 45 + Math.random() * 40, 2, 3.2, 0.9, 0.25 + u * 0.4);
-      var tip = tw.pts[tw.pts.length - 1], mid = tw.pts[Math.floor(tw.pts.length * 0.55)];
-      flowers.push({ x: tip[0], y: tip[1], bud: true, r: Math.random() * 6.283, tilt: 1, sz: 1, delay: 0.5 });
-      if (i !== 1) flowers.push({ x: mid[0] + side * 3, y: mid[1] - 3, r: Math.random() * 6.283, tilt: 0.55 + Math.random() * 0.45, sz: 0.8 + Math.random() * 0.4, delay: 0.1 + i * 0.12 });
+    branch(-12, H * 0.8, -0.5, reach, 14, 3);              // rising in from the lower left
+    branch(W + 12, H * 0.24, Math.PI + 0.42, reach * 0.75, 10, 2); // hanging in from the upper right
+  }
+  function growPlum(x, y) {
+    var best = null, bd = 1e9, bw = 2;
+    plum.limbs.forEach(function (lb) {
+      if (now() - lb.born < lb.dur) return;
+      for (var i = 0; i < lb.pts.length; i += 2) { var d = Math.hypot(lb.pts[i][0] - x, lb.pts[i][1] - y); if (d < bd) { bd = d; best = lb.pts[i]; bw = lb.w0 + (lb.w1 - lb.w0) * i / (lb.pts.length - 1); } }
     });
-    [0.45, 0.7, 0.96].forEach(function (u, i) {
-      var p = main.pts[Math.floor(u * (main.pts.length - 1))];
-      flowers.push({ x: p[0] + (Math.random() - 0.5) * 8, y: p[1] - 4 - Math.random() * 4, r: Math.random() * 6.283, tilt: 0.55 + Math.random() * 0.45, sz: 0.85 + Math.random() * 0.35, bud: i === 2, delay: i * 0.1 });
+    if (!best || bd < 8) return;
+    var t = now(), r = Math.random, len = Math.min(bd, 260), ang = Math.atan2(y - best[1], x - best[0]);
+    var ex = best[0] + Math.cos(ang) * len, ey = best[1] + Math.sin(ang) * len, k = (r() - 0.5) * 0.5 * len;
+    var mid = [best[0] + (ex - best[0]) * 0.5 - Math.sin(ang) * k * 0.4, best[1] + (ey - best[1]) * 0.5 + Math.cos(ang) * k * 0.4];
+    var dur = 500 + len * 3;
+    var lb = plumLimb([best, mid, [ex, ey]], Math.max(2.2, Math.min(6, bw * 0.75)), 1.1, t, dur, r() * 10);
+    plumFlower(ex, ey, t + dur, false, r);
+    if (len > 90) plumFlower(lb.pts[Math.floor(lb.pts.length * 0.6)][0], lb.pts[Math.floor(lb.pts.length * 0.6)][1] - 3, t + dur + 250, true, r);
+    // keep the painting sparse: the oldest grown twigs (and their flowers) fade out first
+    var grown = plum.limbs.filter(function (z) { return z.born > 0; });
+    if (grown.length > 10) { var o = grown[0]; plum.limbs.splice(plum.limbs.indexOf(o), 1); plum.flowers = plum.flowers.filter(function (f) { return f.born < 0 || f.born > o.born + o.dur + 300; }); }
+  }
+  function drawPlum(t) {
+    plum.limbs.forEach(function (lb) {
+      var g0 = Math.max(0, Math.min(1, (t - lb.born) / lb.dur)); if (g0 <= 0) return;
+      var snowT = Math.max(0, Math.min(1, (t - lb.born - lb.dur - 800) / 6000));
+      var P = lb.pts, nn = Math.max(2, Math.ceil(P.length * g0)), L = [], R = [];
+      for (var i = 0; i < nn; i++) {
+        var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1;
+        var w = lb.w0 + (lb.w1 - lb.w0) * (i / (P.length - 1)), j = 1 + 0.18 * Math.sin(i * 2.7 + lb.seed);
+        L.push([P[i][0] - ty / tl * w * j / 2, P[i][1] + tx / tl * w * j / 2]); R.push([P[i][0] + ty / tl * w / 2, P[i][1] - tx / tl * w / 2]);
+      }
+      var gB = fx.createLinearGradient(P[0][0], P[0][1], P[P.length - 1][0], P[P.length - 1][1]);
+      gB.addColorStop(0, "rgba(30,26,24,0.92)"); gB.addColorStop(0.5, "rgba(58,50,46,0.86)"); gB.addColorStop(1, "rgba(28,24,22,0.9)");
+      fx.fillStyle = gB; fx.beginPath(); fx.moveTo(L[0][0], L[0][1]);
+      L.forEach(function (p) { fx.lineTo(p[0], p[1]); }); for (var q = R.length - 1; q >= 0; q--) fx.lineTo(R[q][0], R[q][1]); fx.closePath(); fx.fill();
+      if (snowT > 0 && nn > 3) {
+        var top = [], hgt = [];
+        for (var s3 = 0; s3 < nn; s3++) {
+          var up = L[s3][1] < R[s3][1] ? L[s3] : R[s3], pv = P[Math.max(0, s3 - 1)], nx = P[Math.min(P.length - 1, s3 + 1)];
+          var level = Math.pow(Math.abs(Math.cos(Math.atan2(nx[1] - pv[1], nx[0] - pv[0]))), 1.5), ends = Math.min(1, s3 / 3, (nn - 1 - s3) / 3);
+          top.push(up); hgt.push((lb.w0 > 4 ? 5 : 3) * level * ends * snowT * (0.75 + 0.25 * Math.sin(s3 * 0.7 + lb.seed)));
+        }
+        fx.save(); fx.shadowColor = "rgba(120,138,160,0.55)"; fx.shadowBlur = 1.5; fx.shadowOffsetY = 0.8;
+        fx.fillStyle = "rgba(250,252,255,0.97)"; fx.beginPath(); fx.moveTo(top[0][0], top[0][1] + 0.6);
+        for (var s4 = 0; s4 < nn; s4++) fx.lineTo(top[s4][0], top[s4][1] - hgt[s4]);
+        for (var s5 = nn - 1; s5 >= 0; s5--) fx.lineTo(top[s5][0], top[s5][1] + 0.8);
+        fx.closePath(); fx.fill(); fx.restore();
+      }
     });
-    return { k: "plum", x: x, y: y, t: t, limbs: limbs, flowers: flowers };
+    plum.flowers.forEach(function (fl) {
+      var o = Math.max(0, Math.min(1, (t - fl.born) / 700)); if (o <= 0) return;
+      var ease = 1 - Math.pow(1 - o, 3), snowF = Math.max(0, Math.min(1, (t - fl.born - 1500) / 6000));
+      if (fl.bud) {
+        fx.fillStyle = "rgba(168,28,40,0.95)"; fx.beginPath(); fx.arc(fl.x, fl.y, 2.6 * ease, 0, 6.283); fx.fill();
+        fx.fillStyle = "rgba(40,30,28,0.9)"; fx.beginPath(); fx.arc(fl.x + Math.cos(fl.r + 3.1) * 2.6, fl.y + Math.sin(fl.r + 3.1) * 2.6, 1.1 * ease, 0, 6.283); fx.fill();
+      } else {
+        for (var pp = 0; pp < 5; pp++) {
+          var a4 = fl.r + pp * 1.2566, cx4 = fl.x + Math.cos(a4) * 4.2 * ease * fl.sz, cy4 = fl.y + Math.sin(a4) * 4.2 * ease * fl.sz * fl.tilt;
+          var gp = fx.createRadialGradient(cx4, cy4, 0, cx4, cy4, 5.2 * ease * fl.sz);
+          gp.addColorStop(0, "rgba(236,132,132,0.62)"); gp.addColorStop(0.6, "rgba(204,52,66,0.72)"); gp.addColorStop(1, "rgba(190,40,58,0.45)");
+          fx.fillStyle = gp; fx.beginPath(); fx.ellipse(cx4, cy4, 5 * ease * fl.sz, 4.6 * ease * fl.sz * (0.75 + 0.25 * fl.tilt), a4, 0, 6.283); fx.fill();
+        }
+        fx.strokeStyle = "rgba(60,30,26,0.8)"; fx.lineWidth = 0.55; fx.fillStyle = "rgba(240,214,140,0.95)";
+        for (var sm3 = 0; sm3 < 7; sm3++) {
+          var a5 = fl.r + sm3 * 0.9, l5 = (3.6 + (sm3 % 3)) * ease;
+          fx.beginPath(); fx.moveTo(fl.x, fl.y); fx.lineTo(fl.x + Math.cos(a5) * l5, fl.y + Math.sin(a5) * l5); fx.stroke();
+          fx.beginPath(); fx.arc(fl.x + Math.cos(a5) * l5, fl.y + Math.sin(a5) * l5, 0.75, 0, 6.283); fx.fill();
+        }
+      }
+      if (snowF > 0.05) { var sc = snowF * (fl.bud ? 1.2 : 1.9); fx.fillStyle = "rgba(252,253,255,0.95)"; fx.beginPath(); fx.ellipse(fl.x - 1, fl.y - (fl.bud ? 2.4 : 5), sc * 1.5, sc, 0, 0, 6.283); fx.fill(); }
+    });
+  }
+  var fieldP = { x: -9999, y: -9999 };
+  function drawField(t) {
+    fieldP.x += (pointer.x - fieldP.x) * 0.12; fieldP.y += (pointer.y - fieldP.y) * 0.12;
+    var scans = sigs.filter(function (z) { return z.k === "scan" && z.R; });
+    if (fieldP.x < -500 && !scans.length) return;
+    var gap = 26, R0 = 190, sig2 = 90 * 90, pull = 16;
+    function warp(x, y) {
+      var dx = x - fieldP.x, dy = y - fieldP.y, d2 = dx * dx + dy * dy, k = pull * Math.exp(-d2 / sig2), d = Math.sqrt(d2) || 1;
+      return [x - dx / d * k, y - dy / d * k];
+    }
+    function alphaAt(x, y) {
+      var a = Math.pow(Math.max(0, 1 - Math.hypot(x - fieldP.x, y - fieldP.y) / R0), 1.6);
+      scans.forEach(function (sc) { var band = Math.abs(Math.hypot(x - sc.x, y - sc.y) - sc.R); if (band < 60) a = Math.max(a, (1 - band / 60) * (1 - (t - sc.t) / 1800) * 0.8); });
+      return a;
+    }
+    fx.lineWidth = 0.6;
+    var x0 = Math.floor((fieldP.x - R0) / gap) * gap, y0 = Math.floor((fieldP.y - R0) / gap) * gap;
+    var cells = [];
+    if (fieldP.x > -500) cells.push([x0, y0, x0 + R0 * 2 + gap, y0 + R0 * 2 + gap]);
+    scans.forEach(function (sc) { cells.push([Math.floor((sc.x - sc.R - 60) / gap) * gap, Math.floor((sc.y - sc.R - 60) / gap) * gap, sc.x + sc.R + 60, sc.y + sc.R + 60]); });
+    cells.forEach(function (c) {
+      var xa = Math.max(c[0], -gap), xb = Math.min(c[2], W + gap), ya = Math.max(c[1], -gap), yb = Math.min(c[3], H + gap);
+      for (var gx = xa; gx <= xb; gx += gap) for (var gy = ya; gy <= yb; gy += gap) {
+        var a = alphaAt(gx, gy); if (a < 0.02) continue;
+        var p0 = warp(gx, gy), p1 = warp(gx + gap, gy), p2 = warp(gx, gy + gap);
+        fx.strokeStyle = "rgba(120,220,208," + (0.42 * a).toFixed(3) + ")";
+        fx.beginPath(); fx.moveTo(p0[0], p0[1]); fx.lineTo(p1[0], p1[1]); fx.moveTo(p0[0], p0[1]); fx.lineTo(p2[0], p2[1]); fx.stroke();
+        fx.fillStyle = "rgba(190,246,236," + (0.75 * a).toFixed(3) + ")"; fx.fillRect(p0[0] - 0.8, p0[1] - 0.8, 1.6, 1.6);
+      }
+    });
   }
   function drawFx() {
     if (!fx) return;
     var t = now(), m = mode();
     fx.clearRect(0, 0, W, H);
+    if (theme === "snow") drawPlum(t);
     while (trail.length && t - trail[0].t > 1600) trail.shift();
     // trails
     if (trail.length > 2 && m === "ink") {
@@ -747,15 +852,9 @@
         fx.restore();
       }
     }
-    // fusion: stardust left by the pointer sinks and softens into blue-green mist
-    for (var du = dust.length - 1; du >= 0; du--) {
-      var dd2 = dust[du], k7 = (t - dd2.t) / 4200; if (k7 >= 1) { dust.splice(du, 1); continue; }
-      dd2.x += dd2.vx; dd2.y += dd2.vy;
-      var rad7 = dd2.s + k7 * 9, a7 = (1 - k7) * (1 - k7);
-      var c7 = k7 < 0.35 ? "255,246,222" : "150,205,190", g7 = fx.createRadialGradient(dd2.x, dd2.y, 0, dd2.x, dd2.y, rad7);
-      g7.addColorStop(0, "rgba(" + c7 + "," + ((k7 < 0.35 ? 0.9 : 0.22) * a7).toFixed(3) + ")"); g7.addColorStop(1, "rgba(" + c7 + ",0)");
-      fx.fillStyle = g7; fx.beginPath(); fx.arc(dd2.x, dd2.y, rad7, 0, 6.283); fx.fill();
-    }
+    // fusion, the future of the scroll: a fine lattice appears around the pointer and bends
+    // into it like a field around a mass (a tensor field over the landscape)
+    if (theme === "fusion") drawField(t);
     // 洒金: gold leaf shaken loose by the pointer drifts down and settles away
     for (var gl = leaf.length - 1; gl >= 0; gl--) {
       var lf = leaf[gl], la2 = (t - lf.t) / lf.life; if (la2 >= 1) { leaf.splice(gl, 1); continue; }
@@ -795,7 +894,7 @@
         fx.fillStyle = g8; fx.beginPath(); fx.arc(A2.x, A2.y, rr4 * 2.2, 0, 6.283); fx.fill();
       }
     }
-    if ((theme === "night" && STAR_FX === "lit") || theme === "fusion") {
+    if (theme === "night" && STAR_FX === "lit") {
       var fade0 = theme === "fusion" ? Math.max(0, 1 - scrollP * 1.6) : 1, hot = [];
       for (var hs = 0; hs < parts.length; hs++) {
         var hp = parts[hs]; if (!hp.star || (hp.dust && hp.size < 0.75)) continue;
@@ -886,86 +985,25 @@
         }
         fx.restore();
         if (kc > 0.68 && !sg.burst) { sg.burst = true; for (var gd = 0; gd < 30; gd++) goldLeaf(sg.x, sg.y, S * 1.2, -0.1); }
-      } else if (sg.k === "plum") {
-        // 雪中墨梅: an ink branch grows from the click, red plum opens along it, and snow
-        // slowly settles on the upper side of the wood and on the flowers
-        var age3 = ea / 1000, life3 = 11;
-        if (age3 > life3) { sigs.splice(e, 1); continue; }
-        var gal = age3 > life3 - 2 ? (life3 - age3) / 2 : 1;
-        var grow = Math.min(1, age3 / 1.3), bloomT = Math.max(0, Math.min(1, (age3 - 1.0) / 1.4)), snowT = Math.max(0, Math.min(1, (age3 - 2.0) / 4));
-        fx.save(); fx.globalAlpha = gal;
-        sg.limbs.forEach(function (lb) {
-          var g0 = Math.max(0, Math.min(1, (grow - lb.delay) / (1 - lb.delay))); if (g0 <= 0) return;
-          var P = lb.pts, nn = Math.max(2, Math.ceil(P.length * g0)), L = [], R = [];
-          for (var i = 0; i < nn; i++) {
-            var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1;
-            var w = lb.w0 + (lb.w1 - lb.w0) * (i / (P.length - 1)), j = 1 + 0.18 * Math.sin(i * 2.7 + lb.seed);
-            L.push([P[i][0] - ty / tl * w * j / 2, P[i][1] + tx / tl * w * j / 2]); R.push([P[i][0] + ty / tl * w / 2, P[i][1] - tx / tl * w / 2]);
-          }
-          var gB = fx.createLinearGradient(P[0][0], P[0][1], P[P.length - 1][0], P[P.length - 1][1]); gB.addColorStop(0, "rgba(30,26,24,0.92)"); gB.addColorStop(0.5, "rgba(58,50,46,0.85)"); gB.addColorStop(1, "rgba(28,24,22,0.9)");
-          fx.fillStyle = gB; fx.beginPath(); fx.moveTo(L[0][0], L[0][1]);
-          L.forEach(function (p) { fx.lineTo(p[0], p[1]); }); for (var r = R.length - 1; r >= 0; r--) fx.lineTo(R[r][0], R[r][1]); fx.closePath(); fx.fill();
-          // dry-brush bark: a few pale streaks along the limb
-          fx.strokeStyle = "rgba(120,110,100,0.35)"; fx.lineWidth = 0.6;
-          for (var st3 = 0; st3 < 3; st3++) { fx.beginPath(); for (var i3 = 1; i3 < nn - 1; i3++) { var m3 = 0.3 + st3 * 0.2, px3 = L[i3][0] * m3 + R[i3][0] * (1 - m3), py3 = L[i3][1] * m3 + R[i3][1] * (1 - m3); if ((i3 + st3 * 3) % 7 < 3) { i3 > 1 ? fx.lineTo(px3, py3) : fx.moveTo(px3, py3); } else fx.moveTo(px3, py3); } fx.stroke(); }
-          // snow lying along the top edge as one soft cap, thickest where the limb runs level
-          if (snowT > 0 && nn > 3) {
-            var top = [], hgt = [];
-            for (var s3 = 0; s3 < nn; s3++) {
-              var up = L[s3][1] < R[s3][1] ? L[s3] : R[s3], prev = P[Math.max(0, s3 - 1)], nxt = P[Math.min(P.length - 1, s3 + 1)];
-              var level = Math.pow(Math.abs(Math.cos(Math.atan2(nxt[1] - prev[1], nxt[0] - prev[0]))), 1.5);
-              var ends = Math.min(1, s3 / 3, (nn - 1 - s3) / 3);
-              top.push(up); hgt.push((lb.w0 > 4 ? 5 : 3) * level * ends * snowT * (0.75 + 0.25 * Math.sin(s3 * 0.7 + lb.seed)));
-            }
-            fx.save();
-            fx.shadowColor = "rgba(120,138,160,0.55)"; fx.shadowBlur = 1.5; fx.shadowOffsetY = 0.8;
-            fx.fillStyle = "rgba(250,252,255,0.97)"; fx.beginPath(); fx.moveTo(top[0][0], top[0][1] + 0.6);
-            for (var s4 = 0; s4 < nn; s4++) fx.lineTo(top[s4][0], top[s4][1] - hgt[s4]);
-            for (var s5 = nn - 1; s5 >= 0; s5--) fx.lineTo(top[s5][0], top[s5][1] + 0.8);
-            fx.closePath(); fx.fill(); fx.restore();
-          }
+      } else if (sg.k === "scan") {
+        // a scan pulse: one bright ring sweeps out, the lattice lights up where it passes,
+        // corner ticks lock on, and the point's coordinates read out in small mono type
+        var kq = ea / 1800; if (kq > 1) { sigs.splice(e, 1); continue; }
+        var R9 = 10 + kq * Math.max(W, H) * 0.45, a9 = 1 - kq;
+        fx.strokeStyle = "rgba(140,236,222," + (0.7 * a9).toFixed(3) + ")"; fx.lineWidth = 1;
+        fx.beginPath(); fx.arc(sg.x, sg.y, R9, 0, 6.283); fx.stroke();
+        fx.strokeStyle = "rgba(140,236,222," + (0.18 * a9).toFixed(3) + ")"; fx.lineWidth = 6;
+        fx.beginPath(); fx.arc(sg.x, sg.y, Math.max(0, R9 - 5), 0, 6.283); fx.stroke();
+        var lock = Math.min(1, ea / 260), tk = 18 - lock * 8, tl9 = 7, al9 = Math.max(0, 1 - Math.max(0, ea - 1100) / 700);
+        fx.strokeStyle = "rgba(190,246,236," + (0.85 * al9).toFixed(3) + ")"; fx.lineWidth = 1.1; fx.beginPath();
+        [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) {
+          var cx9 = sg.x + c[0] * tk, cy9 = sg.y + c[1] * tk;
+          fx.moveTo(cx9, cy9 - c[1] * tl9); fx.lineTo(cx9, cy9); fx.lineTo(cx9 - c[0] * tl9, cy9);
         });
-        sg.flowers.forEach(function (fl) {
-          var o = Math.max(0, Math.min(1, (bloomT - fl.delay) / 0.5)); if (o <= 0) return;
-          var ease = 1 - Math.pow(1 - o, 3);
-          if (fl.bud) {
-            fx.fillStyle = "rgba(168,28,40,0.95)"; fx.beginPath(); fx.arc(fl.x, fl.y, 2.6 * ease, 0, 6.283); fx.fill();
-            fx.fillStyle = "rgba(40,30,28,0.9)"; fx.beginPath(); fx.arc(fl.x + Math.cos(fl.r + 3.1) * 2.6, fl.y + Math.sin(fl.r + 3.1) * 2.6, 1.1 * ease, 0, 6.283); fx.fill();
-          } else {
-            for (var pp = 0; pp < 5; pp++) {
-              var a4 = fl.r + pp * 1.2566, cx4 = fl.x + Math.cos(a4) * 4.2 * ease * fl.sz, cy4 = fl.y + Math.sin(a4) * 4.2 * ease * fl.sz * fl.tilt;
-              var gp = fx.createRadialGradient(cx4, cy4, 0, cx4, cy4, 5.2 * ease);
-              gp.addColorStop(0, "rgba(236,132,132,0.62)"); gp.addColorStop(0.6, "rgba(204,52,66,0.72)"); gp.addColorStop(1, "rgba(190,40,58,0.45)");
-              fx.fillStyle = gp; fx.beginPath(); fx.ellipse(cx4, cy4, 5 * ease * fl.sz, 4.6 * ease * fl.sz * (0.75 + 0.25 * fl.tilt), a4, 0, 6.283); fx.fill();
-            }
-            // stamens drawn in ink, tipped with pale gold anthers (点蕊)
-            fx.strokeStyle = "rgba(60,30,26,0.8)"; fx.lineWidth = 0.55; fx.fillStyle = "rgba(240,214,140,0.95)";
-            for (var sm3 = 0; sm3 < 7; sm3++) {
-              var a5 = fl.r + sm3 * 0.9, l5 = (3.6 + (sm3 % 3)) * ease;
-              fx.beginPath(); fx.moveTo(fl.x, fl.y); fx.lineTo(fl.x + Math.cos(a5) * l5, fl.y + Math.sin(a5) * l5); fx.stroke();
-              fx.beginPath(); fx.arc(fl.x + Math.cos(a5) * l5, fl.y + Math.sin(a5) * l5, 0.75, 0, 6.283); fx.fill();
-            }
-          }
-          if (snowT > 0.3) { var sc = (snowT - 0.3) / 0.7 * (fl.bud ? 1.2 : 1.9); fx.fillStyle = "rgba(252,253,255,0.95)"; fx.beginPath(); fx.ellipse(fl.x - 1, fl.y - (fl.bud ? 2.4 : 5), sc * 1.5, sc, 0, 0, 6.283); fx.fill(); }
-        });
-        fx.restore();
-      } else if (sg.k === "ripple") {
-        // 星落水面: starlight falls on still water; a few thin rings spread, a glint rides each
-        var kr = ea / 3200; if (kr > 1) { sigs.splice(e, 1); continue; }
-        for (var rg = 0; rg < 4; rg++) {
-          var kk = kr * 1.25 - rg * 0.12; if (kk <= 0 || kk >= 1) continue;
-          var rx5 = 14 + kk * 150, ry5 = rx5 * 0.32, a6 = Math.pow(1 - kk, 1.6);
-          fx.strokeStyle = "rgba(214,226,236," + (0.55 * a6).toFixed(3) + ")"; fx.lineWidth = 0.8;
-          fx.beginPath(); fx.ellipse(sg.x, sg.y, rx5, ry5, 0, 0, 6.283); fx.stroke();
-          for (var gq = 0; gq < 2; gq++) {
-            var ga5 = sg.ph + rg * 1.7 + gq * 3.1 + kk * 0.8, gx5 = sg.x + Math.cos(ga5) * rx5, gy5 = sg.y + Math.sin(ga5) * ry5;
-            var gl5 = fx.createRadialGradient(gx5, gy5, 0, gx5, gy5, 5);
-            gl5.addColorStop(0, "rgba(255,244,214," + (0.9 * a6).toFixed(3) + ")"); gl5.addColorStop(1, "rgba(255,244,214,0)");
-            fx.fillStyle = gl5; fx.beginPath(); fx.arc(gx5, gy5, 5, 0, 6.283); fx.fill();
-          }
-        }
-        var core = Math.max(0, 1 - kr * 3);
-        if (core > 0) { var gc = fx.createRadialGradient(sg.x, sg.y, 0, sg.x, sg.y, 10); gc.addColorStop(0, "rgba(255,248,225," + core.toFixed(3) + ")"); gc.addColorStop(1, "rgba(255,248,225,0)"); fx.fillStyle = gc; fx.beginPath(); fx.arc(sg.x, sg.y, 10, 0, 6.283); fx.fill(); }
+        fx.stroke();
+        fx.fillStyle = "rgba(190,246,236," + (0.8 * al9).toFixed(3) + ")"; fx.font = '10px ui-monospace, "SFMono-Regular", Menlo, monospace'; fx.textAlign = "left"; fx.textBaseline = "top";
+        fx.fillText("x " + (sg.x / W).toFixed(3) + "  y " + (sg.y / H).toFixed(3), sg.x + 22, sg.y + 14);
+        sg.R = R9;
       }
     }
   }
