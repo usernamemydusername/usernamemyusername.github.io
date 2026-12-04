@@ -455,11 +455,12 @@
         var a = w.star * tw * (p.y < H * 0.75 ? 1 : 0.4);
         var c = p.hue < 0.55 ? "236,240,250" : p.hue < 0.8 ? "180,205,240" : "246,222,170";
         ctx.fillStyle = "rgba(" + c + "," + a.toFixed(3) + ")";
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, 6.283); ctx.fill();
+        var sx = p.x + (p.ax || 0), sy = p.y + (p.ay || 0);
+        ctx.beginPath(); ctx.arc(sx, sy, p.size, 0, 6.283); ctx.fill();
         if (p.size > 1.4) {
           ctx.strokeStyle = "rgba(" + c + "," + (a * 0.35).toFixed(3) + ")"; ctx.lineWidth = 0.6; ctx.beginPath();
-          ctx.moveTo(p.x - p.size * 4, p.y); ctx.lineTo(p.x + p.size * 4, p.y);
-          ctx.moveTo(p.x, p.y - p.size * 4); ctx.lineTo(p.x, p.y + p.size * 4); ctx.stroke();
+          ctx.moveTo(sx - p.size * 4, sy); ctx.lineTo(sx + p.size * 4, sy);
+          ctx.moveTo(sx, sy - p.size * 4); ctx.lineTo(sx, sy + p.size * 4); ctx.stroke();
         }
       }
       if (!p.star && w.fleck > 0) {
@@ -570,10 +571,17 @@
                later lets its petals go into the snow.
      融 fusion: stars above, brush below; a click sends a star falling that lands as ink. */
   var fxc = document.getElementById("art-fx"), fx = fxc && fxc.getContext("2d");
-  var trail = [], links = [], lastStar = null, lastStarT = 0, sigs = [];
+  var trail = [], links = [], sigs = [], leaf = [], dust = [];
+  function goldLeaf(x, y, spread, vy) {
+    if (leaf.length > 220) leaf.shift();
+    var sz = 1.6 + Math.pow(Math.random(), 2) * 5.5, pts = [], nv = 4 + Math.floor(Math.random() * 3);
+    for (var i = 0; i < nv; i++) { var a = i / nv * 6.283 + Math.random() * 0.8, r = sz * (0.55 + Math.random() * 0.6); pts.push(Math.cos(a) * r, Math.sin(a) * r); }
+    leaf.push({ x: x + (Math.random() - 0.5) * spread, y: y + (Math.random() - 0.5) * spread, vx: (Math.random() - 0.5) * 1.2, vy: vy + Math.random() * 0.4,
+      rot: Math.random() * 6.283, spin: (Math.random() - 0.5) * 0.08, sw: Math.random() * 6.283, p: pts, t: now(), life: 2600 + Math.random() * 2600 });
+  }
   function now() { return performance.now(); }
   function mode() {
-    if (theme === "fusion") return scrollP < 0.45 ? "night" : "ink";
+    if (theme === "fusion") return "fusion";
     return theme;
   }
   function brightStars() { return parts.filter(function (p) { return p.star && !p.dust && p.size > 0.7; }); }
@@ -584,18 +592,11 @@
     if (last && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 3) return;
     trail.push({ x: e.clientX, y: e.clientY, t: t });
     if (trail.length > 90) trail.shift();
-    if (mode() === "night") {
-      if (t - lastStarT > 1400) lastStar = null; // a pause starts a new figure
-      var best = null, bd = 55 * 55;
-      for (var i = 0; i < parts.length; i++) {
-        var p = parts[i]; if (!p.star || p.dust || p.size < 0.7 || p === lastStar) continue;
-        var d = (p.x - e.clientX) * (p.x - e.clientX) + (p.y - e.clientY) * (p.y - e.clientY);
-        if (d < bd) { bd = d; best = p; }
-      }
-      if (best && (!best.lit || t - best.lit > 900)) {
-        if (lastStar && Math.hypot(best.x - lastStar.x, best.y - lastStar.y) < 280) link(lastStar, best, t);
-        best.lit = t; lastStar = best; lastStarT = t;
-      }
+    if (mode() === "fusion" && last && Math.random() < 0.8) dust.push({ x: e.clientX + (Math.random() - 0.5) * 8, y: e.clientY + (Math.random() - 0.5) * 8, t: t, vx: (Math.random() - 0.5) * 0.3, vy: 0.15 + Math.random() * 0.25, s: 0.6 + Math.random() * 1.2 });
+    if (dust.length > 260) dust.shift();
+    if (mode() === "shanshui" && last) {
+      var moved = Math.hypot(e.clientX - last.x, e.clientY - last.y);
+      for (var gi = 0; gi < Math.min(3, moved / 9); gi++) if (Math.random() < 0.7) goldLeaf(e.clientX, e.clientY, 10, -0.2);
     }
   }, { passive: true });
 
@@ -603,7 +604,7 @@
     if (reduceMotion || e.button !== 0 || !fx) return;
     if (e.target.closest("a,button,input,textarea,select,label,summary,[role=button],img,svg,pre,code,p,li,h1,h2,h3,h4,td,#art-picker")) return;
     var t = now(), x = e.clientX, y = e.clientY;
-    if (theme === "fusion") { sigs.push({ k: "fall", x: x, y: y, x0: x + 160 + Math.random() * 120, y0: -20, t: t }); return; }
+    if (theme === "fusion") { sigs.push({ k: "ripple", x: x, y: y, t: t, ph: Math.random() * 6.283 }); return; }
     var m = mode();
     if (m === "night") {
       // a constellation of the five to seven stars nearest the click, joined nearest-first
@@ -621,29 +622,43 @@
       var blobs = []; for (var j = 0; j < 14; j++) blobs.push({ r: 8 + Math.random() * 26, a: Math.random() * 6.283, d: 6 + Math.random() * 40, w: 0.5 + Math.random() * 1.1 });
       sigs.push({ k: "ink", x: x, y: y, t: t, blobs: blobs });
     } else if (m === "shanshui") {
-      sigs.push({ k: "cloud", x: x, y: y, t: t, s: 38 + Math.random() * 10, flip: Math.random() < 0.5 ? -1 : 1 });
+      var words = "山水云青松月风鹤泉溪峰林霞";
+      sigs.push({ k: "shoujin", x: x, y: y, t: t, ch: words[Math.floor(Math.random() * words.length)], size: 110 });
+      for (var gb = 0; gb < 12; gb++) goldLeaf(x + (Math.random() - 0.5) * 150, y + (Math.random() - 0.5) * 150, 10, -0.2);
     } else if (m === "snow") {
-      var petals = []; for (var q = 0; q < 5; q++) petals.push({ a: q / 5 * 6.283 - 1.571, vx: 0.2 + Math.random() * 0.6, vy: 0.4 + Math.random() * 0.5, sw: Math.random() * 6, rot: 0, spin: (Math.random() - 0.5) * 0.05 });
-      sigs.push({ k: "plum", x: x, y: y, t: t, petals: petals, r0: Math.random() * 6.283 });
+      if (sigs.filter(function (z) { return z.k === "plum"; }).length >= 3) sigs.splice(sigs.findIndex(function (z) { return z.k === "plum"; }), 1);
+      sigs.push(plumBranch(x, y, t));
     }
   });
 
-  // a logarithmic curl, the building block of the cloud scroll
-  function curl(pts, cx, cy, r0, r1, a0, turns, dir) {
-    var n = 40;
-    for (var i = 0; i <= n; i++) { var u = i / n, a = a0 + dir * u * turns * 6.283, r = r0 + (r1 - r0) * u; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
-  }
-  function cloudPts(x, y, s, flip) {
-    var pts = [];
-    curl(pts, x - 1.6 * s * flip, y, s * 0.08, s * 0.62, 0, 1.15, flip);     // left curl, unwinding outward
-    var bx = x - 1.6 * s * flip, n = 24;
-    for (var b = 0; b < 3; b++) {                                            // three soft billows over the top
-      var cx = x + (-0.95 + b * 0.95) * s * flip, r = s * (b === 1 ? 0.62 : 0.48);
-      for (var i = 0; i <= n; i++) { var a = Math.PI + (i / n) * Math.PI; pts.push([cx + Math.cos(a) * r * flip, y - s * 0.15 + Math.sin(a) * r * 0.9]); }
+  // an angular plum limb (梅枝 turns sharply, never curves softly), two or three twigs,
+  // blossoms and buds near the tips
+  function plumBranch(x, y, t) {
+    var dir = Math.random() < 0.5 ? -1 : 1, limbs = [], flowers = [];
+    function limb(x0, y0, ang, len, segs, w0, w1, delay) {
+      var pts = [[x0, y0]], cx = x0, cy = y0, a = ang, step = len / segs;
+      for (var i = 0; i < segs; i++) {
+        a += (Math.random() - 0.5) * 0.9;
+        var nx = cx + Math.cos(a) * step, ny = cy + Math.sin(a) * step;
+        for (var k = 1; k <= 6; k++) pts.push([cx + (nx - cx) * k / 6, cy + (ny - cy) * k / 6]);
+        cx = nx; cy = ny;
+      }
+      var lb = { pts: pts, w0: w0, w1: w1, delay: delay, seed: Math.random() * 10 }; limbs.push(lb); return lb;
     }
-    curl(pts, x + 1.45 * s * flip, y + s * 0.05, s * 0.5, s * 0.06, Math.PI * (flip > 0 ? 1.5 : 1.5), 1.1, flip); // right curl, winding in
-    pts.push([x + 1.2 * s * flip, y + s * 0.55]); pts.push([x - 1.2 * s * flip, y + s * 0.62]);            // the cloud's tail
-    return pts;
+    var main = limb(x, y, dir > 0 ? -0.45 : Math.PI + 0.45, 150 + Math.random() * 60, 4, 9, 1.8, 0);
+    [0.35, 0.6, 0.82].forEach(function (u, i) {
+      var p = main.pts[Math.floor(u * (main.pts.length - 1))], side = i % 2 ? 1 : -1;
+      var base = Math.atan2(main.pts[main.pts.length - 1][1] - y, main.pts[main.pts.length - 1][0] - x);
+      var tw = limb(p[0], p[1], base + side * (0.7 + Math.random() * 0.4), 45 + Math.random() * 40, 2, 3.2, 0.9, 0.25 + u * 0.4);
+      var tip = tw.pts[tw.pts.length - 1], mid = tw.pts[Math.floor(tw.pts.length * 0.55)];
+      flowers.push({ x: tip[0], y: tip[1], bud: true, r: Math.random() * 6.283, tilt: 1, sz: 1, delay: 0.5 });
+      if (i !== 1) flowers.push({ x: mid[0] + side * 3, y: mid[1] - 3, r: Math.random() * 6.283, tilt: 0.55 + Math.random() * 0.45, sz: 0.8 + Math.random() * 0.4, delay: 0.1 + i * 0.12 });
+    });
+    [0.45, 0.7, 0.96].forEach(function (u, i) {
+      var p = main.pts[Math.floor(u * (main.pts.length - 1))];
+      flowers.push({ x: p[0] + (Math.random() - 0.5) * 8, y: p[1] - 4 - Math.random() * 4, r: Math.random() * 6.283, tilt: 0.55 + Math.random() * 0.45, sz: 0.85 + Math.random() * 0.35, bud: i === 2, delay: i * 0.1 });
+    });
+    return { k: "plum", x: x, y: y, t: t, limbs: limbs, flowers: flowers };
   }
   function drawFx() {
     if (!fx) return;
@@ -652,29 +667,113 @@
     while (trail.length && t - trail[0].t > 1600) trail.shift();
     // trails
     if (trail.length > 2 && m === "ink") {
-      fx.lineCap = "round"; fx.lineJoin = "round";
-      for (var i = 1; i < trail.length; i++) {
-        var a = trail[i - 1], b = trail[i], age = (t - b.t) / 900; if (age >= 1) continue;
-        var sp = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(8, b.t - a.t) * 16;
-        var w = Math.max(1.2, Math.min(9, 11 - sp * 0.35)) * (1 - age * 0.6);
-        fx.strokeStyle = "rgba(" + (theme === "fusion" ? "190,226,212" : "22,22,22") + "," + (0.22 * (1 - age)).toFixed(3) + ")"; fx.lineWidth = w;
-        fx.beginPath(); fx.moveTo(a.x, a.y); fx.lineTo(b.x, b.y); fx.stroke();
-        if (sp > 14) { // flying-white: the dry brush splits into hairs
-          var nx = -(b.y - a.y), ny = b.x - a.x, l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
-          fx.globalCompositeOperation = "destination-out"; fx.lineWidth = 0.7; fx.strokeStyle = "rgba(0,0,0,0.9)";
-          for (var h = -2; h <= 2; h++) { var o = h * w * 0.22; fx.beginPath(); fx.moveTo(a.x + nx * o, a.y + ny * o); fx.lineTo(b.x + nx * o, b.y + ny * o); fx.stroke(); }
-          fx.globalCompositeOperation = "source-over";
-        }
+      // A brush, not a pen: the stroke is built from bristles. It presses down where the
+      // stroke begins, thins with speed, and lifts to a point at the tail; when the brush
+      // moves fast the bristles run dry and break apart (飞白).
+      var pts = [], col = theme === "fusion" ? "190,226,212" : "20,20,20";
+      for (var i = 0; i < trail.length; i++) {
+        var q = trail[i], age = (t - q.t) / 1100; if (age >= 1) continue;
+        var pr = trail[Math.max(0, i - 1)], sp = Math.hypot(q.x - pr.x, q.y - pr.y) / Math.max(8, q.t - pr.t) * 16;
+        pts.push({ x: q.x, y: q.y, age: age, sp: sp, seed: q.seed || (q.seed = Math.random()) });
       }
-    } else if (trail.length > 2 && m === "shanshui") {
-      fx.lineCap = "round"; fx.lineWidth = 1.1;
-      for (var j = 2; j < trail.length; j++) {
-        var p0 = trail[j - 2], p1 = trail[j - 1], p2 = trail[j], ag = (t - p2.t) / 1500; if (ag >= 1) continue;
-        fx.strokeStyle = "rgba(184,137,47," + (0.75 * (1 - ag)).toFixed(3) + ")";
-        fx.beginPath(); fx.moveTo((p0.x + p1.x) / 2, (p0.y + p1.y) / 2); fx.quadraticCurveTo(p1.x, p1.y, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2); fx.stroke();
+      var n = pts.length;
+      if (n > 2) {
+        // smooth the speed so the width breathes instead of jittering
+        for (var sm = 1; sm < n; sm++) pts[sm].sp = pts[sm - 1].sp * 0.6 + pts[sm].sp * 0.4;
+        for (var i2 = 0; i2 < n; i2++) {
+          var P = pts[i2], A = pts[Math.max(0, i2 - 1)], B = pts[Math.min(n - 1, i2 + 1)];
+          var tx = B.x - A.x, ty = B.y - A.y, tl = Math.hypot(tx, ty) || 1; P.nx = -ty / tl; P.ny = tx / tl;
+          var u = i2 / (n - 1);                                   // 0 = oldest (tail), 1 = the brush now
+          var lift = Math.pow(Math.min(1, u * 2.2), 0.8), press = 0.7 + 0.3 * Math.min(1, (1 - u) * 6 + 0.2);
+          P.w = Math.max(2, Math.min(24, 26 - P.sp * 0.45)) * lift * press * (1 - P.age * 0.5);
+        }
+        // the body of the stroke: a filled ribbon with slightly ragged edges, a denser core,
+        // and a soft wet bleed at the rim
+        var fadeAll = 1 - pts[n - 1].age;
+        function ribbon(scale, jag) {
+          fx.beginPath();
+          for (var r1 = 0; r1 < n; r1++) { var Q = pts[r1], wj = Q.w * scale * (1 + jag * (((Q.seed * 9301 + 49297) % 1) - 0.5)); r1 ? fx.lineTo(Q.x + Q.nx * wj / 2, Q.y + Q.ny * wj / 2) : fx.moveTo(Q.x + Q.nx * wj / 2, Q.y + Q.ny * wj / 2); }
+          for (var r2 = n - 1; r2 >= 0; r2--) { var Q2 = pts[r2], wj2 = Q2.w * scale * (1 + jag * (((Q2.seed * 7919 + 104729) % 1) - 0.5)); fx.lineTo(Q2.x - Q2.nx * wj2 / 2, Q2.y - Q2.ny * wj2 / 2); }
+          fx.closePath(); fx.fill();
+        }
+        fx.save();
+        fx.shadowColor = "rgba(" + col + "," + (0.35 * fadeAll).toFixed(3) + ")"; fx.shadowBlur = 3;
+        fx.fillStyle = "rgba(" + col + "," + (0.42 * fadeAll).toFixed(3) + ")"; ribbon(1, 0.18);
+        fx.shadowBlur = 0;
+        for (var lay = 0; lay < 4; lay++) { fx.fillStyle = "rgba(" + col + "," + (0.16 * fadeAll).toFixed(3) + ")"; ribbon(0.88 - lay * 0.16, 0.1); }
+        // brush hairs: fine streaks along the stroke; where it moved fast they open into flying-white
+        fx.globalCompositeOperation = "destination-out"; fx.lineCap = "butt";
+        for (var bj = 0; bj < 9; bj++) {
+          var off = (bj / 8 - 0.5) * 0.86, open3 = false;
+          fx.lineWidth = 0.6 + ((bj * 37) % 5) * 0.25;
+          fx.beginPath();
+          for (var k3 = 0; k3 < n; k3++) {
+            var P1 = pts[k3], dry = Math.min(1, Math.max(0, (P1.sp - 5) / 14));
+            var h = Math.sin((bj + 1) * 12.9898 + Math.floor(k3 / 3) * 7.31) * 43758.5453; h -= Math.floor(h);
+            var cut = 0.22 + 0.78 * dry;
+            if (h > 0.35 + dry * 0.6) { if (open3) { fx.stroke(); fx.beginPath(); open3 = false; } continue; }
+            fx.strokeStyle = "rgba(0,0,0," + cut.toFixed(2) + ")";
+            var bx3 = P1.x + P1.nx * off * P1.w, by3 = P1.y + P1.ny * off * P1.w;
+            if (open3) fx.lineTo(bx3, by3); else { fx.moveTo(bx3, by3); open3 = true; }
+          }
+          if (open3) fx.stroke();
+        }
+        fx.restore();
       }
     }
-    // constellations
+    // fusion: stardust left by the pointer sinks and softens into blue-green mist
+    for (var du = dust.length - 1; du >= 0; du--) {
+      var dd2 = dust[du], k7 = (t - dd2.t) / 4200; if (k7 >= 1) { dust.splice(du, 1); continue; }
+      dd2.x += dd2.vx; dd2.y += dd2.vy;
+      var rad7 = dd2.s + k7 * 9, a7 = (1 - k7) * (1 - k7);
+      var c7 = k7 < 0.35 ? "255,246,222" : "150,205,190", g7 = fx.createRadialGradient(dd2.x, dd2.y, 0, dd2.x, dd2.y, rad7);
+      g7.addColorStop(0, "rgba(" + c7 + "," + ((k7 < 0.35 ? 0.9 : 0.22) * a7).toFixed(3) + ")"); g7.addColorStop(1, "rgba(" + c7 + ",0)");
+      fx.fillStyle = g7; fx.beginPath(); fx.arc(dd2.x, dd2.y, rad7, 0, 6.283); fx.fill();
+    }
+    // 洒金: gold leaf shaken loose by the pointer drifts down and settles away
+    for (var gl = leaf.length - 1; gl >= 0; gl--) {
+      var lf = leaf[gl], la2 = (t - lf.t) / lf.life; if (la2 >= 1) { leaf.splice(gl, 1); continue; }
+      lf.x += lf.vx + Math.sin(t / 700 + lf.sw) * 0.25; lf.y += lf.vy; lf.vx *= 0.985; lf.vy = lf.vy * 0.98 + 0.012; lf.rot += lf.spin;
+      var shine = 0.55 + 0.45 * Math.cos(lf.rot * 2), lalpha = (la2 < 0.1 ? la2 / 0.1 : 1 - Math.pow((la2 - 0.1) / 0.9, 2));
+      fx.save(); fx.translate(lf.x, lf.y); fx.rotate(lf.rot); fx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(lf.rot * 1.3)));
+      fx.fillStyle = "rgba(" + Math.round(196 + 50 * shine) + "," + Math.round(150 + 70 * shine) + "," + Math.round(60 + 80 * shine) + "," + (0.9 * lalpha).toFixed(3) + ")";
+      fx.beginPath(); fx.moveTo(lf.p[0], lf.p[1]); for (var lv = 2; lv < lf.p.length; lv += 2) fx.lineTo(lf.p[lv], lf.p[lv + 1]); fx.closePath(); fx.fill();
+      fx.restore();
+    }
+    // live constellation: stars near the pointer warm up, lean gently toward it, and each
+    // joins its two nearest warm neighbours; when the pointer moves on they cool and let go.
+    if (theme === "night" || theme === "fusion") {
+      var fade0 = theme === "fusion" ? Math.max(0, 1 - scrollP * 1.6) : 1, hot = [];
+      for (var hs = 0; hs < parts.length; hs++) {
+        var hp = parts[hs]; if (!hp.star || (hp.dust && hp.size < 0.75)) continue;
+        var hd = Math.hypot(hp.x - pointer.x, hp.y - pointer.y), target = Math.max(0, 1 - hd / 240);
+        hp.heat = (hp.heat || 0) + (target - (hp.heat || 0)) * (target > (hp.heat || 0) ? 0.14 : 0.025);
+        var pull = target * target * 0.22;
+        hp.ax = (hp.ax || 0) + ((pointer.x - hp.x) * pull - (hp.ax || 0)) * 0.08;
+        hp.ay = (hp.ay || 0) + ((pointer.y - hp.y) * pull - (hp.ay || 0)) * 0.08;
+        if (hp.heat > 0.02) hot.push(hp);
+      }
+      fx.lineWidth = 0.7;
+      for (var h1 = 0; h1 < hot.length; h1++) {
+        var A = hot[h1], ax1 = A.x + A.ax, ay1 = A.y + A.ay, n1 = null, n2 = null, d1 = 1e9, d2b = 1e9;
+        for (var h2 = 0; h2 < hot.length; h2++) {
+          if (h2 === h1) continue;
+          var B = hot[h2], dd = Math.hypot(B.x + B.ax - ax1, B.y + B.ay - ay1);
+          if (dd > 175) continue;
+          if (dd < d1) { n2 = n1; d2b = d1; n1 = B; d1 = dd; } else if (dd < d2b) { n2 = B; d2b = dd; }
+        }
+        [[n1, d1], [n2, d2b]].forEach(function (o) {
+          var B = o[0]; if (!B) return;
+          var al = Math.min(A.heat, B.heat) * (1 - o[1] / 175) * 0.8 * fade0; if (al < 0.01) return;
+          fx.strokeStyle = "rgba(216,191,138," + al.toFixed(3) + ")";
+          fx.beginPath(); fx.moveTo(ax1, ay1); fx.lineTo(B.x + B.ax, B.y + B.ay); fx.stroke();
+        });
+        var gr2 = 2.4 + A.size * 1.6, ga = A.heat * fade0, gg = fx.createRadialGradient(ax1, ay1, 0, ax1, ay1, gr2 * 2.4);
+        gg.addColorStop(0, "rgba(255,246,220," + (0.85 * ga).toFixed(3) + ")"); gg.addColorStop(0.3, "rgba(232,210,160," + (0.3 * ga).toFixed(3) + ")"); gg.addColorStop(1, "rgba(232,210,160,0)");
+        fx.fillStyle = gg; fx.beginPath(); fx.arc(ax1, ay1, gr2 * 2.4, 0, 6.283); fx.fill();
+      }
+    }
+    // constellations drawn by a click
     if (theme === "night" || theme === "fusion") {
       var fade = theme === "fusion" ? Math.max(0, 1 - scrollP * 1.6) : 1;
       for (var L = links.length - 1; L >= 0; L--) {
@@ -682,17 +781,18 @@
         var life = 5200 + ln.hold; if (la > life) { links.splice(L, 1); continue; }
         var grow = Math.min(1, la / 380), al = (la < life - 1600 ? 1 : (life - la) / 1600) * fade;
         fx.strokeStyle = "rgba(216,191,138," + (0.55 * al).toFixed(3) + ")"; fx.lineWidth = 0.7;
-        fx.beginPath(); fx.moveTo(ln.a.x, ln.a.y); fx.lineTo(ln.a.x + (ln.b.x - ln.a.x) * grow, ln.a.y + (ln.b.y - ln.a.y) * grow); fx.stroke();
+        var lax = ln.a.x + (ln.a.ax || 0), lay = ln.a.y + (ln.a.ay || 0), lbx = ln.b.x + (ln.b.ax || 0), lby = ln.b.y + (ln.b.ay || 0);
+        fx.beginPath(); fx.moveTo(lax, lay); fx.lineTo(lax + (lbx - lax) * grow, lay + (lby - lay) * grow); fx.stroke();
       }
       for (var s = 0; s < parts.length; s++) {
         var st = parts[s]; if (!st.lit) continue;
         var sa = t - st.lit; if (sa < 0) continue; if (sa > 7000) { st.lit = 0; continue; }
-        var k = (sa < 5400 ? 1 : (7000 - sa) / 1600) * fade, rr = 3.2 + st.size * 1.5;
-        var g = fx.createRadialGradient(st.x, st.y, 0, st.x, st.y, rr * 2.6);
+        var cx0 = st.x + (st.ax || 0), cy0 = st.y + (st.ay || 0), k = (sa < 5400 ? 1 : (7000 - sa) / 1600) * fade, rr = 3.2 + st.size * 1.5;
+        var g = fx.createRadialGradient(cx0, cy0, 0, cx0, cy0, rr * 2.6);
         g.addColorStop(0, "rgba(255,246,220," + (0.9 * k).toFixed(3) + ")"); g.addColorStop(0.25, "rgba(232,210,160," + (0.35 * k).toFixed(3) + ")"); g.addColorStop(1, "rgba(232,210,160,0)");
-        fx.fillStyle = g; fx.beginPath(); fx.arc(st.x, st.y, rr * 2.6, 0, 6.283); fx.fill();
+        fx.fillStyle = g; fx.beginPath(); fx.arc(cx0, cy0, rr * 2.6, 0, 6.283); fx.fill();
         fx.strokeStyle = "rgba(216,191,138," + (0.45 * k).toFixed(3) + ")"; fx.lineWidth = 0.6;
-        fx.beginPath(); fx.arc(st.x, st.y, rr + 2, 0, 6.283); fx.stroke();
+        fx.beginPath(); fx.arc(cx0, cy0, rr + 2, 0, 6.283); fx.stroke();
       }
     }
     // click signatures
@@ -712,51 +812,102 @@
           fx.fillStyle = gi; fx.beginPath(); fx.arc(bx, by, rad, 0, 6.283); fx.fill();
         }
         // a darker core where the drop first touched
-      } else if (sg.k === "cloud") {
-        var kc = ea / 3800; if (kc > 1) { sigs.splice(e, 1); continue; }
-        var pts = sg.pts || (sg.pts = cloudPts(sg.x, sg.y, sg.s, sg.flip)), upto = Math.floor(pts.length * Math.min(1, kc / 0.4));
-        var ca = kc < 0.6 ? 1 : 1 - (kc - 0.6) / 0.4;
-        fx.strokeStyle = "rgba(184,137,47," + (0.9 * ca).toFixed(3) + ")"; fx.lineWidth = 1.3; fx.lineCap = "round"; fx.lineJoin = "round";
-        fx.beginPath(); for (var pi = 0; pi < upto; pi++) pi ? fx.lineTo(pts[pi][0], pts[pi][1]) : fx.moveTo(pts[pi][0], pts[pi][1]); fx.stroke();
-        if (kc > 0.4) { fx.fillStyle = "rgba(255,250,236," + (0.35 * ca).toFixed(3) + ")"; fx.fill(); }
+      } else if (sg.k === "shoujin") {
+        // one character in 瘦金体, written in gold from top-left to bottom-right, then it
+        // comes apart into gold leaf
+        var kc = ea / 3600; if (kc > 1) { sigs.splice(e, 1); continue; }
+        var reveal = Math.min(1, kc / 0.32), hold = kc < 0.7 ? 1 : 1 - (kc - 0.7) / 0.3, S = sg.size;
+        fx.save();
+        fx.beginPath(); // diagonal brush-sweep reveal
+        var R0 = -S * 0.8 + reveal * S * 2.4;
+        fx.moveTo(sg.x - S, sg.y - S); fx.lineTo(sg.x - S + R0 * 1.6, sg.y - S); fx.lineTo(sg.x - S, sg.y - S + R0 * 1.6); fx.closePath(); fx.clip();
+        var gg2 = fx.createLinearGradient(sg.x - S / 2, sg.y - S / 2, sg.x + S / 2, sg.y + S / 2);
+        gg2.addColorStop(0, "rgba(168,120,38," + hold.toFixed(3) + ")"); gg2.addColorStop(0.45, "rgba(236,204,120," + hold.toFixed(3) + ")"); gg2.addColorStop(1, "rgba(176,128,44," + hold.toFixed(3) + ")");
+        fx.font = S + 'px "ArtShoujin", "ArtZh", serif'; fx.textAlign = "center"; fx.textBaseline = "middle";
+        fx.shadowColor = "rgba(120,80,20," + (0.25 * hold).toFixed(3) + ")"; fx.shadowBlur = 6;
+        fx.fillStyle = gg2; fx.fillText(sg.ch, sg.x, sg.y);
+        fx.restore();
+        if (kc > 0.7 && !sg.burst) { sg.burst = true; for (var gd = 0; gd < 34; gd++) goldLeaf(sg.x, sg.y, S * 0.8, -0.1); }
       } else if (sg.k === "plum") {
-        var kp = ea / 1000;
-        if (kp > 8) { sigs.splice(e, 1); continue; }
-        var open = 1 - Math.pow(1 - Math.min(1, kp / 0.7), 3), loose = kp > 2.6, all = 0;
-        for (var pp = 0; pp < 5; pp++) {
-          var pt = sg.petals[pp], ang = pt.a + sg.r0, px, py, pa;
-          if (!loose) { px = sg.x + Math.cos(ang) * 8.5 * open; py = sg.y + Math.sin(ang) * 8.5 * open; pa = 0.85; }
-          else {
-            var tt = (kp - 2.6 - pp * 0.25); if (tt < 0) tt = 0;
-            px = sg.x + Math.cos(ang) * 6.5 + pt.vx * tt * 40 + Math.sin(tt * 2 + pt.sw) * 8; py = sg.y + Math.sin(ang) * 6.5 + pt.vy * tt * 40;
-            pa = 0.85 * Math.max(0, 1 - tt / 5); pt.rot += pt.spin * 4;
+        // 雪中墨梅: an ink branch grows from the click, red plum opens along it, and snow
+        // slowly settles on the upper side of the wood and on the flowers
+        var age3 = ea / 1000, life3 = 11;
+        if (age3 > life3) { sigs.splice(e, 1); continue; }
+        var gal = age3 > life3 - 2 ? (life3 - age3) / 2 : 1;
+        var grow = Math.min(1, age3 / 1.3), bloomT = Math.max(0, Math.min(1, (age3 - 1.0) / 1.4)), snowT = Math.max(0, Math.min(1, (age3 - 2.0) / 4));
+        fx.save(); fx.globalAlpha = gal;
+        sg.limbs.forEach(function (lb) {
+          var g0 = Math.max(0, Math.min(1, (grow - lb.delay) / (1 - lb.delay))); if (g0 <= 0) return;
+          var P = lb.pts, nn = Math.max(2, Math.ceil(P.length * g0)), L = [], R = [];
+          for (var i = 0; i < nn; i++) {
+            var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1;
+            var w = lb.w0 + (lb.w1 - lb.w0) * (i / (P.length - 1)), j = 1 + 0.18 * Math.sin(i * 2.7 + lb.seed);
+            L.push([P[i][0] - ty / tl * w * j / 2, P[i][1] + tx / tl * w * j / 2]); R.push([P[i][0] + ty / tl * w / 2, P[i][1] - tx / tl * w / 2]);
           }
-          all += pa;
-          fx.save(); fx.translate(px, py); fx.rotate(ang + pt.rot);
-          fx.fillStyle = "rgba(206,74,66," + (pa * 0.9).toFixed(3) + ")";
-          fx.beginPath(); fx.ellipse(0, 0, 8 * open, 7 * open, 0, 0, 6.283); fx.fill(); fx.restore();
-        }
-        if (!loose || kp < 3.2) { // stamens: fine lines tipped with gold
-          var sa2 = loose ? 1 - (kp - 2.6) / 0.6 : open;
-          fx.strokeStyle = "rgba(120,40,30," + (0.6 * sa2).toFixed(3) + ")"; fx.fillStyle = "rgba(214,170,70," + sa2.toFixed(3) + ")"; fx.lineWidth = 0.5;
-          for (var st2 = 0; st2 < 9; st2++) {
-            var aa = st2 / 9 * 6.283 + sg.r0, lr = 5 + (st2 % 3) * 1.4;
-            fx.beginPath(); fx.moveTo(sg.x, sg.y); fx.lineTo(sg.x + Math.cos(aa) * lr * open, sg.y + Math.sin(aa) * lr * open); fx.stroke();
-            fx.beginPath(); fx.arc(sg.x + Math.cos(aa) * lr * open, sg.y + Math.sin(aa) * lr * open, 0.8, 0, 6.283); fx.fill();
+          var gB = fx.createLinearGradient(P[0][0], P[0][1], P[P.length - 1][0], P[P.length - 1][1]); gB.addColorStop(0, "rgba(30,26,24,0.92)"); gB.addColorStop(0.5, "rgba(58,50,46,0.85)"); gB.addColorStop(1, "rgba(28,24,22,0.9)");
+          fx.fillStyle = gB; fx.beginPath(); fx.moveTo(L[0][0], L[0][1]);
+          L.forEach(function (p) { fx.lineTo(p[0], p[1]); }); for (var r = R.length - 1; r >= 0; r--) fx.lineTo(R[r][0], R[r][1]); fx.closePath(); fx.fill();
+          // dry-brush bark: a few pale streaks along the limb
+          fx.strokeStyle = "rgba(120,110,100,0.35)"; fx.lineWidth = 0.6;
+          for (var st3 = 0; st3 < 3; st3++) { fx.beginPath(); for (var i3 = 1; i3 < nn - 1; i3++) { var m3 = 0.3 + st3 * 0.2, px3 = L[i3][0] * m3 + R[i3][0] * (1 - m3), py3 = L[i3][1] * m3 + R[i3][1] * (1 - m3); if ((i3 + st3 * 3) % 7 < 3) { i3 > 1 ? fx.lineTo(px3, py3) : fx.moveTo(px3, py3); } else fx.moveTo(px3, py3); } fx.stroke(); }
+          // snow lying along the top edge as one soft cap, thickest where the limb runs level
+          if (snowT > 0 && nn > 3) {
+            var top = [], hgt = [];
+            for (var s3 = 0; s3 < nn; s3++) {
+              var up = L[s3][1] < R[s3][1] ? L[s3] : R[s3], prev = P[Math.max(0, s3 - 1)], nxt = P[Math.min(P.length - 1, s3 + 1)];
+              var level = Math.pow(Math.abs(Math.cos(Math.atan2(nxt[1] - prev[1], nxt[0] - prev[0]))), 1.5);
+              var ends = Math.min(1, s3 / 3, (nn - 1 - s3) / 3);
+              top.push(up); hgt.push((lb.w0 > 4 ? 5 : 3) * level * ends * snowT * (0.75 + 0.25 * Math.sin(s3 * 0.7 + lb.seed)));
+            }
+            fx.save();
+            fx.shadowColor = "rgba(120,138,160,0.55)"; fx.shadowBlur = 1.5; fx.shadowOffsetY = 0.8;
+            fx.fillStyle = "rgba(250,252,255,0.97)"; fx.beginPath(); fx.moveTo(top[0][0], top[0][1] + 0.6);
+            for (var s4 = 0; s4 < nn; s4++) fx.lineTo(top[s4][0], top[s4][1] - hgt[s4]);
+            for (var s5 = nn - 1; s5 >= 0; s5--) fx.lineTo(top[s5][0], top[s5][1] + 0.8);
+            fx.closePath(); fx.fill(); fx.restore();
+          }
+        });
+        sg.flowers.forEach(function (fl) {
+          var o = Math.max(0, Math.min(1, (bloomT - fl.delay) / 0.5)); if (o <= 0) return;
+          var ease = 1 - Math.pow(1 - o, 3);
+          if (fl.bud) {
+            fx.fillStyle = "rgba(168,28,40,0.95)"; fx.beginPath(); fx.arc(fl.x, fl.y, 2.6 * ease, 0, 6.283); fx.fill();
+            fx.fillStyle = "rgba(40,30,28,0.9)"; fx.beginPath(); fx.arc(fl.x + Math.cos(fl.r + 3.1) * 2.6, fl.y + Math.sin(fl.r + 3.1) * 2.6, 1.1 * ease, 0, 6.283); fx.fill();
+          } else {
+            for (var pp = 0; pp < 5; pp++) {
+              var a4 = fl.r + pp * 1.2566, cx4 = fl.x + Math.cos(a4) * 4.2 * ease * fl.sz, cy4 = fl.y + Math.sin(a4) * 4.2 * ease * fl.sz * fl.tilt;
+              var gp = fx.createRadialGradient(cx4, cy4, 0, cx4, cy4, 5.2 * ease);
+              gp.addColorStop(0, "rgba(236,132,132,0.62)"); gp.addColorStop(0.6, "rgba(204,52,66,0.72)"); gp.addColorStop(1, "rgba(190,40,58,0.45)");
+              fx.fillStyle = gp; fx.beginPath(); fx.ellipse(cx4, cy4, 5 * ease * fl.sz, 4.6 * ease * fl.sz * (0.75 + 0.25 * fl.tilt), a4, 0, 6.283); fx.fill();
+            }
+            // stamens drawn in ink, tipped with pale gold anthers (点蕊)
+            fx.strokeStyle = "rgba(60,30,26,0.8)"; fx.lineWidth = 0.55; fx.fillStyle = "rgba(240,214,140,0.95)";
+            for (var sm3 = 0; sm3 < 7; sm3++) {
+              var a5 = fl.r + sm3 * 0.9, l5 = (3.6 + (sm3 % 3)) * ease;
+              fx.beginPath(); fx.moveTo(fl.x, fl.y); fx.lineTo(fl.x + Math.cos(a5) * l5, fl.y + Math.sin(a5) * l5); fx.stroke();
+              fx.beginPath(); fx.arc(fl.x + Math.cos(a5) * l5, fl.y + Math.sin(a5) * l5, 0.75, 0, 6.283); fx.fill();
+            }
+          }
+          if (snowT > 0.3) { var sc = (snowT - 0.3) / 0.7 * (fl.bud ? 1.2 : 1.9); fx.fillStyle = "rgba(252,253,255,0.95)"; fx.beginPath(); fx.ellipse(fl.x - 1, fl.y - (fl.bud ? 2.4 : 5), sc * 1.5, sc, 0, 0, 6.283); fx.fill(); }
+        });
+        fx.restore();
+      } else if (sg.k === "ripple") {
+        // 星落水面: starlight falls on still water; a few thin rings spread, a glint rides each
+        var kr = ea / 3200; if (kr > 1) { sigs.splice(e, 1); continue; }
+        for (var rg = 0; rg < 4; rg++) {
+          var kk = kr * 1.25 - rg * 0.12; if (kk <= 0 || kk >= 1) continue;
+          var rx5 = 14 + kk * 150, ry5 = rx5 * 0.32, a6 = Math.pow(1 - kk, 1.6);
+          fx.strokeStyle = "rgba(214,226,236," + (0.55 * a6).toFixed(3) + ")"; fx.lineWidth = 0.8;
+          fx.beginPath(); fx.ellipse(sg.x, sg.y, rx5, ry5, 0, 0, 6.283); fx.stroke();
+          for (var gq = 0; gq < 2; gq++) {
+            var ga5 = sg.ph + rg * 1.7 + gq * 3.1 + kk * 0.8, gx5 = sg.x + Math.cos(ga5) * rx5, gy5 = sg.y + Math.sin(ga5) * ry5;
+            var gl5 = fx.createRadialGradient(gx5, gy5, 0, gx5, gy5, 5);
+            gl5.addColorStop(0, "rgba(255,244,214," + (0.9 * a6).toFixed(3) + ")"); gl5.addColorStop(1, "rgba(255,244,214,0)");
+            fx.fillStyle = gl5; fx.beginPath(); fx.arc(gx5, gy5, 5, 0, 6.283); fx.fill();
           }
         }
-        if (loose && all < 0.01) sigs.splice(e, 1);
-      } else if (sg.k === "fall") {
-        var kd = ea / 700;
-        if (kd < 1) {
-          var hx = sg.x0 + (sg.x - sg.x0) * kd, hy = sg.y0 + (sg.y - sg.y0) * kd * kd;
-          var tx = sg.x0 + (sg.x - sg.x0) * Math.max(0, kd - 0.25), ty = sg.y0 + (sg.y - sg.y0) * Math.pow(Math.max(0, kd - 0.25), 2);
-          var gf = fx.createLinearGradient(tx, ty, hx, hy); gf.addColorStop(0, "rgba(255,255,255,0)"); gf.addColorStop(1, "rgba(255,248,225,0.95)");
-          fx.strokeStyle = gf; fx.lineWidth = 1.5; fx.beginPath(); fx.moveTo(tx, ty); fx.lineTo(hx, hy); fx.stroke();
-        } else {
-          var bl2 = []; for (var z = 0; z < 9; z++) bl2.push({ r: 10 + Math.random() * 30, a: Math.random() * 6.283, d: Math.random() * 26, w: 0.6 + Math.random() * 0.8 });
-          sigs.splice(e, 1); sigs.push({ k: "ink", x: sg.x, y: sg.y, t: t, blobs: bl2, c: "190,226,212" }); sigs.push({ k: "flare", x: sg.x, y: sg.y, t: t });
-        }
+        var core = Math.max(0, 1 - kr * 3);
+        if (core > 0) { var gc = fx.createRadialGradient(sg.x, sg.y, 0, sg.x, sg.y, 10); gc.addColorStop(0, "rgba(255,248,225," + core.toFixed(3) + ")"); gc.addColorStop(1, "rgba(255,248,225,0)"); fx.fillStyle = gc; fx.beginPath(); fx.arc(sg.x, sg.y, 10, 0, 6.283); fx.fill(); }
       }
     }
   }
@@ -772,6 +923,7 @@
     footer.insertBefore(seal, footer.firstChild);
   }
 
+  if (document.fonts && document.fonts.load) document.fonts.load('40px "ArtShoujin"', "山").catch(function () {});
   /* ---------- go ---------- */
   var svg = document.getElementById("art-mountains");
   if (svg) {

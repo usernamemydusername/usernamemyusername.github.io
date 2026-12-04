@@ -1,1 +1,3 @@
 寒蝉正楷体 (static/fonts/art-zh.woff2, subset) is built on the Ministry of Digital Affairs (Taiwan) 全字庫正楷體 and released under the Open Government Data License v1.0 and the SIL Open Font License 1.1.
+
+汉仪瘦金书繁 (static/fonts/art-shoujin.woff2, a 13-character subset used only by the blue-green click effect) is listed as free for personal use; this is a personal, non-commercial site. Replace it before any commercial use.
