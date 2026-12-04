@@ -664,8 +664,10 @@
   var plum = { limbs: [], flowers: [] };
   function plumLimb(pts0, w0, w1, born, dur, seed) {
     var pts = [];
-    for (var i = 0; i < pts0.length - 1; i++) for (var k = 0; k < 6; k++)
-      pts.push([pts0[i][0] + (pts0[i + 1][0] - pts0[i][0]) * k / 6, pts0[i][1] + (pts0[i + 1][1] - pts0[i][1]) * k / 6]);
+    for (var i = 0; i < pts0.length - 1; i++) for (var k = 0; k < 6; k++) {
+      var wob = k ? Math.sin(seed * 5 + i * 3.1 + k * 1.3) * Math.min(1.2, w0 * 0.15) : 0, dx = pts0[i + 1][0] - pts0[i][0], dy = pts0[i + 1][1] - pts0[i][1], dl = Math.hypot(dx, dy) || 1;
+      pts.push([pts0[i][0] + dx * k / 6 - dy / dl * wob, pts0[i][1] + dy * k / 6 + dx / dl * wob]);
+    }
     pts.push(pts0[pts0.length - 1]);
     var lb = { pts: pts, w0: w0, w1: w1, born: born, dur: dur, seed: seed };
     plum.limbs.push(lb); return lb;
@@ -695,22 +697,39 @@
     branch(W + 12, H * 0.24, Math.PI + 0.42, reach * 0.75, 10, 2); // hanging in from the upper right
   }
   function growPlum(x, y) {
-    var best = null, bd = 1e9, bw = 2;
+    // like a painter adding a stroke: start from somewhere along an existing limb (not
+    // always the tip, and favouring the stronger wood), then zig-zag toward the click
+    var best = null, bs = 1e9, bw = 2, t = now(), r = Math.random;
     plum.limbs.forEach(function (lb) {
-      if (now() - lb.born < lb.dur) return;
-      for (var i = 0; i < lb.pts.length; i += 2) { var d = Math.hypot(lb.pts[i][0] - x, lb.pts[i][1] - y); if (d < bd) { bd = d; best = lb.pts[i]; bw = lb.w0 + (lb.w1 - lb.w0) * i / (lb.pts.length - 1); } }
+      if (t - lb.born < lb.dur) return;
+      for (var i = 2; i < lb.pts.length - 1; i += 3) {
+        var w = lb.w0 + (lb.w1 - lb.w0) * i / (lb.pts.length - 1), d = Math.hypot(lb.pts[i][0] - x, lb.pts[i][1] - y);
+        var score = d + r() * 90 - w * 6;
+        if (score < bs) { bs = score; best = lb.pts[i]; bw = w; }
+      }
     });
-    if (!best || bd < 8) return;
-    var t = now(), r = Math.random, len = Math.min(bd, 260), ang = Math.atan2(y - best[1], x - best[0]);
-    var ex = best[0] + Math.cos(ang) * len, ey = best[1] + Math.sin(ang) * len, k = (r() - 0.5) * 0.5 * len;
-    var mid = [best[0] + (ex - best[0]) * 0.5 - Math.sin(ang) * k * 0.4, best[1] + (ey - best[1]) * 0.5 + Math.cos(ang) * k * 0.4];
-    var dur = 500 + len * 3;
-    var lb = plumLimb([best, mid, [ex, ey]], Math.max(2.2, Math.min(6, bw * 0.75)), 1.1, t, dur, r() * 10);
+    if (!best) return;
+    var dist = Math.hypot(x - best[0], y - best[1]); if (dist < 12) return;
+    var len = Math.min(dist, 280), ang = Math.atan2(y - best[1], x - best[0]);
+    var ex = best[0] + Math.cos(ang) * len, ey = best[1] + Math.sin(ang) * len;
+    var segs = len > 140 ? 4 : 3, pts0 = [best], side = r() < 0.5 ? -1 : 1;
+    for (var k = 1; k < segs; k++) {
+      var u = k / segs + (r() - 0.5) * 0.1, off = side * (0.04 + r() * 0.07) * len; if (r() < 0.4) side = -side;
+      pts0.push([best[0] + (ex - best[0]) * u - Math.sin(ang) * off, best[1] + (ey - best[1]) * u + Math.cos(ang) * off]);
+    }
+    pts0.push([ex, ey]);
+    var dur = 600 + len * 3.2;
+    var lb = plumLimb(pts0, Math.max(3.4, Math.min(8, bw * 0.85)), 1.1, t, dur, r() * 10);
     plumFlower(ex, ey, t + dur, false, r);
-    if (len > 90) plumFlower(lb.pts[Math.floor(lb.pts.length * 0.6)][0], lb.pts[Math.floor(lb.pts.length * 0.6)][1] - 3, t + dur + 250, true, r);
-    // keep the painting sparse: the oldest grown twigs (and their flowers) fade out first
+    // a short side twiglet partway along, the way a painter flicks one off the stroke
+    if (len > 100) {
+      var j0 = lb.pts[Math.floor(lb.pts.length * (0.45 + r() * 0.2))], ta = ang + (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.4), tl = 22 + r() * 26;
+      var tw = plumLimb([j0, [j0[0] + Math.cos(ta) * tl * 0.55, j0[1] + Math.sin(ta) * tl * 0.55 - 3], [j0[0] + Math.cos(ta) * tl, j0[1] + Math.sin(ta) * tl]], 1.8, 0.8, t + dur * 0.6, 400, r() * 10);
+      plumFlower(tw.pts[tw.pts.length - 1][0], tw.pts[tw.pts.length - 1][1], t + dur + 300, r() < 0.5, r);
+    }
+    if (len > 90) plumFlower(lb.pts[Math.floor(lb.pts.length * 0.75)][0], lb.pts[Math.floor(lb.pts.length * 0.75)][1] - 3, t + dur + 250, true, r);
     var grown = plum.limbs.filter(function (z) { return z.born > 0; });
-    if (grown.length > 10) { var o = grown[0]; plum.limbs.splice(plum.limbs.indexOf(o), 1); plum.flowers = plum.flowers.filter(function (f) { return f.born < 0 || f.born > o.born + o.dur + 300; }); }
+    while (grown.length > 16) { var o = grown.shift(); plum.limbs.splice(plum.limbs.indexOf(o), 1); plum.flowers = plum.flowers.filter(function (f) { return f.born < 0 || Math.abs(f.born - o.born) > o.dur + 400; }); }
   }
   function drawPlum(t) {
     plum.limbs.forEach(function (lb) {
@@ -719,13 +738,31 @@
       var P = lb.pts, nn = Math.max(2, Math.ceil(P.length * g0)), L = [], R = [];
       for (var i = 0; i < nn; i++) {
         var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1;
-        var w = lb.w0 + (lb.w1 - lb.w0) * (i / (P.length - 1)), j = 1 + 0.18 * Math.sin(i * 2.7 + lb.seed);
+        var w = lb.w0 + (lb.w1 - lb.w0) * (i / (P.length - 1)), j = 1 + 0.22 * Math.sin(i * 2.7 + lb.seed) + 0.12 * Math.sin(i * 7.1 + lb.seed * 2);
         L.push([P[i][0] - ty / tl * w * j / 2, P[i][1] + tx / tl * w * j / 2]); R.push([P[i][0] + ty / tl * w / 2, P[i][1] - tx / tl * w / 2]);
       }
-      var gB = fx.createLinearGradient(P[0][0], P[0][1], P[P.length - 1][0], P[P.length - 1][1]);
-      gB.addColorStop(0, "rgba(30,26,24,0.92)"); gB.addColorStop(0.5, "rgba(58,50,46,0.86)"); gB.addColorStop(1, "rgba(28,24,22,0.9)");
-      fx.fillStyle = gB; fx.beginPath(); fx.moveTo(L[0][0], L[0][1]);
+      // flat ink, as in a 墨梅 painting: one tone of ink, ragged edges, dry-brush streaks
+      // (飞白) scraped through it, and dark dots (点苔) where the wood turns
+      fx.fillStyle = "rgba(28,24,22,0.86)"; fx.beginPath(); fx.moveTo(L[0][0], L[0][1]);
       L.forEach(function (p) { fx.lineTo(p[0], p[1]); }); for (var q = R.length - 1; q >= 0; q--) fx.lineTo(R[q][0], R[q][1]); fx.closePath(); fx.fill();
+      if (lb.w0 > 2.5) {
+        fx.save(); fx.globalCompositeOperation = "destination-out"; fx.lineCap = "butt";
+        for (var hs = 0; hs < 4; hs++) {
+          var offh = -0.32 + hs * 0.21, run = false; fx.lineWidth = 0.5 + (hs % 2) * 0.4; fx.strokeStyle = "rgba(0,0,0,0.55)"; fx.beginPath();
+          for (var hi = 1; hi < nn; hi++) {
+            var hv = Math.sin(hi * 0.53 + lb.seed * 3 + hs * 1.7); if (hv < 0.35) { run = false; continue; }
+            var hp = [L[hi][0] * (0.5 + offh) + R[hi][0] * (0.5 - offh), L[hi][1] * (0.5 + offh) + R[hi][1] * (0.5 - offh)];
+            run ? fx.lineTo(hp[0], hp[1]) : fx.moveTo(hp[0], hp[1]); run = true;
+          }
+          fx.stroke();
+        }
+        fx.restore();
+      }
+      fx.fillStyle = "rgba(12,10,10,0.9)";
+      for (var kn = 6; kn < nn - 3; kn += 6) {
+        var kw = lb.w0 + (lb.w1 - lb.w0) * (kn / (P.length - 1));
+        fx.beginPath(); fx.ellipse(P[kn][0] + Math.sin(kn + lb.seed) * kw * 0.3, P[kn][1] - kw * 0.45, 1 + kw * 0.18, 0.7 + kw * 0.1, 0, 0, 6.283); fx.fill();
+      }
       if (snowT > 0 && nn > 3) {
         var top = [], hgt = [];
         for (var s3 = 0; s3 < nn; s3++) {
@@ -733,8 +770,8 @@
           var level = Math.pow(Math.abs(Math.cos(Math.atan2(nx[1] - pv[1], nx[0] - pv[0]))), 1.5), ends = Math.min(1, s3 / 3, (nn - 1 - s3) / 3);
           top.push(up); hgt.push((lb.w0 > 4 ? 5 : 3) * level * ends * snowT * (0.75 + 0.25 * Math.sin(s3 * 0.7 + lb.seed)));
         }
-        fx.save(); fx.shadowColor = "rgba(120,138,160,0.55)"; fx.shadowBlur = 1.5; fx.shadowOffsetY = 0.8;
-        fx.fillStyle = "rgba(250,252,255,0.97)"; fx.beginPath(); fx.moveTo(top[0][0], top[0][1] + 0.6);
+        fx.save();
+        fx.fillStyle = "rgba(250,252,255,0.96)"; fx.beginPath(); fx.moveTo(top[0][0], top[0][1] + 0.6);
         for (var s4 = 0; s4 < nn; s4++) fx.lineTo(top[s4][0], top[s4][1] - hgt[s4]);
         for (var s5 = nn - 1; s5 >= 0; s5--) fx.lineTo(top[s5][0], top[s5][1] + 0.8);
         fx.closePath(); fx.fill(); fx.restore();
@@ -749,11 +786,9 @@
       } else {
         for (var pp = 0; pp < 5; pp++) {
           var a4 = fl.r + pp * 1.2566, cx4 = fl.x + Math.cos(a4) * 4.2 * ease * fl.sz, cy4 = fl.y + Math.sin(a4) * 4.2 * ease * fl.sz * fl.tilt;
-          var gp = fx.createRadialGradient(cx4, cy4, 0, cx4, cy4, 5.2 * ease * fl.sz);
-          gp.addColorStop(0, "rgba(236,132,132,0.62)"); gp.addColorStop(0.6, "rgba(204,52,66,0.72)"); gp.addColorStop(1, "rgba(190,40,58,0.45)");
-          fx.fillStyle = gp; fx.beginPath(); fx.ellipse(cx4, cy4, 5 * ease * fl.sz, 4.6 * ease * fl.sz * (0.75 + 0.25 * fl.tilt), a4, 0, 6.283); fx.fill();
+          fx.fillStyle = "rgba(198,42,54," + (0.62 + 0.14 * ((pp * 7 + fl.r * 3) % 1)).toFixed(3) + ")"; fx.beginPath(); fx.ellipse(cx4, cy4, 5 * ease * fl.sz, 4.6 * ease * fl.sz * (0.75 + 0.25 * fl.tilt), a4, 0, 6.283); fx.fill();
         }
-        fx.strokeStyle = "rgba(60,30,26,0.8)"; fx.lineWidth = 0.55; fx.fillStyle = "rgba(240,214,140,0.95)";
+        fx.strokeStyle = "rgba(36,22,18,0.85)"; fx.lineWidth = 0.55; fx.fillStyle = "rgba(24,16,14,0.9)";
         for (var sm3 = 0; sm3 < 7; sm3++) {
           var a5 = fl.r + sm3 * 0.9, l5 = (3.6 + (sm3 % 3)) * ease;
           fx.beginPath(); fx.moveTo(fl.x, fl.y); fx.lineTo(fl.x + Math.cos(a5) * l5, fl.y + Math.sin(a5) * l5); fx.stroke();
