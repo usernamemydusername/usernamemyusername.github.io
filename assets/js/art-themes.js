@@ -631,7 +631,7 @@
       var blobs = []; for (var j = 0; j < 14; j++) blobs.push({ r: 8 + Math.random() * 26, a: Math.random() * 6.283, d: 6 + Math.random() * 40, w: 0.5 + Math.random() * 1.1 });
       sigs.push({ k: "ink", x: x, y: y, t: t, blobs: blobs });
     } else if (m === "shanshui") {
-      sigs.push({ k: "oracle", x: x, y: y, t: t, g: pickSign(y), size: 44 });
+      sigs.push({ k: "oracle", x: x, y: y, t: t, g: pickSign(x, y), size: 44 });
       for (var gb = 0; gb < 12; gb++) goldLeaf(x + (Math.random() - 0.5) * 150, y + (Math.random() - 0.5) * 150, 10, -0.2);
     } else if (m === "snow") {
       growPlum(x, y);
@@ -803,8 +803,10 @@
   // stays in the painting: a vermilion sun, a drift of cloud, a pine, a peak, a boat.
   var painted = [];
   var REGIONS = [["ri", "yun", "niao", "yue", "yu"], ["shan", "mu", "yun", "niao"], ["shui", "zhou", "mu", "shan"]];
-  function pickSign(y) {
-    var list = REGIONS[y < H * 0.35 ? 0 : y < H * 0.68 ? 1 : 2].filter(function (g) {
+  function pickSign(x, y) {
+    // boats and ripples only where there is water: the river opens low in the middle
+    var onWater = y > H * 0.78 && x > W * 0.3 && x < W * 0.7;
+    var list = (y < H * 0.35 ? REGIONS[0] : onWater ? ["shui", "zhou"] : ["shan", "mu", "mu", "yun"]).filter(function (g) {
       return !((g === "ri" || g === "yue") && painted.some(function (p) { return p.g === "ri" || p.g === "yue"; }));
     });
     return list[Math.floor(Math.random() * list.length)];
@@ -813,13 +815,25 @@
     painted.push({ g: g, x: x, y: y, born: now(), seed: Math.random() * 10 });
     if (painted.length > 16) painted.shift();
   }
-  function drawPainted(t) {
-    for (var i = painted.length - 1; i >= 0; i--) {
-      var p = painted[i], age = (t - p.born) / 1000, a = Math.min(1, age / 0.9);
-      if ((p.g === "niao" && age > 26) || (p.g === "yu" && age > 9)) { painted.splice(i, 1); continue; }
-      if (p.g === "yu") a *= Math.max(0, Math.min(1, (9 - age) / 2));
-      fx.save(); fx.globalAlpha = a;
-      var x = p.x, y = p.y;
+  var noiseTex = null;
+  function getNoise() {
+    if (noiseTex) return noiseTex;
+    var c = document.createElement("canvas"); c.width = c.height = 128; var g = c.getContext("2d"), im = g.createImageData(128, 128);
+    for (var i = 0; i < im.data.length; i += 4) { var v = Math.random(); im.data[i + 3] = Math.floor(Math.pow(v, 3) * 255); }
+    g.putImageData(im, 0, 0);
+    // a few broad, soft pools where the pigment ran thinner
+    for (var k = 0; k < 6; k++) { var gx = Math.random() * 128, gy = Math.random() * 128, rg = g.createRadialGradient(gx, gy, 0, gx, gy, 30); rg.addColorStop(0, "rgba(0,0,0,0.35)"); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.fillRect(0, 0, 128, 128); }
+    return (noiseTex = c);
+  }
+  function bake(p, t) {
+    var S = 260, d = 2, c = document.createElement("canvas"); c.width = c.height = S * d;
+    var g = c.getContext("2d"); g.scale(d, d); g.translate(S / 2, S / 2); g.filter = "blur(0.45px)";
+    var saved = fx; fx = g; try { paintBody(p, 0, 0, t, 0); } finally { fx = saved; }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.filter = "none";
+    g.globalCompositeOperation = "destination-out"; g.globalAlpha = 0.4; g.fillStyle = g.createPattern(getNoise(), "repeat"); g.fillRect(0, 0, c.width, c.height);
+    p.spr = c;
+  }
+  function paintBody(p, x, y, t, age) {
       if (p.g === "ri") {
         var gl = fx.createRadialGradient(x, y, 0, x, y, 46); gl.addColorStop(0, "rgba(236,120,80,0.25)"); gl.addColorStop(1, "rgba(236,120,80,0)");
         fx.fillStyle = gl; fx.beginPath(); fx.arc(x, y, 46, 0, 6.283); fx.fill();
@@ -831,9 +845,11 @@
         fx.beginPath(); fx.arc(x, y, r, Math.PI * 0.5, Math.PI * 1.5, false);
         fx.arc(x + c, y, R, Math.atan2(-r, -c), Math.atan2(r, -c), true); fx.closePath(); fx.fill();
       } else if (p.g === "yun") {
-        var dx = Math.sin(t / 9000 + p.seed) * 30; x += dx;
-        fx.fillStyle = "rgba(255,252,242,0.8)";
-        [[-34, 4, 30, 9], [-6, -2, 34, 12], [26, 4, 28, 9], [6, 9, 44, 7]].forEach(function (e) { fx.beginPath(); fx.ellipse(x + e[0], y + e[1], e[2], e[3], 0, 0, 6.283); fx.fill(); });
+        
+        var f0 = fx.filter; fx.filter = "blur(4px)"; fx.fillStyle = "rgba(255,252,244,0.85)";
+        fx.beginPath(); fx.ellipse(x - 4, y + 3, 66, 11, 0, 0, 6.283); fx.fill();
+        fx.beginPath(); fx.ellipse(x - 8, y - 3, 34, 11, 0, 0, 6.283); fx.fill();
+        fx.filter = f0;
         fx.strokeStyle = "rgba(184,137,47,0.75)"; fx.lineWidth = 1;
         fx.beginPath(); fx.ellipse(x - 34, y + 4, 30, 9, 0, Math.PI * 1.05, Math.PI * 1.95); fx.stroke();
         fx.beginPath(); fx.ellipse(x - 6, y - 2, 34, 12, 0, Math.PI * 1.08, Math.PI * 1.92); fx.stroke();
@@ -846,7 +862,7 @@
           var bx = x - age * 22 - b * 18, by = y - age * 6 + b * 9 + Math.sin(age * 1.3 + b) * 3, fl = 3 + Math.sin(age * 9 + b * 1.7) * 3;
           fx.beginPath(); fx.moveTo(bx - 7, by - fl); fx.quadraticCurveTo(bx - 3, by - 1, bx, by); fx.quadraticCurveTo(bx + 3, by - 1, bx + 7, by - fl); fx.stroke();
         }
-        if (age > 20) fx.globalAlpha = a * (26 - age) / 6;
+        
       } else if (p.g === "shan") {
         var gm = fx.createLinearGradient(0, y - 30, 0, y + 80);
         gm.addColorStop(0, "rgba(31,95,126,0.95)"); gm.addColorStop(0.45, "rgba(60,140,118,0.85)"); gm.addColorStop(1, "rgba(200,170,110,0)");
@@ -864,23 +880,25 @@
         ridge.forEach(function (q, j) { if (q[1] > 58) return; (j && ridge[j - 1][1] <= 58) ? fx.lineTo(x + q[0], y + q[1]) : fx.moveTo(x + q[0], y + q[1]); }); fx.stroke();
         fx.fillStyle = "rgba(26,60,54,0.7)"; ridge.forEach(function (q, j) { if (j % 3 || q[1] > 50) return; fx.beginPath(); fx.ellipse(x + q[0] + 1, y + q[1] + 2.5, 2.2, 1.1, 0, 0, 6.283); fx.fill(); });
       } else if (p.g === "mu") {
-        fx.strokeStyle = "rgba(60,40,30,0.9)"; fx.lineWidth = 3; fx.lineCap = "round";
-        fx.beginPath(); fx.moveTo(x, y + 40); fx.quadraticCurveTo(x - 6, y + 14, x + 3, y - 18); fx.stroke();
-        // branches reach out level, as pines do in blue-green painting, each ending in a
-        // flat cluster of needle dabs (dark beneath, malachite on top)
+        // a blue-green pine: ochre trunk outlined in ink, level boughs, and needles drawn
+        // as fans of fine strokes over a malachite wash (车轮松针)
         var rn = rng(Math.floor(p.seed * 1000));
-        [[3, -18, 1, 22], [0, -6, -1, 20], [1, 6, 1, 24], [-1, 18, -1, 16]].forEach(function (n) {
-          var ex2 = x + n[0] + n[2] * n[3] * 0.8, ey2 = y + n[1] - 4;
-          fx.strokeStyle = "rgba(60,40,30,0.85)"; fx.lineWidth = 1.4; fx.beginPath(); fx.moveTo(x + n[0], y + n[1] + 4); fx.lineTo(ex2, ey2 + 2); fx.stroke();
-          for (var dd = 0; dd < 16; dd++) {
-            var ox = (rn() - 0.5) * n[3] * 1.5, oy = (rn() - 0.6) * 7, top = oy < -1;
-            fx.fillStyle = top ? "rgba(84,160,126,0.9)" : "rgba(20,62,52,0.9)";
-            fx.beginPath(); fx.ellipse(ex2 + ox * 0.9, ey2 + oy, 3 + rn() * 4, 1.3 + rn() * 1.1, (rn() - 0.5) * 0.3, 0, 6.283); fx.fill();
+        fx.fillStyle = "rgba(150,96,62,0.9)"; fx.strokeStyle = "rgba(40,30,24,0.85)"; fx.lineWidth = 0.8;
+        fx.beginPath(); fx.moveTo(x - 3.2, y + 44); fx.quadraticCurveTo(x - 8, y + 12, x + 1, y - 22); fx.lineTo(x + 3.4, y - 21); fx.quadraticCurveTo(x - 3, y + 12, x + 3.2, y + 44); fx.closePath(); fx.fill(); fx.stroke();
+        [[1, -20, 1, 22], [-2, -6, -1, 20], [0, 7, 1, 24], [-2, 19, -1, 16]].forEach(function (n) {
+          var ex2 = x + n[0] + n[2] * n[3] * 0.8, ey2 = y + n[1] - 3;
+          fx.strokeStyle = "rgba(44,32,26,0.85)"; fx.lineWidth = 1.3; fx.beginPath(); fx.moveTo(x + n[0], y + n[1] + 4); fx.quadraticCurveTo((x + n[0] + ex2) / 2, ey2 + 4, ex2, ey2 + 2); fx.stroke();
+          fx.fillStyle = "rgba(86,158,122,0.55)"; fx.beginPath(); fx.ellipse(ex2, ey2, n[3] * 0.85, 7, 0, 0, 6.283); fx.fill();
+          fx.strokeStyle = "rgba(22,52,42,0.85)"; fx.lineWidth = 0.55;
+          for (var fan = 0; fan < 3; fan++) {
+            var fx0 = ex2 + (fan - 1) * n[3] * 0.5 + (rn() - 0.5) * 4, fy0 = ey2 + 3 + (rn() - 0.5) * 2, fr = 7 + rn() * 3;
+            fx.beginPath();
+            for (var nd = 0; nd <= 10; nd++) { var na = Math.PI + 0.15 + nd / 10 * (Math.PI - 0.3); fx.moveTo(fx0, fy0); fx.lineTo(fx0 + Math.cos(na) * fr, fy0 + Math.sin(na) * fr * 0.75); }
+            fx.stroke();
           }
         });
       } else if (p.g === "zhou") {
-        x += Math.sin(t / 7000 + p.seed) * 40;
-        fx.fillStyle = "rgba(243,234,210,0.95)"; fx.strokeStyle = "rgba(58,58,48,0.8)"; fx.lineWidth = 0.8;
+                fx.fillStyle = "rgba(243,234,210,0.95)"; fx.strokeStyle = "rgba(58,58,48,0.8)"; fx.lineWidth = 0.8;
         fx.beginPath(); fx.moveTo(x, y - 2); fx.lineTo(x, y - 36); fx.lineTo(x + 16, y - 4); fx.closePath(); fx.fill(); fx.stroke();
         fx.strokeStyle = "rgba(46,43,36,0.95)"; fx.lineWidth = 2.6; fx.lineCap = "round"; fx.beginPath(); fx.moveTo(x - 18, y); fx.quadraticCurveTo(x + 2, y + 7, x + 24, y); fx.stroke();
         fx.strokeStyle = "rgba(184,137,47,0.5)"; fx.lineWidth = 0.8; fx.beginPath(); fx.moveTo(x - 26, y + 8); fx.quadraticCurveTo(x + 2, y + 12, x + 32, y + 8); fx.stroke();
@@ -896,6 +914,24 @@
           var rx = x - 70 + ((d * 37 + p.seed * 13) % 140), ry = y - 30 + ((t / 6 + d * 53) % 120);
           fx.beginPath(); fx.moveTo(rx, ry); fx.lineTo(rx - 3, ry + 9); fx.stroke();
         }
+      }
+  }
+  function drawPainted(t) {
+    for (var i = painted.length - 1; i >= 0; i--) {
+      var p = painted[i], age = (t - p.born) / 1000, a = Math.min(1, age / 0.9);
+      if ((p.g === "niao" && age > 26) || (p.g === "yu" && age > 9)) { painted.splice(i, 1); continue; }
+      if (p.g === "yu") a *= Math.max(0, Math.min(1, (9 - age) / 2));
+      fx.save(); fx.globalAlpha = a;
+      var x = p.x, y = p.y;
+      if (p.g === "ri" || p.g === "yue" || p.g === "yun" || p.g === "shan" || p.g === "mu" || p.g === "zhou") {
+        // painted once into its own little sheet, softened and mottled like mineral pigment
+        // on silk, then laid on the picture
+        if (!p.spr) bake(p, t);
+        var drift = p.g === "yun" ? Math.sin(t / 9000 + p.seed) * 30 : p.g === "zhou" ? Math.sin(t / 7000 + p.seed) * 40 : 0;
+        fx.drawImage(p.spr, x - 130 + drift, y - 130, 260, 260);
+      } else {
+        paintBody(p, x, y, t, age);
+        if (p.g === "niao" && age > 20) fx.globalAlpha = a * (26 - age) / 6;
       }
       fx.restore();
     }
