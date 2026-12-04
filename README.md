@@ -10,11 +10,11 @@ Built with Hugo Blox (Academic CV), in English (site root) and Chinese (`/zh/`).
 | 雪 | Snow scene | Particles only: ridges of settled snow that drift like wind-blown powder and part around the pointer, flakes falling at three depths, a few plum petals. |
 | 融 | Fusion | One hand-scroll that unrolls as you scroll: starry night → moonlit ink → blue-green peaks on a dark ground. |
 
-Calligraphy: a 梅奕丹印 name seal stamped at the foot of every page, like the close of a scroll; dry-brush underlines under section titles. On the Chinese pages the name and headings use 寒蝉龙藏楷书 (a formal regular script after the Longcang Temple stele, SIL OFL) and body text uses 临海隶书 (clerical script), both free for commercial use. They are subset to only the characters the site uses (`tools/subset-fonts.py`, output in `static/fonts/`); re-run it after adding Chinese text:
+Calligraphy: a 梅奕丹印 name seal stamped at the foot of every page, like the close of a scroll; dry-brush underlines under section titles. On the Chinese pages everything is set in 寒蝉正楷体, a formal regular script (Open Government Data License / SIL OFL). It is subset to only the characters the site uses (`tools/subset-fonts.py`, output `static/fonts/art-zh.woff2`); re-run it after adding Chinese text:
 
 ```
 hugo --destination /tmp/site
-python3 tools/subset-fonts.py /tmp/site path/to/寒蝉书体·龙藏楷书_Medium.otf path/to/临海隶书.ttf
+python3 tools/subset-fonts.py /tmp/site path/to/寒蝉正楷体.ttf
 ```
 
 Everything is drawn in code, no image files: `assets/js/art-themes.js`, `assets/css/custom.css`, `layouts/partials/hooks/`, and the seal in `layouts/partials/art/seal.html` (印 from [LXGW Seal](https://github.com/lxgw/LxgwSeal), OFL-1.1, see `licenses/`; 梅奕丹 drawn by hand in small-seal style). Chinese content lives in `content_zh/` and falls back to `content/` for anything untranslated (see `config/_default/module.yaml`). Motion is off for visitors who ask for reduced motion.

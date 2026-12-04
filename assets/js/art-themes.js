@@ -208,7 +208,7 @@
     [[0, 0], [16, 7], [31, 12], [-15, 8], [-28, 15], [45, 19]].forEach(function (p, i) {
       var s = 0.8 + (i % 3) * 0.12;
       el("path", { d: "M" + (1120 + p[0]) + " " + (170 + p[1]) + " q" + 4 * s + " " + -3 * s + " " + 7 * s + " 0 q" + 3 * s + " " + -3 * s + " " + 7 * s + " -1",
-        fill: "none", stroke: "#2c3d3a", "stroke-width": "1.3", "stroke-linecap": "round", opacity: "0.55" }, geese);
+        fill: "none", stroke: "#2c3d3a", "stroke-width": "1.3", "stroke-linecap": "round", opacity: "0.55", class: "goose", style: "animation-delay:-" + (i * 0.37).toFixed(2) + "s" }, geese);
     });
 
     var far = peakRidge(5, 600, 290, 12);
@@ -293,6 +293,7 @@
     canvas.width = W * dpr; canvas.height = H * dpr;
     canvas.style.width = W + "px"; canvas.style.height = H + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (fx) { fxc.width = W * dpr; fxc.height = H * dpr; fxc.style.width = W + "px"; fxc.style.height = H + "px"; fx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     var n = Math.min(280, Math.round((W * H) / 6500)), r = rng(99);
     parts = [];
     for (var i = 0; i < n; i++) {
@@ -360,19 +361,18 @@
   // Move a grain along its ridge like drifting snow or pigment in water, swell it with a slow wave,
   // and let the pointer brush it aside; it settles back on its own.
   function flow(m, f, t, amp) {
-    // The pointer is a breath of wind: grains near it slide sideways along the slope and
-    // settle back, but always stay on the mountain's surface, so the outline never dents.
+    // The ridge line itself stays put (no travelling wave); grains glide along the slope,
+    // breathe a little inside the body, and part like a ripple where the pointer passes.
     if (!reduceMotion) {
       m.x += m.v; if (m.x > W + 4) m.x = -4;
-      var dx = m.x + m.ox - pointer.x, dy = m.baseY - pointer.y, d2 = dx * dx + dy * dy;
-      if (d2 < 9000) { var k = (1 - d2 / 9000) * 1.6; m.ox += (dx >= 0 ? 1 : -1) * k; }
-      m.ox *= 0.95;
+      var dx = m.x - pointer.x, dy = m.baseY - pointer.y, d2 = dx * dx + dy * dy;
+      if (d2 < 9000) { var k = (1 - d2 / 9000) * 2.2, d = Math.sqrt(d2) || 1; m.ox += dx / d * k; m.oy += dy / d * k; }
+      m.ox *= 0.94; m.oy *= 0.94;
     }
-    var x = m.x + m.ox;
-    var top = f((x / W) * 0.94 + 0.03) / 900 * H;
+    var top = f((m.x / W) * 0.94 + 0.03) / 900 * H;
     var wave = reduceMotion ? 0 : Math.sin(t / 2400 + m.ph) * amp * 0.35 * (1 - Math.exp(-m.dy / (H * 0.03)));
     m.baseY = top + m.dy + wave + scrollP * (m.l + 1) * -14;
-    return [x, m.baseY];
+    return [m.x + m.ox, m.baseY + m.oy];
   }
   function drawQing(t) {
     for (var i = 0; i < qing.length; i++) {
@@ -399,6 +399,9 @@
       var f = snow[j];
       if (!reduceMotion) {
         f.y += f.v; f.x += Math.sin(t / 1800 + f.sw) * 0.25 * (f.d + 1) + drift * (f.d + 1) * 0.4;
+        // flakes near the pointer are caught in a slow eddy around it
+        var ex = f.x - pointer.x, ey = f.y - pointer.y, ed = ex * ex + ey * ey;
+        if (ed < 16900 && ed > 1) { var ek = (1 - ed / 16900) * (0.9 + f.d * 0.5), el = Math.sqrt(ed); f.x += -ey / el * ek; f.y += ex / el * ek * 0.8 - ek * 0.15; }
         if (f.y > H + 8) { f.y = -8; f.x = Math.random() * W; }
         if (f.x < -8) f.x = W + 8; else if (f.x > W + 8) f.x = -8;
       }
@@ -480,33 +483,7 @@
         if (++s.life > 60) shooting = null;
       }
     }
-    for (var e = effects.length - 1; e >= 0; e--) {
-      var fx = effects[e], k2 = fx.life / fx.max;
-      if (fx.kind === "ink") {
-        for (var b = 0; b < fx.blobs.length; b++) {
-          var bl = fx.blobs[b], rad = bl.r * (0.3 + Math.sqrt(k2) * 1.2), bx = fx.x + bl.dx * k2, by = fx.y + bl.dy * k2;
-          var gi = ctx.createRadialGradient(bx, by, 0, bx, by, rad);
-          gi.addColorStop(0, "rgba(20,20,20," + (0.28 * (1 - k2)).toFixed(3) + ")");
-          gi.addColorStop(0.7, "rgba(20,20,20," + (0.12 * (1 - k2)).toFixed(3) + ")");
-          gi.addColorStop(1, "rgba(20,20,20,0)");
-          ctx.fillStyle = gi; ctx.beginPath(); ctx.arc(bx, by, rad, 0, 6.283); ctx.fill();
-        }
-      } else if (fx.kind === "star" || fx.kind === "snow") {
-        var col = fx.kind === "snow" ? "196,52,43" : "220,210,255", nn = fx.kind === "snow" ? 6 : 10;
-        for (var q = 0; q < nn; q++) {
-          var ang = q / nn * 6.283 + fx.spin, dd = k2 * 40;
-          ctx.fillStyle = "rgba(" + col + "," + (1 - k2).toFixed(3) + ")";
-          ctx.beginPath(); ctx.arc(fx.x + Math.cos(ang) * dd, fx.y + Math.sin(ang) * dd, (fx.kind === "snow" ? 3 : 1.4) * (1 - k2) + 0.3, 0, 6.283); ctx.fill();
-        }
-      } else {
-        for (var ring = 0; ring < 3; ring++) {
-          var kr = k2 - ring * 0.15; if (kr <= 0) continue;
-          ctx.strokeStyle = "rgba(201,162,74," + (0.7 * (1 - kr)).toFixed(3) + ")"; ctx.lineWidth = 1.2;
-          ctx.beginPath(); ctx.ellipse(fx.x, fx.y, kr * 70, kr * 26, 0, 0, 6.283); ctx.stroke();
-        }
-      }
-      if (++fx.life > fx.max) effects.splice(e, 1);
-    }
+    drawFx();
   }
   function loop(t) { if (!running) return; draw(t); requestAnimationFrame(loop); }
   function start() { if (!running && !reduceMotion && !document.hidden) { running = true; requestAnimationFrame(loop); } }
@@ -582,15 +559,207 @@
     if (i >= 0) { switchTo(THEMES[i], W - 40, H - 40); e.preventDefault(); }
   });
 
-  // A click on empty space leaves a mark in the current medium.
+  /* ---------- signature effects, one per theme, drawn above the veil ----------
+     星 night: the pointer gathers nearby stars and threads them into constellations;
+               a click draws a whole constellation out of the stars around it.
+     墨 ink:   the pointer is a brush: slow is a full stroke, fast breaks into flying-white;
+               a click lets a drop of ink bloom into the paper.
+     青 blue-green: a fine thread of gold follows the pointer; a click traces an
+               auspicious cloud scroll in gold line, the way blue-green painters outline clouds.
+     雪 snow:  flakes swirl round the pointer; a click opens a red plum blossom that
+               later lets its petals go into the snow.
+     融 fusion: stars above, brush below; a click sends a star falling that lands as ink. */
+  var fxc = document.getElementById("art-fx"), fx = fxc && fxc.getContext("2d");
+  var trail = [], links = [], lastStar = null, lastStarT = 0, sigs = [];
+  function now() { return performance.now(); }
+  function mode() {
+    if (theme === "fusion") return scrollP < 0.45 ? "night" : "ink";
+    return theme;
+  }
+  function brightStars() { return parts.filter(function (p) { return p.star && !p.dust && p.size > 0.7; }); }
+  function link(a, b, t, hold) { links.push({ a: a, b: b, t: t, hold: hold || 0 }); }
+  window.addEventListener("pointermove", function (e) {
+    if (reduceMotion || e.pointerType === "touch") return;
+    var t = now(), last = trail[trail.length - 1];
+    if (last && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 3) return;
+    trail.push({ x: e.clientX, y: e.clientY, t: t });
+    if (trail.length > 90) trail.shift();
+    if (mode() === "night") {
+      if (t - lastStarT > 1400) lastStar = null; // a pause starts a new figure
+      var best = null, bd = 55 * 55;
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i]; if (!p.star || p.dust || p.size < 0.7 || p === lastStar) continue;
+        var d = (p.x - e.clientX) * (p.x - e.clientX) + (p.y - e.clientY) * (p.y - e.clientY);
+        if (d < bd) { bd = d; best = p; }
+      }
+      if (best && (!best.lit || t - best.lit > 900)) {
+        if (lastStar && Math.hypot(best.x - lastStar.x, best.y - lastStar.y) < 280) link(lastStar, best, t);
+        best.lit = t; lastStar = best; lastStarT = t;
+      }
+    }
+  }, { passive: true });
+
   document.addEventListener("pointerdown", function (e) {
-    if (reduceMotion || e.button !== 0) return;
+    if (reduceMotion || e.button !== 0 || !fx) return;
     if (e.target.closest("a,button,input,textarea,select,label,summary,[role=button],img,svg,pre,code,p,li,h1,h2,h3,h4,td,#art-picker")) return;
-    var kind = theme === "ink" ? "ink" : theme === "night" ? "star" : theme === "snow" ? "snow" : theme === "shanshui" ? "gold" : (scrollP < 0.5 ? "star" : "gold");
-    var fx = { x: e.clientX, y: e.clientY, life: 0, max: kind === "ink" ? 110 : 55, kind: kind, spin: Math.random() * 6 };
-    if (kind === "ink") { fx.blobs = []; for (var i = 0; i < 7; i++) fx.blobs.push({ r: 14 + Math.random() * 26, dx: (Math.random() - 0.5) * 50, dy: (Math.random() - 0.5) * 50 }); }
-    effects.push(fx);
+    var t = now(), x = e.clientX, y = e.clientY;
+    if (theme === "fusion") { sigs.push({ k: "fall", x: x, y: y, x0: x + 160 + Math.random() * 120, y0: -20, t: t }); return; }
+    var m = mode();
+    if (m === "night") {
+      // a constellation of the five to seven stars nearest the click, joined nearest-first
+      var near = brightStars().map(function (p) { return { p: p, d: Math.hypot(p.x - x, p.y - y) }; })
+        .filter(function (o) { return o.d < 200; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 5 + Math.floor(Math.random() * 3));
+      var left = near.map(function (o) { return o.p; }), cur = left.shift(), k = 0;
+      while (cur && left.length) {
+        var bi = 0, bd2 = 1e9;
+        for (var i = 0; i < left.length; i++) { var d = Math.hypot(left[i].x - cur.x, left[i].y - cur.y); if (d < bd2) { bd2 = d; bi = i; } }
+        var nx = left.splice(bi, 1)[0]; link(cur, nx, t + k * 160, 4000); nx.lit = t + k * 160; cur = nx; k++;
+      }
+      if (near[0]) near[0].p.lit = t;
+      sigs.push({ k: "flare", x: x, y: y, t: t });
+    } else if (m === "ink") {
+      var blobs = []; for (var j = 0; j < 14; j++) blobs.push({ r: 8 + Math.random() * 26, a: Math.random() * 6.283, d: 6 + Math.random() * 40, w: 0.5 + Math.random() * 1.1 });
+      sigs.push({ k: "ink", x: x, y: y, t: t, blobs: blobs });
+    } else if (m === "shanshui") {
+      sigs.push({ k: "cloud", x: x, y: y, t: t, s: 38 + Math.random() * 10, flip: Math.random() < 0.5 ? -1 : 1 });
+    } else if (m === "snow") {
+      var petals = []; for (var q = 0; q < 5; q++) petals.push({ a: q / 5 * 6.283 - 1.571, vx: 0.2 + Math.random() * 0.6, vy: 0.4 + Math.random() * 0.5, sw: Math.random() * 6, rot: 0, spin: (Math.random() - 0.5) * 0.05 });
+      sigs.push({ k: "plum", x: x, y: y, t: t, petals: petals, r0: Math.random() * 6.283 });
+    }
   });
+
+  // a logarithmic curl, the building block of the cloud scroll
+  function curl(pts, cx, cy, r0, r1, a0, turns, dir) {
+    var n = 40;
+    for (var i = 0; i <= n; i++) { var u = i / n, a = a0 + dir * u * turns * 6.283, r = r0 + (r1 - r0) * u; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+  }
+  function cloudPts(x, y, s, flip) {
+    var pts = [];
+    curl(pts, x - 1.6 * s * flip, y, s * 0.08, s * 0.62, 0, 1.15, flip);     // left curl, unwinding outward
+    var bx = x - 1.6 * s * flip, n = 24;
+    for (var b = 0; b < 3; b++) {                                            // three soft billows over the top
+      var cx = x + (-0.95 + b * 0.95) * s * flip, r = s * (b === 1 ? 0.62 : 0.48);
+      for (var i = 0; i <= n; i++) { var a = Math.PI + (i / n) * Math.PI; pts.push([cx + Math.cos(a) * r * flip, y - s * 0.15 + Math.sin(a) * r * 0.9]); }
+    }
+    curl(pts, x + 1.45 * s * flip, y + s * 0.05, s * 0.5, s * 0.06, Math.PI * (flip > 0 ? 1.5 : 1.5), 1.1, flip); // right curl, winding in
+    pts.push([x + 1.2 * s * flip, y + s * 0.55]); pts.push([x - 1.2 * s * flip, y + s * 0.62]);            // the cloud's tail
+    return pts;
+  }
+  function drawFx() {
+    if (!fx) return;
+    var t = now(), m = mode();
+    fx.clearRect(0, 0, W, H);
+    while (trail.length && t - trail[0].t > 1600) trail.shift();
+    // trails
+    if (trail.length > 2 && m === "ink") {
+      fx.lineCap = "round"; fx.lineJoin = "round";
+      for (var i = 1; i < trail.length; i++) {
+        var a = trail[i - 1], b = trail[i], age = (t - b.t) / 900; if (age >= 1) continue;
+        var sp = Math.hypot(b.x - a.x, b.y - a.y) / Math.max(8, b.t - a.t) * 16;
+        var w = Math.max(1.2, Math.min(9, 11 - sp * 0.35)) * (1 - age * 0.6);
+        fx.strokeStyle = "rgba(" + (theme === "fusion" ? "190,226,212" : "22,22,22") + "," + (0.22 * (1 - age)).toFixed(3) + ")"; fx.lineWidth = w;
+        fx.beginPath(); fx.moveTo(a.x, a.y); fx.lineTo(b.x, b.y); fx.stroke();
+        if (sp > 14) { // flying-white: the dry brush splits into hairs
+          var nx = -(b.y - a.y), ny = b.x - a.x, l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+          fx.globalCompositeOperation = "destination-out"; fx.lineWidth = 0.7; fx.strokeStyle = "rgba(0,0,0,0.9)";
+          for (var h = -2; h <= 2; h++) { var o = h * w * 0.22; fx.beginPath(); fx.moveTo(a.x + nx * o, a.y + ny * o); fx.lineTo(b.x + nx * o, b.y + ny * o); fx.stroke(); }
+          fx.globalCompositeOperation = "source-over";
+        }
+      }
+    } else if (trail.length > 2 && m === "shanshui") {
+      fx.lineCap = "round"; fx.lineWidth = 1.1;
+      for (var j = 2; j < trail.length; j++) {
+        var p0 = trail[j - 2], p1 = trail[j - 1], p2 = trail[j], ag = (t - p2.t) / 1500; if (ag >= 1) continue;
+        fx.strokeStyle = "rgba(184,137,47," + (0.75 * (1 - ag)).toFixed(3) + ")";
+        fx.beginPath(); fx.moveTo((p0.x + p1.x) / 2, (p0.y + p1.y) / 2); fx.quadraticCurveTo(p1.x, p1.y, (p1.x + p2.x) / 2, (p1.y + p2.y) / 2); fx.stroke();
+      }
+    }
+    // constellations
+    if (theme === "night" || theme === "fusion") {
+      var fade = theme === "fusion" ? Math.max(0, 1 - scrollP * 1.6) : 1;
+      for (var L = links.length - 1; L >= 0; L--) {
+        var ln = links[L], la = t - ln.t; if (la < 0) continue;
+        var life = 5200 + ln.hold; if (la > life) { links.splice(L, 1); continue; }
+        var grow = Math.min(1, la / 380), al = (la < life - 1600 ? 1 : (life - la) / 1600) * fade;
+        fx.strokeStyle = "rgba(216,191,138," + (0.55 * al).toFixed(3) + ")"; fx.lineWidth = 0.7;
+        fx.beginPath(); fx.moveTo(ln.a.x, ln.a.y); fx.lineTo(ln.a.x + (ln.b.x - ln.a.x) * grow, ln.a.y + (ln.b.y - ln.a.y) * grow); fx.stroke();
+      }
+      for (var s = 0; s < parts.length; s++) {
+        var st = parts[s]; if (!st.lit) continue;
+        var sa = t - st.lit; if (sa < 0) continue; if (sa > 7000) { st.lit = 0; continue; }
+        var k = (sa < 5400 ? 1 : (7000 - sa) / 1600) * fade, rr = 3.2 + st.size * 1.5;
+        var g = fx.createRadialGradient(st.x, st.y, 0, st.x, st.y, rr * 2.6);
+        g.addColorStop(0, "rgba(255,246,220," + (0.9 * k).toFixed(3) + ")"); g.addColorStop(0.25, "rgba(232,210,160," + (0.35 * k).toFixed(3) + ")"); g.addColorStop(1, "rgba(232,210,160,0)");
+        fx.fillStyle = g; fx.beginPath(); fx.arc(st.x, st.y, rr * 2.6, 0, 6.283); fx.fill();
+        fx.strokeStyle = "rgba(216,191,138," + (0.45 * k).toFixed(3) + ")"; fx.lineWidth = 0.6;
+        fx.beginPath(); fx.arc(st.x, st.y, rr + 2, 0, 6.283); fx.stroke();
+      }
+    }
+    // click signatures
+    for (var e = sigs.length - 1; e >= 0; e--) {
+      var sg = sigs[e], ea = t - sg.t;
+      if (sg.k === "flare") {
+        var kf = ea / 900; if (kf > 1) { sigs.splice(e, 1); continue; }
+        fx.strokeStyle = "rgba(255,240,210," + (0.8 * (1 - kf)).toFixed(3) + ")"; fx.lineWidth = 0.8;
+        var R = 6 + kf * 26; fx.beginPath(); fx.moveTo(sg.x - R, sg.y); fx.lineTo(sg.x + R, sg.y); fx.moveTo(sg.x, sg.y - R); fx.lineTo(sg.x, sg.y + R); fx.stroke();
+      } else if (sg.k === "ink") {
+        var ki = ea / 2600; if (ki > 1) { sigs.splice(e, 1); continue; }
+        var spread = 1 - Math.pow(1 - Math.min(1, ki * 1.6), 3), alpha = ki < 0.55 ? 1 : 1 - (ki - 0.55) / 0.45;
+        for (var bb = 0; bb < sg.blobs.length; bb++) {
+          var bl = sg.blobs[bb], bx = sg.x + Math.cos(bl.a) * bl.d * spread, by = sg.y + Math.sin(bl.a) * bl.d * spread, rad = bl.r * (0.25 + spread * bl.w);
+          var gi = fx.createRadialGradient(bx, by, 0, bx, by, rad);
+          var ic = sg.c || "18,18,18"; gi.addColorStop(0, "rgba(" + ic + "," + (0.2 * alpha).toFixed(3) + ")"); gi.addColorStop(0.55, "rgba(" + ic + "," + (0.1 * alpha).toFixed(3) + ")"); gi.addColorStop(1, "rgba(" + ic + ",0)");
+          fx.fillStyle = gi; fx.beginPath(); fx.arc(bx, by, rad, 0, 6.283); fx.fill();
+        }
+        // a darker core where the drop first touched
+      } else if (sg.k === "cloud") {
+        var kc = ea / 3800; if (kc > 1) { sigs.splice(e, 1); continue; }
+        var pts = sg.pts || (sg.pts = cloudPts(sg.x, sg.y, sg.s, sg.flip)), upto = Math.floor(pts.length * Math.min(1, kc / 0.4));
+        var ca = kc < 0.6 ? 1 : 1 - (kc - 0.6) / 0.4;
+        fx.strokeStyle = "rgba(184,137,47," + (0.9 * ca).toFixed(3) + ")"; fx.lineWidth = 1.3; fx.lineCap = "round"; fx.lineJoin = "round";
+        fx.beginPath(); for (var pi = 0; pi < upto; pi++) pi ? fx.lineTo(pts[pi][0], pts[pi][1]) : fx.moveTo(pts[pi][0], pts[pi][1]); fx.stroke();
+        if (kc > 0.4) { fx.fillStyle = "rgba(255,250,236," + (0.35 * ca).toFixed(3) + ")"; fx.fill(); }
+      } else if (sg.k === "plum") {
+        var kp = ea / 1000;
+        if (kp > 8) { sigs.splice(e, 1); continue; }
+        var open = 1 - Math.pow(1 - Math.min(1, kp / 0.7), 3), loose = kp > 2.6, all = 0;
+        for (var pp = 0; pp < 5; pp++) {
+          var pt = sg.petals[pp], ang = pt.a + sg.r0, px, py, pa;
+          if (!loose) { px = sg.x + Math.cos(ang) * 8.5 * open; py = sg.y + Math.sin(ang) * 8.5 * open; pa = 0.85; }
+          else {
+            var tt = (kp - 2.6 - pp * 0.25); if (tt < 0) tt = 0;
+            px = sg.x + Math.cos(ang) * 6.5 + pt.vx * tt * 40 + Math.sin(tt * 2 + pt.sw) * 8; py = sg.y + Math.sin(ang) * 6.5 + pt.vy * tt * 40;
+            pa = 0.85 * Math.max(0, 1 - tt / 5); pt.rot += pt.spin * 4;
+          }
+          all += pa;
+          fx.save(); fx.translate(px, py); fx.rotate(ang + pt.rot);
+          fx.fillStyle = "rgba(206,74,66," + (pa * 0.9).toFixed(3) + ")";
+          fx.beginPath(); fx.ellipse(0, 0, 8 * open, 7 * open, 0, 0, 6.283); fx.fill(); fx.restore();
+        }
+        if (!loose || kp < 3.2) { // stamens: fine lines tipped with gold
+          var sa2 = loose ? 1 - (kp - 2.6) / 0.6 : open;
+          fx.strokeStyle = "rgba(120,40,30," + (0.6 * sa2).toFixed(3) + ")"; fx.fillStyle = "rgba(214,170,70," + sa2.toFixed(3) + ")"; fx.lineWidth = 0.5;
+          for (var st2 = 0; st2 < 9; st2++) {
+            var aa = st2 / 9 * 6.283 + sg.r0, lr = 5 + (st2 % 3) * 1.4;
+            fx.beginPath(); fx.moveTo(sg.x, sg.y); fx.lineTo(sg.x + Math.cos(aa) * lr * open, sg.y + Math.sin(aa) * lr * open); fx.stroke();
+            fx.beginPath(); fx.arc(sg.x + Math.cos(aa) * lr * open, sg.y + Math.sin(aa) * lr * open, 0.8, 0, 6.283); fx.fill();
+          }
+        }
+        if (loose && all < 0.01) sigs.splice(e, 1);
+      } else if (sg.k === "fall") {
+        var kd = ea / 700;
+        if (kd < 1) {
+          var hx = sg.x0 + (sg.x - sg.x0) * kd, hy = sg.y0 + (sg.y - sg.y0) * kd * kd;
+          var tx = sg.x0 + (sg.x - sg.x0) * Math.max(0, kd - 0.25), ty = sg.y0 + (sg.y - sg.y0) * Math.pow(Math.max(0, kd - 0.25), 2);
+          var gf = fx.createLinearGradient(tx, ty, hx, hy); gf.addColorStop(0, "rgba(255,255,255,0)"); gf.addColorStop(1, "rgba(255,248,225,0.95)");
+          fx.strokeStyle = gf; fx.lineWidth = 1.5; fx.beginPath(); fx.moveTo(tx, ty); fx.lineTo(hx, hy); fx.stroke();
+        } else {
+          var bl2 = []; for (var z = 0; z < 9; z++) bl2.push({ r: 10 + Math.random() * 30, a: Math.random() * 6.283, d: Math.random() * 26, w: 0.6 + Math.random() * 0.8 });
+          sigs.splice(e, 1); sigs.push({ k: "ink", x: sg.x, y: sg.y, t: t, blobs: bl2, c: "190,226,212" }); sigs.push({ k: "flare", x: sg.x, y: sg.y, t: t });
+        }
+      }
+    }
+  }
 
   /* ---------- the name seal, stamped at the end of the page like the close of a scroll ---------- */
   function addSeal() {

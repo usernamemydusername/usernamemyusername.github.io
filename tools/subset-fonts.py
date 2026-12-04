@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Subset the Chinese display fonts to the characters the site actually uses.
+"""Subset the Chinese text font to the characters the site actually uses.
 
-The full fonts are 5-8 MB each; the subsets are a few hundred KB. Re-run after adding
+The full font is tens of MB; the subset is a couple of hundred KB. Re-run after adding
 Chinese text:
 
     hugo --destination /tmp/site
-    python3 tools/subset-fonts.py /tmp/site /path/to/云峰飞云体.ttf /path/to/阿里妈妈刀隶体.ttf
+    python3 tools/subset-fonts.py /tmp/site /path/to/寒蝉正楷体.ttf
 
 Needs: pip install fonttools brotli
-Fonts: 云峰飞云体 (Yunfeng Feiyun, free for commercial use) and 阿里妈妈刀隶体
-(Alimama DaoLiTi, free for commercial use, © Alibaba). Characters a subset lacks fall
-back to Noto Serif SC.
+Font: 寒蝉正楷体 (ChillKai), built on the Ministry of Digital Affairs (Taiwan) 全字庫正楷體,
+released under the Open Government Data License and SIL OFL 1.1. Characters the subset
+lacks fall back to Noto Serif SC.
 """
 import html, pathlib, re, sys
 from fontTools import subset
 
-site, brush, lishu = map(pathlib.Path, sys.argv[1:4])
+site, src = map(pathlib.Path, sys.argv[1:3])
 text = ""
 for page in (site / "zh").rglob("*.html"):
     raw = page.read_text(encoding="utf-8", errors="ignore")
@@ -23,11 +23,10 @@ for page in (site / "zh").rglob("*.html"):
     text += html.unescape(re.sub(r"<[^>]+>", " ", raw))
 chars = {c for c in text if ord(c) > 0x2E7F}
 chars |= set("梅奕丹墨星青雪融水墨星空青绿山水雪景切换画风：，。、；（）《》“”—…·０１２３４５６７８９年月日至今")
-chars |= {chr(c) for c in range(0x20, 0x7F)}
-out = pathlib.Path(__file__).resolve().parent.parent / "static" / "fonts"
-for src, name in ((brush, "art-brush"), (lishu, "art-lishu")):
-    opts = subset.Options(); opts.flavor = "woff2"; opts.layout_features = ["*"]; opts.name_IDs = ["*"]
-    font = subset.load_font(str(src), opts)
-    s = subset.Subsetter(opts); s.populate(text="".join(sorted(chars))); s.subset(font)
-    subset.save_font(font, str(out / f"{name}.woff2"), opts)
-    print(name, (out / f"{name}.woff2").stat().st_size // 1024, "KB,", len(chars), "chars")
+out = pathlib.Path(__file__).resolve().parent.parent / "static" / "fonts" / "art-zh.woff2"
+out.parent.mkdir(parents=True, exist_ok=True)
+opts = subset.Options(); opts.flavor = "woff2"; opts.layout_features = ["*"]; opts.name_IDs = ["*"]
+font = subset.load_font(str(src), opts)
+s = subset.Subsetter(opts); s.populate(text="".join(sorted(chars))); s.subset(font)
+subset.save_font(font, str(out), opts)
+print(out.name, out.stat().st_size // 1024, "KB,", len(chars), "chars")
