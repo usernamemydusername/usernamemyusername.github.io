@@ -631,8 +631,7 @@
       var blobs = []; for (var j = 0; j < 14; j++) blobs.push({ r: 8 + Math.random() * 26, a: Math.random() * 6.283, d: 6 + Math.random() * 40, w: 0.5 + Math.random() * 1.1 });
       sigs.push({ k: "ink", x: x, y: y, t: t, blobs: blobs });
     } else if (m === "shanshui") {
-      var keys = Object.keys(ORACLE);
-      sigs.push({ k: "oracle", x: x, y: y, t: t, g: keys[Math.floor(Math.random() * keys.length)], size: 44 });
+      sigs.push({ k: "oracle", x: x, y: y, t: t, g: pickSign(y), size: 44 });
       for (var gb = 0; gb < 12; gb++) goldLeaf(x + (Math.random() - 0.5) * 150, y + (Math.random() - 0.5) * 150, 10, -0.2);
     } else if (m === "snow") {
       growPlum(x, y);
@@ -651,6 +650,11 @@
     mu: [sub([[0, -0.92], [0, 0.92]], 10), sub([[-0.62, -0.62], [0, -0.12], [0.62, -0.62]], 6), sub([[-0.62, 0.72], [0, 0.28], [0.62, 0.72]], 6)],
     yu: [sub([[-0.85, -0.82], [0.85, -0.82]], 10), sub([[-0.5, -0.52], [-0.5, -0.26]], 3), sub([[0, -0.56], [0, -0.3]], 3), sub([[0.5, -0.52], [0.5, -0.26]], 3),
       sub([[-0.5, 0.02], [-0.5, 0.28]], 3), sub([[0, -0.02], [0, 0.24]], 3), sub([[0.5, 0.02], [0.5, 0.28]], 3), sub([[-0.5, 0.56], [-0.5, 0.82]], 3), sub([[0.5, 0.56], [0.5, 0.82]], 3)],
+    ri: [arcPts(0, 0, 0.72, 0.72, -1.4, 4.88, 30), sub([[-0.2, 0], [0.2, 0]], 3)],
+    niao: [sub([[0.7, -0.62], [0.36, -0.78], [0.12, -0.52], [0.18, -0.12], [0.5, 0.22], [0.82, 0.6]], 4), sub([[0.12, -0.52], [-0.5, -0.1], [-0.42, 0.32], [0.18, 0.46]], 4),
+      sub([[-0.5, -0.1], [-0.88, 0.14]], 3), sub([[-0.1, 0.44], [-0.16, 0.86]], 3), sub([[0.12, 0.46], [0.1, 0.86]], 3), sub([[0.36, -0.62], [0.52, -0.5]], 2)],
+    zhou: [sub([[-0.36, -0.88], [-0.5, 0], [-0.32, 0.88]], 6), sub([[0.36, -0.88], [0.46, 0], [0.3, 0.88]], 6), sub([[-0.36, -0.88], [0.36, -0.88]], 4),
+      sub([[-0.48, -0.26], [0.44, -0.26]], 4), sub([[-0.46, 0.34], [0.42, 0.34]], 4), sub([[-0.32, 0.88], [0.3, 0.88]], 4)],
     yun: [sub([[-0.6, -0.78], [0.6, -0.78]], 8), sub([[-0.75, -0.46], [0.75, -0.46]], 8),
       (function () { var o = []; for (var i = 0; i <= 40; i++) { var a = -1.2 + i / 40 * 9.6, r = 0.08 + i / 40 * 0.5; o.push([0.1 + Math.cos(a) * r, 0.32 + Math.sin(a) * r * 0.85]); } return o.reverse(); })()]
   };
@@ -759,6 +763,108 @@
       if (snowF > 0.05) { var sc = snowF * (fl.bud ? 1.2 : 1.9); fx.fillStyle = "rgba(252,253,255,0.95)"; fx.beginPath(); fx.ellipse(fl.x - 1, fl.y - (fl.bud ? 2.4 : 5), sc * 1.5, sc, 0, 0, 6.283); fx.fill(); }
     });
   }
+  // 亲自作画: in the blue-green theme every click writes an oracle-bone sign, chosen by
+  // where in the picture it lands, and the sign then turns into the thing it names, which
+  // stays in the painting: a vermilion sun, a drift of cloud, a pine, a peak, a boat.
+  var painted = [];
+  var REGIONS = [["ri", "yun", "niao", "yue", "yu"], ["shan", "mu", "yun", "niao"], ["shui", "zhou", "mu", "shan"]];
+  function pickSign(y) {
+    var list = REGIONS[y < H * 0.35 ? 0 : y < H * 0.68 ? 1 : 2].filter(function (g) {
+      return !((g === "ri" || g === "yue") && painted.some(function (p) { return p.g === "ri" || p.g === "yue"; }));
+    });
+    return list[Math.floor(Math.random() * list.length)];
+  }
+  function paint(g, x, y) {
+    painted.push({ g: g, x: x, y: y, born: now(), seed: Math.random() * 10 });
+    if (painted.length > 16) painted.shift();
+  }
+  function drawPainted(t) {
+    for (var i = painted.length - 1; i >= 0; i--) {
+      var p = painted[i], age = (t - p.born) / 1000, a = Math.min(1, age / 0.9);
+      if ((p.g === "niao" && age > 26) || (p.g === "yu" && age > 9)) { painted.splice(i, 1); continue; }
+      if (p.g === "yu") a *= Math.max(0, Math.min(1, (9 - age) / 2));
+      fx.save(); fx.globalAlpha = a;
+      var x = p.x, y = p.y;
+      if (p.g === "ri") {
+        var gl = fx.createRadialGradient(x, y, 0, x, y, 46); gl.addColorStop(0, "rgba(236,120,80,0.25)"); gl.addColorStop(1, "rgba(236,120,80,0)");
+        fx.fillStyle = gl; fx.beginPath(); fx.arc(x, y, 46, 0, 6.283); fx.fill();
+        var gs = fx.createRadialGradient(x - 5, y - 5, 2, x, y, 20); gs.addColorStop(0, "rgba(226,92,58,0.95)"); gs.addColorStop(1, "rgba(196,56,40,0.9)");
+        fx.fillStyle = gs; fx.beginPath(); fx.arc(x, y, 20, 0, 6.283); fx.fill();
+      } else if (p.g === "yue") {
+        var r = 17, c = r * 0.5, R = Math.hypot(c, r);
+        fx.fillStyle = "rgba(252,246,226,0.92)"; fx.shadowColor = "rgba(184,137,47,0.5)"; fx.shadowBlur = 8;
+        fx.beginPath(); fx.arc(x, y, r, Math.PI * 0.5, Math.PI * 1.5, false);
+        fx.arc(x + c, y, R, Math.atan2(-r, -c), Math.atan2(r, -c), true); fx.closePath(); fx.fill();
+      } else if (p.g === "yun") {
+        var dx = Math.sin(t / 9000 + p.seed) * 30; x += dx;
+        fx.fillStyle = "rgba(255,252,242,0.8)";
+        [[-34, 4, 30, 9], [-6, -2, 34, 12], [26, 4, 28, 9], [6, 9, 44, 7]].forEach(function (e) { fx.beginPath(); fx.ellipse(x + e[0], y + e[1], e[2], e[3], 0, 0, 6.283); fx.fill(); });
+        fx.strokeStyle = "rgba(184,137,47,0.75)"; fx.lineWidth = 1;
+        fx.beginPath(); fx.ellipse(x - 34, y + 4, 30, 9, 0, Math.PI * 1.05, Math.PI * 1.95); fx.stroke();
+        fx.beginPath(); fx.ellipse(x - 6, y - 2, 34, 12, 0, Math.PI * 1.08, Math.PI * 1.92); fx.stroke();
+        fx.beginPath(); fx.ellipse(x + 26, y + 4, 28, 9, 0, Math.PI * 1.05, Math.PI * 1.95); fx.stroke();
+        // the classic curl at the cloud's head
+        fx.beginPath(); for (var k = 0; k <= 24; k++) { var an = Math.PI + k / 24 * 5.2, rr = 2 + k / 24 * 7; k ? fx.lineTo(x - 60 + Math.cos(an) * rr, y + 4 + Math.sin(an) * rr) : fx.moveTo(x - 60 + Math.cos(an) * rr, y + 4 + Math.sin(an) * rr); } fx.stroke();
+      } else if (p.g === "niao") {
+        fx.strokeStyle = "rgba(40,52,50,0.75)"; fx.lineWidth = 1.4; fx.lineCap = "round";
+        for (var b = 0; b < 3; b++) {
+          var bx = x - age * 22 - b * 18, by = y - age * 6 + b * 9 + Math.sin(age * 1.3 + b) * 3, fl = 3 + Math.sin(age * 9 + b * 1.7) * 3;
+          fx.beginPath(); fx.moveTo(bx - 7, by - fl); fx.quadraticCurveTo(bx - 3, by - 1, bx, by); fx.quadraticCurveTo(bx + 3, by - 1, bx + 7, by - fl); fx.stroke();
+        }
+        if (age > 20) fx.globalAlpha = a * (26 - age) / 6;
+      } else if (p.g === "shan") {
+        var gm = fx.createLinearGradient(0, y - 30, 0, y + 80);
+        gm.addColorStop(0, "rgba(31,95,126,0.95)"); gm.addColorStop(0.45, "rgba(60,140,118,0.85)"); gm.addColorStop(1, "rgba(200,170,110,0)");
+        fx.fillStyle = gm; fx.beginPath(); fx.moveTo(x - 78, y + 80);
+        if (!p.ridge) { // a seeded, uneven peak: a main summit with a lesser shoulder
+          var rq = rng(Math.floor(p.seed * 1000) + 3), sh = rq() < 0.5 ? -1 : 1; p.ridge = [];
+          for (var u = -1; u <= 1.0001; u += 0.05) {
+            var h = 78 * Math.pow(Math.max(0, Math.cos(u * Math.PI / 2)), 1.6) + 30 * Math.pow(Math.max(0, Math.cos((u - sh * 0.55) * Math.PI * 1.1)), 2);
+            p.ridge.push([u * 80, 80 - h - (rq() - 0.5) * 4]);
+          }
+        }
+        var ridge = p.ridge;
+        ridge.forEach(function (q) { fx.lineTo(x + q[0], y + q[1]); }); fx.closePath(); fx.fill();
+        fx.strokeStyle = "rgba(24,52,52,0.5)"; fx.lineWidth = 1; fx.beginPath();
+        ridge.forEach(function (q, j) { if (q[1] > 58) return; (j && ridge[j - 1][1] <= 58) ? fx.lineTo(x + q[0], y + q[1]) : fx.moveTo(x + q[0], y + q[1]); }); fx.stroke();
+        fx.fillStyle = "rgba(26,60,54,0.7)"; ridge.forEach(function (q, j) { if (j % 3 || q[1] > 50) return; fx.beginPath(); fx.ellipse(x + q[0] + 1, y + q[1] + 2.5, 2.2, 1.1, 0, 0, 6.283); fx.fill(); });
+      } else if (p.g === "mu") {
+        fx.strokeStyle = "rgba(60,40,30,0.9)"; fx.lineWidth = 3; fx.lineCap = "round";
+        fx.beginPath(); fx.moveTo(x, y + 40); fx.quadraticCurveTo(x - 6, y + 14, x + 3, y - 18); fx.stroke();
+        // branches reach out level, as pines do in blue-green painting, each ending in a
+        // flat cluster of needle dabs (dark beneath, malachite on top)
+        var rn = rng(Math.floor(p.seed * 1000));
+        [[3, -18, 1, 22], [0, -6, -1, 20], [1, 6, 1, 24], [-1, 18, -1, 16]].forEach(function (n) {
+          var ex2 = x + n[0] + n[2] * n[3] * 0.8, ey2 = y + n[1] - 4;
+          fx.strokeStyle = "rgba(60,40,30,0.85)"; fx.lineWidth = 1.4; fx.beginPath(); fx.moveTo(x + n[0], y + n[1] + 4); fx.lineTo(ex2, ey2 + 2); fx.stroke();
+          for (var dd = 0; dd < 16; dd++) {
+            var ox = (rn() - 0.5) * n[3] * 1.5, oy = (rn() - 0.6) * 7, top = oy < -1;
+            fx.fillStyle = top ? "rgba(84,160,126,0.9)" : "rgba(20,62,52,0.9)";
+            fx.beginPath(); fx.ellipse(ex2 + ox * 0.9, ey2 + oy, 3 + rn() * 4, 1.3 + rn() * 1.1, (rn() - 0.5) * 0.3, 0, 6.283); fx.fill();
+          }
+        });
+      } else if (p.g === "zhou") {
+        x += Math.sin(t / 7000 + p.seed) * 40;
+        fx.fillStyle = "rgba(243,234,210,0.95)"; fx.strokeStyle = "rgba(58,58,48,0.8)"; fx.lineWidth = 0.8;
+        fx.beginPath(); fx.moveTo(x, y - 2); fx.lineTo(x, y - 36); fx.lineTo(x + 16, y - 4); fx.closePath(); fx.fill(); fx.stroke();
+        fx.strokeStyle = "rgba(46,43,36,0.95)"; fx.lineWidth = 2.6; fx.lineCap = "round"; fx.beginPath(); fx.moveTo(x - 18, y); fx.quadraticCurveTo(x + 2, y + 7, x + 24, y); fx.stroke();
+        fx.strokeStyle = "rgba(184,137,47,0.5)"; fx.lineWidth = 0.8; fx.beginPath(); fx.moveTo(x - 26, y + 8); fx.quadraticCurveTo(x + 2, y + 12, x + 32, y + 8); fx.stroke();
+      } else if (p.g === "shui") {
+        fx.strokeStyle = "rgba(184,137,47,0.7)"; fx.lineWidth = 1;
+        for (var w = 0; w < 5; w++) {
+          var wy = y - 16 + w * 8, wl = 70 - Math.abs(w - 2) * 14, ph = t / 1600 + w + p.seed;
+          fx.beginPath(); for (var s = 0; s <= 20; s++) { var sx = x - wl / 2 + wl * s / 20, sy = wy + Math.sin(s * 0.9 + ph) * 1.6; s ? fx.lineTo(sx, sy) : fx.moveTo(sx, sy); } fx.stroke();
+        }
+      } else if (p.g === "yu") {
+        fx.strokeStyle = "rgba(120,150,150,0.45)"; fx.lineWidth = 0.8;
+        for (var d = 0; d < 26; d++) {
+          var rx = x - 70 + ((d * 37 + p.seed * 13) % 140), ry = y - 30 + ((t / 6 + d * 53) % 120);
+          fx.beginPath(); fx.moveTo(rx, ry); fx.lineTo(rx - 3, ry + 9); fx.stroke();
+        }
+      }
+      fx.restore();
+    }
+  }
   var fieldP = { x: -9999, y: -9999 };
   function drawField(t) {
     fieldP.x += (pointer.x - fieldP.x) * 0.12; fieldP.y += (pointer.y - fieldP.y) * 0.12;
@@ -795,6 +901,7 @@
     var t = now(), m = mode();
     fx.clearRect(0, 0, W, H);
     if (theme === "snow") drawPlum(t);
+    if (theme === "shanshui") drawPainted(t);
     while (trail.length && t - trail[0].t > 1600) trail.shift();
     // trails
     if (trail.length > 2 && m === "ink") {
@@ -967,8 +1074,8 @@
       } else if (sg.k === "oracle") {
         // an oracle-bone pictograph traced stroke by stroke in gold, then it comes apart
         // into gold leaf
-        var kc = ea / 3800; if (kc > 1) { sigs.splice(e, 1); continue; }
-        var G = ORACLE[sg.g], S = sg.size, draw = Math.min(1, kc / 0.42) * G.length, hold = kc < 0.68 ? 1 : 1 - (kc - 0.68) / 0.32;
+        var kc = ea / 3400; if (kc > 0.85) { sigs.splice(e, 1); continue; }
+        var G = ORACLE[sg.g], S = sg.size, draw = Math.min(1, kc / 0.4) * G.length, hold = kc < 0.6 ? 1 : Math.max(0, 1 - (kc - 0.6) / 0.25);
         fx.save(); fx.lineCap = "round"; fx.lineJoin = "round";
         fx.shadowColor = "rgba(120,80,20," + (0.3 * hold).toFixed(3) + ")"; fx.shadowBlur = 4;
         var gg2 = fx.createLinearGradient(sg.x - S, sg.y - S, sg.x + S, sg.y + S);
@@ -984,7 +1091,7 @@
           fx.stroke();
         }
         fx.restore();
-        if (kc > 0.68 && !sg.burst) { sg.burst = true; for (var gd = 0; gd < 30; gd++) goldLeaf(sg.x, sg.y, S * 1.2, -0.1); }
+        if (kc > 0.6 && !sg.burst) { sg.burst = true; paint(sg.g, sg.x, sg.y); for (var gd = 0; gd < 14; gd++) goldLeaf(sg.x, sg.y, S * 1.2, -0.1); }
       } else if (sg.k === "scan") {
         // a scan pulse: one bright ring sweeps out, the lattice lights up where it passes,
         // corner ticks lock on, and the point's coordinates read out in small mono type
