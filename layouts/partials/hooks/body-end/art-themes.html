@@ -1,0 +1,24 @@
+{{/* Background scene + theme switcher. Artwork is generated in assets/js/art-themes.js. */}}
+<div id="art-scene" aria-hidden="true">
+  <div class="art-sky art-sky--night"></div>
+  <div class="art-sky art-sky--ink"></div>
+  <div class="art-sky art-sky--shanshui"></div>
+  <div class="art-sky art-sky--dusk"></div>
+  <div class="art-sky art-sky--jade"></div>
+  <div class="art-milkyway"></div>
+  <div class="art-moon"></div>
+  <div class="art-sun"></div>
+  <canvas id="art-particles"></canvas>
+  <svg id="art-mountains" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"></svg>
+  <div class="art-veil"></div>
+</div>
+
+<nav id="art-switcher" aria-label="Art style">
+  <button type="button" data-theme="fusion" title="融 · Fusion — 星落墨池，化作青山"><span>融</span></button>
+  <button type="button" data-theme="night" title="星 · Starry night"><span>星</span></button>
+  <button type="button" data-theme="ink" title="墨 · Ink wash"><span>墨</span></button>
+  <button type="button" data-theme="shanshui" title="青 · Blue-green landscape"><span>青</span></button>
+</nav>
+
+{{ $js := resources.Get "js/art-themes.js" | minify | fingerprint "sha256" }}
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>

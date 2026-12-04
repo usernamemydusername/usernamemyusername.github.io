@@ -1,3 +1,18 @@
+# Yidan Mei · personal site
+
+Built with Hugo Blox (Academic CV). The look is a custom layer of four art styles, switched with the seals at the bottom-right (or Alt+1…4):
+
+| Seal | Style | Notes |
+|---|---|---|
+| 融 | Fusion (default) | One hand-scroll: starry sky at the top, moonlit ink wash in the middle, blue-green peaks traced in gold at the bottom. Scrolling the page unrolls it. |
+| 星 | Starry night | Deep blue-violet sky, twinkling stars, shooting stars, moon. |
+| 墨 | Ink wash | Rice paper, brushy ink mountains that fade into empty space (留白), drifting ink motes. |
+| 青 | Blue-green landscape | Silk ground, azurite and malachite peaks with gold outlines, mist, red sun, gold flecks. |
+
+Switching spreads the new style outward from the seal like ink soaking into paper. Clicking empty space leaves a mark in the current medium (ink bloom, starburst, gold ripple). Everything is drawn in code, no image files: see `assets/js/art-themes.js`, `assets/css/custom.css` and `layouts/partials/hooks/`. Motion is turned off for visitors who ask for reduced motion.
+
+---
+
 # [Hugo Academic CV Theme](https://github.com/HugoBlox/theme-academic-cv)
 
 [![Screenshot](.github/preview.webp)](https://hugoblox.com/templates/)

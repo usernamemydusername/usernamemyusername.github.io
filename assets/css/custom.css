@@ -1,0 +1,359 @@
+/* =====================================================================
+   Art themes · 融 Fusion · 星 Starry night · 墨 Ink wash · 青 Blue-green
+   Loaded automatically by Hugo Blox (assets/css/custom.css).
+   ===================================================================== */
+
+@property --vr { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+:root {
+  --art-font-display: "Cormorant Garamond", "Noto Serif SC", "Songti SC", serif;
+  --art-font-body: "Noto Serif", "Noto Serif SC", "Songti SC", Georgia, serif;
+  --art-font-brush: "Ma Shan Zheng", "Noto Serif SC", serif;
+  --p: 0;
+}
+
+/* ---------- palettes ---------- */
+html[data-art="night"] {
+  --art-bg: #0a0920;
+  --art-text: #e9e6ff;
+  --art-muted: #b4aedb;
+  --art-heading: #f4f1ff;
+  --art-accent: #b9a6ff;
+  --art-accent-2: #8fb6ff;
+  --art-panel: rgba(16, 13, 48, 0.55);
+  --art-border: rgba(185, 166, 255, 0.22);
+  --art-veil: rgba(10, 9, 32, 0.45);
+  --art-mist: rgba(120, 110, 200, 0.25);
+  --art-seal: #8f7bff;
+  --art-seal-text: #f4f1ff;
+  --art-poem-text: "星垂四野 · 银汉无声";
+  --color-primary-50: 245 243 255; --color-primary-100: 237 233 254; --color-primary-200: 221 214 254;
+  --color-primary-300: 196 181 253; --color-primary-400: 167 139 250; --color-primary-500: 139 92 246;
+  --color-primary-600: 124 58 237; --color-primary-700: 109 40 217; --color-primary-800: 91 33 182;
+  --color-primary-900: 76 29 149; --color-primary-950: 46 16 101;
+}
+
+html[data-art="ink"] {
+  --art-bg: #f1ece1;
+  --art-text: #1d1d1b;
+  --art-muted: #5d5a54;
+  --art-heading: #0f0f0e;
+  --art-accent: #b3312a;     /* cinnabar seal paste */
+  --art-accent-2: #3a3a38;
+  --art-panel: rgba(250, 247, 240, 0.62);
+  --art-border: rgba(30, 30, 28, 0.16);
+  --art-veil: rgba(244, 240, 231, 0.72);
+  --art-mist: rgba(244, 240, 231, 0.8);
+  --art-seal: #b3312a;
+  --art-seal-text: #fbf6ec;
+  --art-poem-text: "墨分五色 · 白处生云";
+  --color-primary-50: 250 250 249; --color-primary-100: 245 245 244; --color-primary-200: 231 229 228;
+  --color-primary-300: 214 211 209; --color-primary-400: 168 162 158; --color-primary-500: 120 113 108;
+  --color-primary-600: 87 83 78; --color-primary-700: 68 64 60; --color-primary-800: 41 37 36;
+  --color-primary-900: 28 25 23; --color-primary-950: 12 10 9;
+}
+
+html[data-art="shanshui"] {
+  --art-bg: #ece0c0;
+  --art-text: #1f2f2a;
+  --art-muted: #50615a;
+  --art-heading: #123f52;
+  --art-accent: #1d6a6e;     /* between azurite and malachite */
+  --art-accent-2: #b8892f;   /* gold line */
+  --art-panel: rgba(247, 240, 221, 0.66);
+  --art-border: rgba(184, 137, 47, 0.38);
+  --art-veil: rgba(240, 230, 204, 0.7);
+  --art-mist: rgba(247, 241, 225, 0.55);
+  --art-seal: #c0432c;
+  --art-seal-text: #fbf3e0;
+  --art-poem-text: "青山叠翠 · 金线描峰";
+  --color-primary-50: 240 253 250; --color-primary-100: 204 251 241; --color-primary-200: 153 246 228;
+  --color-primary-300: 94 234 212; --color-primary-400: 45 212 191; --color-primary-500: 20 184 166;
+  --color-primary-600: 13 148 136; --color-primary-700: 15 118 110; --color-primary-800: 17 94 89;
+  --color-primary-900: 19 78 74; --color-primary-950: 4 47 46;
+}
+
+html[data-art="fusion"] {
+  --art-bg: #090a1c;
+  --art-text: #ebe9f5;
+  --art-muted: #b7b6cc;
+  --art-heading: #f6f2ff;
+  --art-accent: #c9b6ff;
+  --art-accent-2: #d8b45a;
+  --art-panel: rgba(12, 14, 32, 0.55);
+  --art-border: rgba(216, 180, 90, 0.26);
+  --art-veil: rgba(8, 10, 26, 0.42);
+  --art-mist: rgba(200, 210, 230, 0.18);
+  --art-seal: #e0583c;
+  --art-seal-text: #fff6e6;
+  --art-poem-text: "星落墨池 · 化作青山";
+  --color-primary-50: 245 243 255; --color-primary-100: 237 233 254; --color-primary-200: 221 214 254;
+  --color-primary-300: 196 181 253; --color-primary-400: 167 139 250; --color-primary-500: 139 92 246;
+  --color-primary-600: 124 58 237; --color-primary-700: 109 40 217; --color-primary-800: 91 33 182;
+  --color-primary-900: 76 29 149; --color-primary-950: 46 16 101;
+}
+
+/* ---------- page canvas ---------- */
+html[data-art] { background: var(--art-bg); }
+html[data-art] body.page-wrapper {
+  background: transparent !important;
+  color: var(--art-text);
+  font-family: var(--art-font-body);
+}
+html[data-art] #page-bg { display: none; }
+
+#art-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+#art-scene > * { position: absolute; inset: 0; transition: opacity 1.2s ease; }
+#art-particles { z-index: 3; }
+#art-mountains { width: 100%; height: 100%; z-index: 2; }
+.art-veil { z-index: 4; }
+
+.art-sky, .art-moon, .art-sun { opacity: 0; }
+.art-sky--night {
+  background:
+    radial-gradient(ellipse 60% 45% at 72% 18%, rgba(110, 84, 220, 0.35), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 15% 70%, rgba(48, 90, 200, 0.25), transparent 70%),
+    linear-gradient(180deg, #06061a 0%, #120d3a 45%, #2a1c58 100%);
+}
+.art-sky--ink {
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(60, 60, 60, 0.10), transparent 70%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.9 0.02' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 0.35  0 0 0 0 0.32  0 0 0 0 0.28  0 0 0 0.10 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
+    linear-gradient(180deg, #f6f2e8, #ebe5d6);
+}
+.art-sky--shanshui {
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 40%, transparent 55%, rgba(120, 84, 30, 0.18) 100%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.6 0.6' numOctaves='3' seed='9'/><feColorMatrix values='0 0 0 0 0.45  0 0 0 0 0.36  0 0 0 0 0.2  0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
+    linear-gradient(180deg, #f1e7cb 0%, #e8d8ac 100%);
+}
+.art-sky--dusk { background: linear-gradient(180deg, #121426 0%, #20243a 60%, #2c3146 100%); }
+.art-sky--jade { background: linear-gradient(180deg, #071a1f 0%, #0d2f30 55%, #18453b 100%); }
+
+.art-milkyway {
+  opacity: 0;
+  background: linear-gradient(115deg, transparent 30%, rgba(190, 175, 255, 0.10) 44%, rgba(255, 240, 220, 0.14) 50%, rgba(160, 180, 255, 0.10) 56%, transparent 70%);
+  filter: blur(18px);
+}
+#art-scene .art-moon {
+  inset: auto;
+  top: 9vh; right: 11vw; width: 74px; height: 74px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 38%, #fffaf0, #e9e2ff 60%, #cfc6f5);
+  box-shadow: 0 0 40px 12px rgba(220, 210, 255, 0.35), 0 0 140px 40px rgba(150, 130, 255, 0.18);
+}
+#art-scene .art-sun {
+  inset: auto;
+  top: 10vh; left: 9vw; width: 64px; height: 64px; border-radius: 50%;
+  background: radial-gradient(circle, #d4573a, #b8392a 70%);
+  box-shadow: 0 0 60px 10px rgba(200, 80, 50, 0.18);
+}
+
+#art-mountains g { opacity: 0; transition: opacity 1.2s ease, filter 1.2s ease; }
+#art-mountains .layer { transition: transform 0.2s linear; }
+#art-mountains .far  { transform: translateY(calc(var(--p) * -10px)); }
+#art-mountains .mid  { transform: translateY(calc(var(--p) * -24px)); }
+#art-mountains .near { transform: translateY(calc(var(--p) * -44px)); }
+#art-mountains .mist { fill: var(--art-mist); }
+#art-mountains .mist { animation: art-drift 38s ease-in-out infinite alternate; }
+@keyframes art-drift { from { transform: translateX(-40px); } to { transform: translateX(60px); } }
+
+/* readable column: a sheet of glass / rice paper / silk laid over the scenery */
+#art-scene .art-veil {
+  inset: 0 max(0px, calc(50% - 640px));
+  background: linear-gradient(90deg, transparent, var(--art-veil) 9%, var(--art-veil) 91%, transparent);
+}
+
+/* which elements show in which theme */
+[data-art="night"] .art-sky--night,
+[data-art="night"] .art-milkyway,
+[data-art="night"] .art-moon,
+[data-art="night"] #art-mountains .m-night { opacity: 1; }
+
+[data-art="ink"] .art-sky--ink,
+[data-art="ink"] #art-mountains .m-ink { opacity: 1; }
+
+[data-art="shanshui"] .art-sky--shanshui,
+[data-art="shanshui"] .art-sun,
+[data-art="shanshui"] #art-mountains .m-qing { opacity: 1; }
+
+/* 融 · Fusion: one hand-scroll. Top: the starry sky. Middle: moonlit ink (the ink is
+   inverted into silver wash). Bottom: blue-green peaks traced in gold on a dark ground. */
+[data-art="fusion"] #art-scene > * { transition: opacity 0.6s ease; }
+[data-art="fusion"] .art-sky--night { opacity: clamp(0, calc(1 - var(--p) * 2.2), 1); }
+[data-art="fusion"] .art-sky--dusk  { opacity: clamp(0, calc(1 - abs(var(--p) - 0.5) * 2.4), 1); }
+[data-art="fusion"] .art-sky--jade  { opacity: clamp(0, calc(var(--p) * 2.2 - 1.1), 1); }
+@supports not (opacity: abs(1)) {
+  [data-art="fusion"] .art-sky--dusk { opacity: clamp(0, calc(var(--p) * 2.2), 1); }
+}
+[data-art="fusion"] .art-milkyway { opacity: clamp(0, calc(1 - var(--p) * 2.5), 1); }
+[data-art="fusion"] .art-moon { opacity: clamp(0, calc(1 - var(--p) * 1.6), 1); }
+[data-art="fusion"] #art-mountains .m-night { opacity: clamp(0, calc(1 - var(--p) * 3), 1); }
+[data-art="fusion"] #art-mountains .m-ink {
+  opacity: clamp(0, calc(0.55 - abs(var(--p) - 0.45) * 1.6), 0.55);
+  filter: invert(1) sepia(0.25) hue-rotate(200deg) brightness(0.9);
+}
+@supports not (opacity: abs(1)) {
+  [data-art="fusion"] #art-mountains .m-ink { opacity: clamp(0, calc(var(--p) * 1.2), 0.5); }
+}
+[data-art="fusion"] #art-mountains .m-qing {
+  opacity: clamp(0.08, calc(var(--p) * 1.6 - 0.25), 1);
+  filter: brightness(0.62) saturate(1.25) contrast(1.1);
+}
+[data-art="fusion"] #art-mountains .m-qing .gold { filter: brightness(2.2); }
+
+/* ---------- switcher: four seals (印章) ---------- */
+#art-switcher {
+  position: fixed; right: 18px; bottom: 18px; z-index: 50;
+  display: flex; flex-direction: column; gap: 10px;
+}
+#art-switcher button {
+  width: 40px; height: 40px; border-radius: 6px;
+  display: grid; place-items: center;
+  font-family: var(--art-font-brush); font-size: 22px; line-height: 1;
+  color: var(--art-seal);
+  border: 2px solid var(--art-seal);
+  box-shadow: inset 0 0 0 2px transparent;
+  cursor: pointer; opacity: 0.85;
+  background: color-mix(in srgb, var(--art-bg) 55%, transparent);
+  transition: transform 0.25s ease, opacity 0.25s ease, background 0.25s ease, color 0.25s ease;
+  backdrop-filter: blur(4px);
+}
+#art-switcher button span { transform: translateY(1px); }
+#art-switcher button:hover, #art-switcher button:focus-visible { opacity: 1; transform: rotate(-4deg) scale(1.06); outline: none; }
+#art-switcher button[aria-pressed="true"] {
+  opacity: 1; color: var(--art-seal-text); background: var(--art-seal);
+  box-shadow: inset 0 0 0 2px var(--art-seal), inset 0 0 0 4px var(--art-seal-text);
+}
+
+/* ---------- hero inscription (题跋) ---------- */
+.art-inscription {
+  position: absolute; top: 4.5rem; left: max(1.2rem, calc(50% - 600px)); z-index: 1;
+  writing-mode: vertical-rl; display: none; align-items: center; gap: 0.9rem;
+  font-family: var(--art-font-brush); font-size: 1.55rem; letter-spacing: 0.35em;
+  color: var(--art-heading); opacity: 0.55; pointer-events: none;
+}
+@media (min-width: 1100px) { html[data-art] .art-inscription { display: flex; } }
+.art-poem::before { content: var(--art-poem-text); }
+.art-seal {
+  writing-mode: horizontal-tb; width: 1.6rem; height: 1.6rem; display: grid; place-items: center;
+  font-size: 1.05rem; letter-spacing: 0; border-radius: 3px;
+  color: var(--art-seal-text); background: var(--art-seal); opacity: 0.9;
+}
+[data-art="fusion"]   .art-seal::before { content: "融"; }
+[data-art="night"]    .art-seal::before { content: "星"; }
+[data-art="ink"]      .art-seal::before { content: "墨"; }
+[data-art="shanshui"] .art-seal::before { content: "青"; }
+
+/* ---------- header ---------- */
+html[data-art] .header {
+  background: color-mix(in srgb, var(--art-bg) 62%, transparent) !important;
+  backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow: 0 1px 0 var(--art-border);
+}
+html[data-art] .navbar-brand {
+  font-family: var(--art-font-display); font-size: 1.6rem; font-weight: 600; letter-spacing: 0.04em;
+  color: var(--art-heading);
+}
+html[data-art] .nav-link { color: var(--art-muted); font-family: var(--art-font-display); font-size: 1.12rem; letter-spacing: 0.03em; }
+html[data-art] .nav-link:hover, html[data-art] .nav-link.active { color: var(--art-heading); }
+html[data-art] .nav-link.active { text-decoration: underline; text-decoration-color: var(--art-accent); text-underline-offset: 6px; text-decoration-thickness: 2px; }
+html[data-art] .theme-toggle { display: none; }
+html[data-art] #nav-menu { background: transparent; }
+@media (max-width: 1023px) {
+  html[data-art] #nav-toggle:checked ~ #nav-menu { background: color-mix(in srgb, var(--art-bg) 92%, transparent); }
+}
+
+/* ---------- typography ---------- */
+html[data-art] h1, html[data-art] h2, html[data-art] h3,
+html[data-art] .text-3xl, html[data-art] .section-subheading,
+html[data-art] .portrait-title .text-3xl {
+  font-family: var(--art-font-display);
+  color: var(--art-heading);
+  letter-spacing: 0.01em;
+}
+html[data-art] .hbb-section .text-3xl.font-bold { font-size: 2.35rem; font-weight: 600; }
+/* a thin brush-stroke under section titles */
+html[data-art] .items-center > .mb-6.text-3xl::after { margin-left: auto !important; margin-right: auto !important; }
+html[data-art] .hbb-section .mb-6.text-3xl::after {
+  content: ""; display: block; margin: 0.55rem 0 0; width: 84px; height: 6px; border-radius: 6px;
+  background: linear-gradient(90deg, transparent, var(--art-accent) 18%, var(--art-accent) 70%, transparent);
+  opacity: 0.75; transform: skewX(-18deg);
+}
+html[data-art] .prose {
+  --tw-prose-body: var(--art-text);
+  --tw-prose-headings: var(--art-heading);
+  --tw-prose-links: var(--art-accent);
+  --tw-prose-bold: var(--art-heading);
+  --tw-prose-bullets: var(--art-accent);
+  --tw-prose-counters: var(--art-muted);
+  --tw-prose-quotes: var(--art-heading);
+  --tw-prose-quote-borders: var(--art-accent);
+  --tw-prose-hr: var(--art-border);
+  --tw-prose-invert-body: var(--art-text);
+  --tw-prose-invert-headings: var(--art-heading);
+  --tw-prose-invert-links: var(--art-accent);
+  --tw-prose-invert-bold: var(--art-heading);
+  --tw-prose-invert-bullets: var(--art-accent);
+  --tw-prose-invert-counters: var(--art-muted);
+  --tw-prose-invert-hr: var(--art-border);
+}
+html[data-art] .text-gray-900, html[data-art] .dark\:text-white,
+html[data-art] .text-black, html[data-art] .dark\:text-gray-300,
+html[data-art] .dark\:text-zinc-100 { color: var(--art-text) !important; }
+html[data-art] .text-gray-500, html[data-art] .text-gray-600, html[data-art] .text-gray-700,
+html[data-art] .dark\:text-gray-400, html[data-art] .text-sm { color: var(--art-muted); }
+html[data-art] a:not(.nav-link):not(.navbar-brand):hover { color: var(--art-accent); }
+html[data-art] ::selection { background: var(--art-accent); color: var(--art-bg); }
+
+/* ---------- hero ---------- */
+html[data-art] .blox-resume-biography-3 .home-section-bg { display: none; }
+html[data-art] .avatar {
+  background: var(--art-panel) !important;
+  box-shadow: 0 0 0 1px var(--art-border), 0 0 0 7px color-mix(in srgb, var(--art-accent) 12%, transparent), 0 18px 50px -12px rgba(0, 0, 0, 0.45);
+}
+html[data-art="night"] .avatar, html[data-art="fusion"] .avatar {
+  box-shadow: 0 0 0 1px var(--art-border), 0 0 34px 4px rgba(185, 166, 255, 0.35);
+}
+html[data-art] .network-icon a { color: var(--art-muted); transition: color 0.2s, transform 0.2s; }
+html[data-art] .network-icon a:hover { color: var(--art-accent); transform: translateY(-2px); }
+
+/* buttons ("Download CV" etc.) */
+html[data-art] a.inline-flex.border, html[data-art] .btn, html[data-art] a.rounded-lg.border {
+  background: var(--art-panel) !important; color: var(--art-heading) !important;
+  border-color: var(--art-border) !important; backdrop-filter: blur(6px);
+  font-family: var(--art-font-display); font-size: 1rem; letter-spacing: 0.04em;
+}
+html[data-art] a.inline-flex.border:hover { border-color: var(--art-accent) !important; color: var(--art-accent) !important; }
+
+/* ---------- cards, timelines, lists ---------- */
+html[data-art] .bg-white, html[data-art] .dark\:bg-zinc-900, html[data-art] .dark\:bg-gray-800,
+html[data-art] .dark\:bg-slate-800, html[data-art] .bg-gray-50, html[data-art] .dark\:bg-zinc-800 {
+  background-color: var(--art-panel) !important;
+}
+html[data-art] .border, html[data-art] .border-gray-200, html[data-art] .dark\:border-gray-700,
+html[data-art] .border-gray-100, html[data-art] .dark\:border-gray-600 { border-color: var(--art-border) !important; }
+html[data-art] .shadow, html[data-art] .shadow-md, html[data-art] .shadow-lg { box-shadow: 0 14px 40px -18px rgba(0, 0, 0, 0.45) !important; }
+html[data-art] .citation, html[data-art] .pub-list-item { color: var(--art-text); }
+
+/* footer */
+html[data-art] .page-footer, html[data-art] footer { background: transparent !important; color: var(--art-muted); }
+html[data-art] .page-footer a { color: var(--art-muted); }
+
+/* ---------- theme transition: ink bleeding outward from the seal ---------- */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) {
+  -webkit-mask-image: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%), #000 calc(var(--vr) - 90px), rgba(0,0,0,0.55) calc(var(--vr) - 40px), transparent var(--vr));
+          mask-image: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%), #000 calc(var(--vr) - 90px), rgba(0,0,0,0.55) calc(var(--vr) - 40px), transparent var(--vr));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #art-scene > *, #art-mountains g, #art-mountains .mist { transition: none !important; animation: none !important; }
+}
+
+@media (max-width: 640px) {
+  #art-switcher { right: 10px; bottom: 10px; gap: 7px; flex-direction: row; }
+  #art-switcher button { width: 34px; height: 34px; font-size: 19px; }
+  #art-scene .art-moon { width: 48px; height: 48px; top: 11vh; right: 8vw; }
+  #art-scene .art-veil { inset: 0; background: var(--art-veil); }
+}

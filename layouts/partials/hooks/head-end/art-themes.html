@@ -1,0 +1,19 @@
+{{/* Art themes: 融 Fusion (default) · 星 Starry night · 墨 Ink wash · 青 Blue-green landscape.
+     Runs before first paint so the page never flashes the wrong palette. */}}
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Noto+Serif+SC:wght@400;600&family=Ma+Shan+Zheng&display=swap" />
+<script>
+  (function () {
+    var themes = ["fusion", "night", "ink", "shanshui"];
+    var t = null;
+    try { t = localStorage.getItem("art-theme"); } catch (e) {}
+    if (themes.indexOf(t) < 0) t = "fusion";
+    var root = document.documentElement;
+    root.dataset.art = t;
+    var dark = t === "night" || t === "fusion";
+    root.classList.toggle("dark", dark);
+    root.style.colorScheme = dark ? "dark" : "light";
+  })();
+</script>
