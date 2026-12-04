@@ -1,15 +1,18 @@
-# Yidan Mei · personal site
+# Yidan Mei · 梅奕丹 · personal site
 
-Built with Hugo Blox (Academic CV). The look is a custom layer of four art styles, switched with the seals at the bottom-right (or Alt+1…4):
+Built with Hugo Blox (Academic CV), in English (site root) and Chinese (`/zh/`). The look is a custom layer of five art styles. Hover the seal in the bottom-right corner (or tap it) and the styles fan out around it; Alt+1…5 also switches.
 
-| Seal | Style | Notes |
+| Seal | Style | Composition |
 |---|---|---|
-| 融 | Fusion (default) | One hand-scroll: starry sky at the top, moonlit ink wash in the middle, blue-green peaks traced in gold at the bottom. Scrolling the page unrolls it. |
-| 星 | Starry night | Deep blue-violet sky, twinkling stars, shooting stars, moon. |
-| 墨 | Ink wash | Rice paper, brushy ink mountains that fade into empty space (留白), drifting ink motes. |
-| 青 | Blue-green landscape | Silk ground, azurite and malachite peaks with gold outlines, mist, red sun, gold flecks. |
+| 墨 | Ink wash (default) | Rice paper, layered ink mountains fading into empty space, drifting ink motes. |
+| 星 | Starry night | After Ma Yuan's "one corner": a cliff and an old pine in the lower left, a figure looking up, the rest left to the sky, a crescent moon and shooting stars. |
+| 青 | Blue-green landscape | After the long-scroll manner of *A Thousand Li of Rivers and Mountains*: massifs rising from water, azurite tops, malachite slopes, ochre feet, a bridge, houses and a boat. |
+| 雪 | Snow scene | After Fan Kuan's winter landscapes: a monumental white peak against an ink-washed sky, a cold forest of bare trees, a red plum branch, falling snow. |
+| 融 | Fusion | One hand-scroll that unrolls as you scroll: starry night → moonlit ink → blue-green peaks on a dark ground. |
 
-Switching spreads the new style outward from the seal like ink soaking into paper. Clicking empty space leaves a mark in the current medium (ink bloom, starburst, gold ripple). Everything is drawn in code, no image files: see `assets/js/art-themes.js`, `assets/css/custom.css` and `layouts/partials/hooks/`. Motion is turned off for visitors who ask for reduced motion.
+Calligraphy: the name 梅奕丹 in brush script beside the English name, stamped with a 梅奕丹印 seal; a large brushed character behind each section title; dry-brush underlines. On the Chinese pages the headings are set in brush fonts.
+
+Everything is drawn in code, no image files: `assets/js/art-themes.js`, `assets/css/custom.css`, `layouts/partials/hooks/`, and the seal in `layouts/partials/art/seal.html` (印 from [LXGW Seal](https://github.com/lxgw/LxgwSeal), OFL-1.1, see `licenses/`; 梅奕丹 drawn by hand in small-seal style). Chinese content lives in `content_zh/` and falls back to `content/` for anything untranslated (see `config/_default/module.yaml`). Motion is off for visitors who ask for reduced motion.
 
 ---
 

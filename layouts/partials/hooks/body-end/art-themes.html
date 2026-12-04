@@ -1,24 +1,31 @@
-{{/* Background scene + theme switcher. Artwork is generated in assets/js/art-themes.js. */}}
+{{/* Background scene + style picker. Artwork is generated in assets/js/art-themes.js. */}}
 <div id="art-scene" aria-hidden="true">
   <div class="art-sky art-sky--night"></div>
   <div class="art-sky art-sky--ink"></div>
   <div class="art-sky art-sky--shanshui"></div>
+  <div class="art-sky art-sky--snow"></div>
   <div class="art-sky art-sky--dusk"></div>
   <div class="art-sky art-sky--jade"></div>
   <div class="art-milkyway"></div>
   <div class="art-moon"></div>
   <div class="art-sun"></div>
-  <canvas id="art-particles"></canvas>
   <svg id="art-mountains" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice"></svg>
+  <canvas id="art-particles"></canvas>
   <div class="art-veil"></div>
 </div>
 
-<nav id="art-switcher" aria-label="Art style">
-  <button type="button" data-theme="fusion" title="融 · Fusion — 星落墨池，化作青山"><span>融</span></button>
-  <button type="button" data-theme="night" title="星 · Starry night"><span>星</span></button>
-  <button type="button" data-theme="ink" title="墨 · Ink wash"><span>墨</span></button>
-  <button type="button" data-theme="shanshui" title="青 · Blue-green landscape"><span>青</span></button>
-</nav>
+<div id="art-picker" class="art-picker">
+  <div class="art-picker__ring" role="radiogroup">
+    <button type="button" role="radio" data-theme="ink" style="--i:0"><span>墨</span><em></em></button>
+    <button type="button" role="radio" data-theme="night" style="--i:1"><span>星</span><em></em></button>
+    <button type="button" role="radio" data-theme="shanshui" style="--i:2"><span>青</span><em></em></button>
+    <button type="button" role="radio" data-theme="snow" style="--i:3"><span>雪</span><em></em></button>
+    <button type="button" role="radio" data-theme="fusion" style="--i:4"><span>融</span><em></em></button>
+  </div>
+  <button type="button" class="art-picker__current" aria-haspopup="true" aria-expanded="false"><span>墨</span></button>
+</div>
+
+<template id="art-seal-tpl">{{ partial "art/seal.html" (dict "id" "name-seal") }}</template>
 
 {{ $js := resources.Get "js/art-themes.js" | minify | fingerprint "sha256" }}
 <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
