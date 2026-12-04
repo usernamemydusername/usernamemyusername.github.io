@@ -202,7 +202,11 @@ html[data-art] #page-bg { display: none; }
 [data-art="ink"] #art-mountains .m-ink { opacity: 1; }
 
 [data-art="shanshui"] .art-sky--shanshui { opacity: 1; }
-[data-art="shanshui"] #art-mountains .m-qing { opacity: 0.18; } /* a faint wash under the pigment grains */
+[data-art="shanshui"] #art-mountains .m-qing { opacity: 1; }
+#art-mountains .qing-geese { animation: qing-geese 90s linear infinite; }
+@keyframes qing-geese { from { transform: translate(120px, 20px); } to { transform: translate(-700px, -40px); } }
+#art-mountains .qing-boat { animation: qing-boat 60s ease-in-out infinite alternate; }
+@keyframes qing-boat { from { transform: translateX(-140px); } to { transform: translateX(120px); } }
 
 [data-art="snow"] .art-sky--snow,
 [data-art="snow"] #art-mountains .m-snow { opacity: 1; }

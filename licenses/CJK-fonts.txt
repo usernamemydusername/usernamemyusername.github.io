@@ -1,0 +1,2 @@
+寒蝉书体·龙藏楷书 (static/fonts/art-brush.woff2, subset) is licensed under the SIL Open Font License 1.1: https://openfontlicense.org/open-font-license-official-text/
+临海隶书 (static/fonts/art-lishu.woff2, subset) is free for personal and commercial use per its author.

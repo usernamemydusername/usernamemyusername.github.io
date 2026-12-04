@@ -184,15 +184,91 @@
     return pts;
   }
   function buildShanshui(svg, defs) {
-    grad(defs, "g-qing-1", [["0", "#16506e", 0.95], ["0.25", "#1f6f74", 0.8], ["0.55", "#3d8f6a", 0.45], ["1", "#b89a5e", 0]]);
-    grad(defs, "g-qing-2", [["0", "#2a6a86", 0.75], ["0.4", "#4a9a83", 0.4], ["1", "#9fbf9a", 0]]);
-    grad(defs, "g-qing-3", [["0", "#6c9fae", 0.5], ["0.6", "#9cc0b4", 0.15], ["1", "#c9d8c0", 0]]);
+    // 青绿 dyeing: each range is washed azurite (石青) at the peaks, malachite (石绿) on the
+    // slopes, and ochre (赭石) at the foot, the way blue-green landscapes are layered.
+    function dye(id, top, bottom, stops) {
+      var g = el("linearGradient", { id: id, gradientUnits: "userSpaceOnUse", x1: "0", y1: top, x2: "0", y2: bottom }, defs);
+      stops.forEach(function (s) { el("stop", { offset: s[0], "stop-color": s[1], "stop-opacity": s[2] }, g); });
+    }
+    dye("g-qing-3", 300, 640, [["0", "#7fa9b8", 0.55], ["0.5", "#9fc1b5", 0.32], ["1", "#e2d3a6", 0]]);
+    dye("g-qing-2", 330, 760, [["0", "#1f5f7e", 0.92], ["0.3", "#2f7f86", 0.85], ["0.62", "#5c9f7c", 0.7], ["0.88", "#c2a062", 0.35], ["1", "#d9bf82", 0]]);
+    dye("g-qing-1", 560, 920, [["0", "#164c69", 0.96], ["0.35", "#22766f", 0.92], ["0.7", "#4f8f5e", 0.8], ["1", "#a8803f", 0.75]]);
+    // mottled silk: pigment pools a little unevenly
+    var f = el("filter", { id: "qing-dye", x: "-5%", y: "-20%", width: "110%", height: "140%" }, defs);
+    el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.012 0.05", numOctaves: "3", seed: "11", result: "n" }, f);
+    el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: "12", xChannelSelector: "R", yChannelSelector: "G", result: "d" }, f);
+    el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.006 0.03", numOctaves: "4", seed: "5", result: "m" }, f);
+    el("feColorMatrix", { in: "m", values: "0.5 0 0 0 0.62  0.5 0 0 0 0.62  0.5 0 0 0 0.62  0 0 0 0 1", result: "mm" }, f);
+    el("feComposite", { in: "d", in2: "mm", operator: "arithmetic", k1: "1", k2: "0", k3: "0", k4: "0" }, f);
+
     var g = el("g", { class: "m-qing" }, svg);
-    el("path", { d: area(peakRidge(5, 600, 230, 12)), fill: "url(#g-qing-3)", filter: "url(#ink-far)", class: "layer far" }, g);
-    el("ellipse", { cx: "600", cy: "640", rx: "800", ry: "40", filter: "url(#mist)", class: "mist" }, g);
-    el("path", { d: area(peakRidge(17, 720, 330, 8)), fill: "url(#g-qing-2)", filter: "url(#ink-edge)", class: "layer mid" }, g);
-    el("ellipse", { cx: "1050", cy: "770", rx: "700", ry: "36", filter: "url(#mist)", class: "mist" }, g);
-    el("path", { d: area(peakRidge(29, 870, 300, 6)), fill: "url(#g-qing-1)", filter: "url(#ink-edge)", class: "layer near" }, g);
+
+    // a flight of wild geese, far off
+    var geese = el("g", { class: "qing-geese" }, g);
+    [[0, 0], [16, 7], [31, 12], [-15, 8], [-28, 15], [45, 19]].forEach(function (p, i) {
+      var s = 0.8 + (i % 3) * 0.12;
+      el("path", { d: "M" + (1120 + p[0]) + " " + (170 + p[1]) + " q" + 4 * s + " " + -3 * s + " " + 7 * s + " 0 q" + 3 * s + " " + -3 * s + " " + 7 * s + " -1",
+        fill: "none", stroke: "#2c3d3a", "stroke-width": "1.3", "stroke-linecap": "round", opacity: "0.55" }, geese);
+    });
+
+    var far = peakRidge(5, 600, 290, 12);
+    el("path", { d: area(far), fill: "url(#g-qing-3)", filter: "url(#ink-far)", class: "layer far" }, g);
+    el("ellipse", { cx: "560", cy: "600", rx: "820", ry: "46", filter: "url(#mist)", class: "mist" }, g);
+
+    var mid = peakRidge(53, 745, 380, 13);
+    var lm = el("g", { class: "layer mid" }, g);
+    el("path", { d: area(mid), fill: "url(#g-qing-2)", filter: "url(#qing-dye)" }, lm);
+    el("path", { d: line(mid), fill: "none", stroke: "#1d3a3c", "stroke-width": "1.1", opacity: "0.32", filter: "url(#brush)" }, lm);
+    moss(lm, mid, 23, 0.5);
+    el("ellipse", { cx: "1080", cy: "760", rx: "760", ry: "40", filter: "url(#mist)", class: "mist" }, g);
+
+    // the river opens in the middle; the near hills stand only at the two sides
+    var near = sideRidge(29, 900, 330);
+    var ln = el("g", { class: "layer near" }, g);
+    // water: pale silk with a few gold ripple lines, and one sail far out
+    var water = el("g", { class: "qing-water" }, ln);
+    dye("g-qing-w", 760, 900, [["0", "#a9c9bd", 0], ["0.45", "#93bbb0", 0.32], ["1", "#6f9f98", 0.45]]);
+    el("rect", { x: "-50", y: "760", width: "1700", height: "200", fill: "url(#g-qing-w)" }, water);
+    var rr = rng(41);
+    for (var i = 0; i < 9; i++) {
+      var y = 806 + i * 10 + rr() * 5, x0 = 360 + rr() * 820, len = 80 + rr() * 220;
+      el("path", { d: "M" + x0 + " " + y + " q" + len / 2 + " " + (rr() * 2 - 1) * 3 + " " + len + " 0", fill: "none", stroke: "#b8892f", "stroke-width": "1", opacity: (0.3 + rr() * 0.3).toFixed(2) }, water);
+    }
+    var boat = el("g", { class: "qing-boat" }, water);
+    el("path", { d: "M1186 846 l0 -34 l14 30 z", fill: "#f3ead2", stroke: "#3a3a30", "stroke-width": "0.8", opacity: "0.9" }, boat);
+    el("path", { d: "M1170 848 q20 6 40 0", fill: "none", stroke: "#2e2b24", "stroke-width": "2.2", "stroke-linecap": "round" }, boat);
+    el("path", { d: "M1164 856 q26 4 52 0", fill: "none", stroke: "#b8892f", "stroke-width": "0.8", opacity: "0.45" }, boat);
+    el("path", { d: area(near), fill: "url(#g-qing-1)", filter: "url(#qing-dye)" }, ln);
+    el("path", { d: line(near), fill: "none", stroke: "#173332", "stroke-width": "1.3", opacity: "0.4", filter: "url(#brush)" }, ln);
+    moss(ln, near, 37, 0.9);
+  }
+  // near hills only at the edges, low in the middle so the river shows
+  function sideRidge(seed, base, amp) {
+    var r = rng(seed), pts = [];
+    var peaks = [{ x: 60, h: amp, w: 300 }, { x: 250, h: amp * 0.62, w: 200 }, { x: 1460, h: amp * 0.95, w: 280 }, { x: 1300, h: amp * 0.55, w: 190 }];
+    for (var x = -50; x <= 1650; x += 8) {
+      var y = 0;
+      for (var j = 0; j < peaks.length; j++) {
+        var p = peaks[j], d = Math.abs(x - p.x) / p.w;
+        if (d < 1) y = Math.max(y, p.h * Math.pow(Math.cos(d * Math.PI / 2), 1.25));
+      }
+      y += Math.sin(x * 0.05 + seed) * 4 + (r() - 0.5) * 5;
+      pts.push([x, base - Math.max(-60, y - 40)]);
+    }
+    return pts;
+  }
+  // 苔点: clusters of short horizontal dots along the ridge, densest on the crests
+  function moss(parent, pts, seed, density) {
+    var r = rng(seed), g = el("g", { fill: "#1a3c36" }, parent);
+    for (var i = 2; i < pts.length - 2; i++) {
+      var p = pts[i], crest = p[1] <= pts[i - 2][1] && p[1] <= pts[i + 2][1];
+      if (r() > (crest ? 0.9 : 0.16) * density) continue;
+      var n = crest ? 3 + Math.floor(r() * 3) : 1;
+      for (var k = 0; k < n; k++) {
+        el("ellipse", { cx: (p[0] + (r() - 0.5) * 14).toFixed(1), cy: (p[1] + 1 + r() * 7).toFixed(1),
+          rx: (1.4 + r() * 1.8).toFixed(1), ry: (0.8 + r() * 0.7).toFixed(1), opacity: (0.35 + r() * 0.4).toFixed(2) }, g);
+      }
+    }
   }
 
   /* ---------- 雪 snow: drawn entirely with particles (see the canvas below) ---------- */
@@ -284,19 +360,19 @@
   // Move a grain along its ridge like drifting snow or pigment in water, swell it with a slow wave,
   // and let the pointer brush it aside; it settles back on its own.
   function flow(m, f, t, amp) {
+    // The pointer is a breath of wind: grains near it slide sideways along the slope and
+    // settle back, but always stay on the mountain's surface, so the outline never dents.
     if (!reduceMotion) {
       m.x += m.v; if (m.x > W + 4) m.x = -4;
-      var dx = m.x - pointer.x, dy = m.baseY - pointer.y, d2 = dx * dx + dy * dy;
-      if (d2 < 9000) { var k = (1 - d2 / 9000) * 2.2, d = Math.sqrt(d2) || 1; m.ox += dx / d * k; m.oy += dy / d * k; }
-      m.ox *= 0.94; m.oy *= 0.94;
+      var dx = m.x + m.ox - pointer.x, dy = m.baseY - pointer.y, d2 = dx * dx + dy * dy;
+      if (d2 < 9000) { var k = (1 - d2 / 9000) * 1.6; m.ox += (dx >= 0 ? 1 : -1) * k; }
+      m.ox *= 0.95;
     }
-    var top = f((m.x / W) * 0.94 + 0.03) / 900 * H;
-    // no travelling wave: the ridge line itself never moves. Particles glide along the
-    // slope (m.v) and only those inside the body breathe a little, each on its own phase,
-    // so the silhouette stays whole like a real mountain.
+    var x = m.x + m.ox;
+    var top = f((x / W) * 0.94 + 0.03) / 900 * H;
     var wave = reduceMotion ? 0 : Math.sin(t / 2400 + m.ph) * amp * 0.35 * (1 - Math.exp(-m.dy / (H * 0.03)));
     m.baseY = top + m.dy + wave + scrollP * (m.l + 1) * -14;
-    return [m.x + m.ox, m.baseY + m.oy];
+    return [x, m.baseY];
   }
   function drawQing(t) {
     for (var i = 0; i < qing.length; i++) {
@@ -354,7 +430,7 @@
     switch (theme) {
       case "night": return { star: 1 };
       case "ink": return { mote: 1 };
-      case "shanshui": return { qing: 1, fleck: 0.6 };
+      case "shanshui": return { fleck: 0.35 };
       case "snow": return { snow: 1 };
       default: return { star: Math.max(0, 1 - scrollP * 1.4), fleck: Math.min(1, Math.max(0, scrollP * 1.6 - 0.3)) };
     }
