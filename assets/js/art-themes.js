@@ -571,7 +571,9 @@
                later lets its petals go into the snow.
      融 fusion: stars above, brush below; a click sends a star falling that lands as ink. */
   var fxc = document.getElementById("art-fx"), fx = fxc && fxc.getContext("2d");
-  var trail = [], links = [], sigs = [], leaf = [], dust = [];
+  var trail = [], links = [], sigs = [], leaf = [], dust = [], sparks = [];
+  // two ways the pointer can draw constellations in the night sky; ?stars=trail|lit to compare
+  var STAR_FX = (function () { try { return new URLSearchParams(location.search).get("stars") || localStorage.getItem("art-star-fx") || "lit"; } catch (e) { return "lit"; } })();
   function goldLeaf(x, y, spread, vy) {
     if (leaf.length > 220) leaf.shift();
     var sz = 1.6 + Math.pow(Math.random(), 2) * 5.5, pts = [], nv = 4 + Math.floor(Math.random() * 3);
@@ -592,6 +594,15 @@
     if (last && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 3) return;
     trail.push({ x: e.clientX, y: e.clientY, t: t });
     if (trail.length > 90) trail.shift();
+    if (STAR_FX === "trail" && theme === "night" && last) {
+      var mv = Math.hypot(e.clientX - last.x, e.clientY - last.y), nsp = Math.min(3, Math.floor(mv / 14) + (Math.random() < 0.5 ? 1 : 0));
+      for (var sp = 0; sp < nsp; sp++) {
+        var an = Math.random() * 6.283, sv = 0.08 + Math.random() * 0.25;
+        sparks.push({ x: e.clientX + (Math.random() - 0.5) * 26, y: e.clientY + (Math.random() - 0.5) * 26, vx: Math.cos(an) * sv, vy: Math.sin(an) * sv,
+          t: t, life: 3200 + Math.random() * 1800, s: 0.6 + Math.pow(Math.random(), 3) * 1.8, ph: Math.random() * 6.283 });
+      }
+      while (sparks.length > 150) sparks.shift();
+    }
     if (mode() === "fusion" && last && Math.random() < 0.8) dust.push({ x: e.clientX + (Math.random() - 0.5) * 8, y: e.clientY + (Math.random() - 0.5) * 8, t: t, vx: (Math.random() - 0.5) * 0.3, vy: 0.15 + Math.random() * 0.25, s: 0.6 + Math.random() * 1.2 });
     if (dust.length > 260) dust.shift();
     if (mode() === "shanshui" && last) {
@@ -622,8 +633,8 @@
       var blobs = []; for (var j = 0; j < 14; j++) blobs.push({ r: 8 + Math.random() * 26, a: Math.random() * 6.283, d: 6 + Math.random() * 40, w: 0.5 + Math.random() * 1.1 });
       sigs.push({ k: "ink", x: x, y: y, t: t, blobs: blobs });
     } else if (m === "shanshui") {
-      var words = "山水云青松月风鹤泉溪峰林霞";
-      sigs.push({ k: "shoujin", x: x, y: y, t: t, ch: words[Math.floor(Math.random() * words.length)], size: 110 });
+      var keys = Object.keys(ORACLE);
+      sigs.push({ k: "oracle", x: x, y: y, t: t, g: keys[Math.floor(Math.random() * keys.length)], size: 44 });
       for (var gb = 0; gb < 12; gb++) goldLeaf(x + (Math.random() - 0.5) * 150, y + (Math.random() - 0.5) * 150, 10, -0.2);
     } else if (m === "snow") {
       if (sigs.filter(function (z) { return z.k === "plum"; }).length >= 3) sigs.splice(sigs.findIndex(function (z) { return z.k === "plum"; }), 1);
@@ -631,6 +642,21 @@
     }
   });
 
+  // Oracle-bone pictographs (甲骨文), redrawn as gold strokes in a unit box: mountain,
+  // water, moon, tree, rain, cloud. Each stroke is a list of points; curves are sampled.
+  function arcPts(cx, cy, rx, ry, a0, a1, n) { var o = []; for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n; o.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry]); } return o; }
+  function sub(pts, k) { var o = []; for (var i = 0; i < pts.length - 1; i++) for (var j = 0; j < k; j++) o.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * j / k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * j / k]); o.push(pts[pts.length - 1]); return o; }
+  var ORACLE = {
+    shan: [sub([[-0.95, 0.6], [0.95, 0.6]], 12), sub([[-0.9, 0.6], [-0.62, -0.05], [-0.36, 0.42], [0, -0.8], [0.36, 0.42], [0.62, -0.05], [0.9, 0.6]], 6)],
+    shui: [sub([[0.06, -0.9], [-0.12, -0.5], [0.12, -0.08], [-0.1, 0.34], [0.08, 0.9]], 6), sub([[-0.58, -0.62], [-0.42, -0.4]], 4), sub([[-0.62, 0.08], [-0.46, 0.3]], 4),
+      sub([[0.5, -0.42], [0.64, -0.2]], 4), sub([[0.46, 0.26], [0.6, 0.48]], 4)],
+    yue: [arcPts(0.3, 0, 0.85, 0.88, 1.92, 4.36, 22).concat(arcPts(0.66, 0, 0.72, 0.8, 4.18, 2.1, 18)), sub([[-0.33, -0.14], [-0.22, 0.14]], 4)],
+    mu: [sub([[0, -0.92], [0, 0.92]], 10), sub([[-0.62, -0.62], [0, -0.12], [0.62, -0.62]], 6), sub([[-0.62, 0.72], [0, 0.28], [0.62, 0.72]], 6)],
+    yu: [sub([[-0.85, -0.82], [0.85, -0.82]], 10), sub([[-0.5, -0.52], [-0.5, -0.26]], 3), sub([[0, -0.56], [0, -0.3]], 3), sub([[0.5, -0.52], [0.5, -0.26]], 3),
+      sub([[-0.5, 0.02], [-0.5, 0.28]], 3), sub([[0, -0.02], [0, 0.24]], 3), sub([[0.5, 0.02], [0.5, 0.28]], 3), sub([[-0.5, 0.56], [-0.5, 0.82]], 3), sub([[0.5, 0.56], [0.5, 0.82]], 3)],
+    yun: [sub([[-0.6, -0.78], [0.6, -0.78]], 8), sub([[-0.75, -0.46], [0.75, -0.46]], 8),
+      (function () { var o = []; for (var i = 0; i <= 40; i++) { var a = -1.2 + i / 40 * 9.6, r = 0.08 + i / 40 * 0.5; o.push([0.1 + Math.cos(a) * r, 0.32 + Math.sin(a) * r * 0.85]); } return o.reverse(); })()]
+  };
   // an angular plum limb (梅枝 turns sharply, never curves softly), two or three twigs,
   // blossoms and buds near the tips
   function plumBranch(x, y, t) {
@@ -742,7 +768,34 @@
     }
     // live constellation: stars near the pointer warm up, lean gently toward it, and each
     // joins its two nearest warm neighbours; when the pointer moves on they cool and let go.
-    if (theme === "night" || theme === "fusion") {
+    // the brush of stars: the pointer sheds new stars that drift apart and keep re-linking
+    // to their nearest neighbours, so the figure is never quite the same twice
+    if (sparks.length) {
+      var live2 = [];
+      for (var sk = sparks.length - 1; sk >= 0; sk--) {
+        var spk = sparks[sk], sa3 = (t - spk.t) / spk.life; if (sa3 >= 1) { sparks.splice(sk, 1); continue; }
+        spk.x += spk.vx; spk.y += spk.vy; spk.vx *= 0.995; spk.vy *= 0.995;
+        spk.a = (sa3 < 0.08 ? sa3 / 0.08 : 1 - Math.pow((sa3 - 0.08) / 0.92, 1.6)) * (0.7 + 0.3 * Math.sin(t / 260 + spk.ph));
+        live2.push(spk);
+      }
+      fx.lineWidth = 0.6;
+      for (var s1 = 0; s1 < live2.length; s1++) {
+        var A2 = live2[s1], c1 = null, c2 = null, e1 = 1e9, e2 = 1e9;
+        for (var s2 = 0; s2 < live2.length; s2++) {
+          if (s2 === s1) continue; var B2 = live2[s2], db = Math.hypot(B2.x - A2.x, B2.y - A2.y);
+          if (db > 95) continue;
+          if (db < e1) { c2 = c1; e2 = e1; c1 = B2; e1 = db; } else if (db < e2) { c2 = B2; e2 = db; }
+        }
+        [[c1, e1], [c2, e2]].forEach(function (o) {
+          if (!o[0]) return; var al3 = Math.min(A2.a, o[0].a) * (1 - o[1] / 95) * 0.6; if (al3 < 0.01) return;
+          fx.strokeStyle = "rgba(216,191,138," + al3.toFixed(3) + ")"; fx.beginPath(); fx.moveTo(A2.x, A2.y); fx.lineTo(o[0].x, o[0].y); fx.stroke();
+        });
+        var rr4 = 1.5 + A2.s * 2.2, g8 = fx.createRadialGradient(A2.x, A2.y, 0, A2.x, A2.y, rr4 * 2.2);
+        g8.addColorStop(0, "rgba(255,248,228," + A2.a.toFixed(3) + ")"); g8.addColorStop(0.3, "rgba(236,214,166," + (0.4 * A2.a).toFixed(3) + ")"); g8.addColorStop(1, "rgba(236,214,166,0)");
+        fx.fillStyle = g8; fx.beginPath(); fx.arc(A2.x, A2.y, rr4 * 2.2, 0, 6.283); fx.fill();
+      }
+    }
+    if ((theme === "night" && STAR_FX === "lit") || theme === "fusion") {
       var fade0 = theme === "fusion" ? Math.max(0, 1 - scrollP * 1.6) : 1, hot = [];
       for (var hs = 0; hs < parts.length; hs++) {
         var hp = parts[hs]; if (!hp.star || (hp.dust && hp.size < 0.75)) continue;
@@ -812,22 +865,27 @@
           fx.fillStyle = gi; fx.beginPath(); fx.arc(bx, by, rad, 0, 6.283); fx.fill();
         }
         // a darker core where the drop first touched
-      } else if (sg.k === "shoujin") {
-        // one character in 瘦金体, written in gold from top-left to bottom-right, then it
-        // comes apart into gold leaf
-        var kc = ea / 3600; if (kc > 1) { sigs.splice(e, 1); continue; }
-        var reveal = Math.min(1, kc / 0.32), hold = kc < 0.7 ? 1 : 1 - (kc - 0.7) / 0.3, S = sg.size;
-        fx.save();
-        fx.beginPath(); // diagonal brush-sweep reveal
-        var R0 = -S * 0.8 + reveal * S * 2.4;
-        fx.moveTo(sg.x - S, sg.y - S); fx.lineTo(sg.x - S + R0 * 1.6, sg.y - S); fx.lineTo(sg.x - S, sg.y - S + R0 * 1.6); fx.closePath(); fx.clip();
-        var gg2 = fx.createLinearGradient(sg.x - S / 2, sg.y - S / 2, sg.x + S / 2, sg.y + S / 2);
-        gg2.addColorStop(0, "rgba(168,120,38," + hold.toFixed(3) + ")"); gg2.addColorStop(0.45, "rgba(236,204,120," + hold.toFixed(3) + ")"); gg2.addColorStop(1, "rgba(176,128,44," + hold.toFixed(3) + ")");
-        fx.font = S + 'px "ArtShoujin", "ArtZh", serif'; fx.textAlign = "center"; fx.textBaseline = "middle";
-        fx.shadowColor = "rgba(120,80,20," + (0.25 * hold).toFixed(3) + ")"; fx.shadowBlur = 6;
-        fx.fillStyle = gg2; fx.fillText(sg.ch, sg.x, sg.y);
+      } else if (sg.k === "oracle") {
+        // an oracle-bone pictograph traced stroke by stroke in gold, then it comes apart
+        // into gold leaf
+        var kc = ea / 3800; if (kc > 1) { sigs.splice(e, 1); continue; }
+        var G = ORACLE[sg.g], S = sg.size, draw = Math.min(1, kc / 0.42) * G.length, hold = kc < 0.68 ? 1 : 1 - (kc - 0.68) / 0.32;
+        fx.save(); fx.lineCap = "round"; fx.lineJoin = "round";
+        fx.shadowColor = "rgba(120,80,20," + (0.3 * hold).toFixed(3) + ")"; fx.shadowBlur = 4;
+        var gg2 = fx.createLinearGradient(sg.x - S, sg.y - S, sg.x + S, sg.y + S);
+        gg2.addColorStop(0, "rgba(168,120,38," + hold.toFixed(3) + ")"); gg2.addColorStop(0.5, "rgba(232,198,112," + hold.toFixed(3) + ")"); gg2.addColorStop(1, "rgba(170,122,40," + hold.toFixed(3) + ")");
+        fx.strokeStyle = gg2; fx.lineWidth = S * 0.075;
+        for (var gs = 0; gs < G.length && gs < draw; gs++) {
+          var stroke = G[gs], part = Math.min(1, draw - gs), upto2 = Math.max(2, Math.ceil(stroke.length * part));
+          fx.beginPath();
+          for (var gp2 = 0; gp2 < upto2 && gp2 < stroke.length; gp2++) {
+            var vx2 = sg.x + stroke[gp2][0] * S, vy2 = sg.y + stroke[gp2][1] * S;
+            gp2 ? fx.lineTo(vx2, vy2) : fx.moveTo(vx2, vy2);
+          }
+          fx.stroke();
+        }
         fx.restore();
-        if (kc > 0.7 && !sg.burst) { sg.burst = true; for (var gd = 0; gd < 34; gd++) goldLeaf(sg.x, sg.y, S * 0.8, -0.1); }
+        if (kc > 0.68 && !sg.burst) { sg.burst = true; for (var gd = 0; gd < 30; gd++) goldLeaf(sg.x, sg.y, S * 1.2, -0.1); }
       } else if (sg.k === "plum") {
         // 雪中墨梅: an ink branch grows from the click, red plum opens along it, and snow
         // slowly settles on the upper side of the wood and on the flowers
@@ -923,7 +981,6 @@
     footer.insertBefore(seal, footer.firstChild);
   }
 
-  if (document.fonts && document.fonts.load) document.fonts.load('40px "ArtShoujin"', "山").catch(function () {});
   /* ---------- go ---------- */
   var svg = document.getElementById("art-mountains");
   if (svg) {

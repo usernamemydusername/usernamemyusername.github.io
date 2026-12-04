@@ -399,9 +399,6 @@ html[data-art] .page-footer a { color: var(--art-muted); }
 .art-seal-stamp svg { display: block; width: 100%; height: 100%; }
 html:not(.dark) .art-seal-stamp { mix-blend-mode: multiply; }
 
-/* 瘦金体 for the blue-green click effect: only the thirteen landscape characters it writes */
-@font-face { font-family: "ArtShoujin"; src: url("/fonts/art-shoujin.woff2") format("woff2"); font-display: block; }
-
 /* ---------- Chinese pages ----------
    One formal regular script (寒蝉正楷体) for everything: name, titles and text. It is a
    subset made by tools/subset-fonts.py; anything missing falls back to Noto Serif SC. */
