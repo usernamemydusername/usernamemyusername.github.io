@@ -10,7 +10,7 @@ Built with Hugo Blox (Academic CV), in English (site root) and Chinese (`/zh/`).
 | 雪 | Snow scene | After Fan Kuan's winter landscapes: a monumental white peak against an ink-washed sky, a cold forest of bare trees, a red plum branch, falling snow. |
 | 融 | Fusion | One hand-scroll that unrolls as you scroll: starry night → moonlit ink → blue-green peaks on a dark ground. |
 
-Calligraphy: the name 梅奕丹 in brush script beside the English name, stamped with a 梅奕丹印 seal; a large brushed character behind each section title; dry-brush underlines. On the Chinese pages the headings are set in brush fonts.
+Calligraphy: a 梅奕丹印 name seal stamped at the foot of every page, like the close of a scroll; dry-brush underlines under section titles. On the Chinese pages the headings are set in brush fonts.
 
 Everything is drawn in code, no image files: `assets/js/art-themes.js`, `assets/css/custom.css`, `layouts/partials/hooks/`, and the seal in `layouts/partials/art/seal.html` (印 from [LXGW Seal](https://github.com/lxgw/LxgwSeal), OFL-1.1, see `licenses/`; 梅奕丹 drawn by hand in small-seal style). Chinese content lives in `content_zh/` and falls back to `content/` for anything untranslated (see `config/_default/module.yaml`). Motion is off for visitors who ask for reduced motion.
 

@@ -515,36 +515,15 @@
     effects.push(fx);
   });
 
-  /* ---------- calligraphy: the name in brush, stamped with the seal ---------- */
-  function addSignature() {
-    var name = document.querySelector(".blox-resume-biography-3 .portrait-title .text-3xl");
+  /* ---------- the name seal, stamped at the end of the page like the close of a scroll ---------- */
+  function addSeal() {
+    var footer = document.querySelector(".page-footer footer, .page-footer");
     var tpl = document.getElementById("art-seal-tpl");
-    if (!name || !tpl || document.querySelector(".art-signature")) return;
-    var sig = document.createElement("div");
-    sig.className = "art-signature";
-    if (!isZh) {
-      var brush = document.createElement("span");
-      brush.className = "art-brush-name"; brush.lang = "zh-Hans"; brush.textContent = "梅奕丹";
-      sig.appendChild(brush);
-    }
-    var seal = document.createElement("span");
+    if (!footer || !tpl || document.querySelector(".art-seal-stamp")) return;
+    var seal = document.createElement("div");
     seal.className = "art-seal-stamp";
     seal.appendChild(tpl.content.cloneNode(true));
-    sig.appendChild(seal);
-    name.insertAdjacentElement("afterend", sig);
-  }
-
-  // A large brushed character behind each section title.
-  var BRUSH = [
-    [/research|研究/i, "研"], [/publication|paper|论文/i, "文"], [/news|动态/i, "闻"], [/experience|经历/i, "历"],
-    [/skill|技能/i, "艺"], [/award|荣誉|奖/i, "誉"], [/language|语言/i, "言"], [/project|项目/i, "作"],
-    [/talk|讲/i, "讲"], [/teaching|教/i, "教"], [/about|关于/i, "我"], [/education|教育/i, "学"]
-  ];
-  function addBrushMarks() {
-    document.querySelectorAll(".hbb-section .mb-6.text-3xl, .page-body h1, .bio-text h2").forEach(function (h) {
-      var txt = h.textContent.trim();
-      for (var i = 0; i < BRUSH.length; i++) if (BRUSH[i][0].test(txt)) { h.dataset.brush = BRUSH[i][1]; h.classList.add("art-brushed"); break; }
-    });
+    footer.insertBefore(seal, footer.firstChild);
   }
 
   /* ---------- go ---------- */
@@ -553,8 +532,7 @@
     var defs = buildDefs(svg);
     buildNight(svg, defs); buildInk(svg, defs); buildShanshui(svg, defs); buildSnow(svg, defs);
   }
-  addSignature();
-  addBrushMarks();
+  addSeal();
   apply(THEMES.indexOf(theme) >= 0 ? theme : "ink");
   if (canvas && ctx) {
     resize();

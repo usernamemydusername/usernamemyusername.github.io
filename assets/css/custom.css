@@ -360,10 +360,10 @@ html[data-art] .page-footer a { color: var(--art-muted); }
   background: var(--art-seal); color: var(--art-seal-text);
   font-family: var(--art-font-brush); font-size: 27px; line-height: 1;
   box-shadow: inset 0 0 0 2px var(--art-seal), inset 0 0 0 4px var(--art-seal-text), 0 6px 18px -6px rgba(0, 0, 0, 0.45);
-  transform: rotate(-4deg); transition: transform 0.3s ease;
+  transition: transform 0.3s ease;
 }
 .art-picker__current span { transform: translateY(1px); }
-.art-picker.open .art-picker__current, .art-picker__current:focus-visible { transform: rotate(0deg) scale(1.06); outline: none; }
+.art-picker.open .art-picker__current, .art-picker__current:focus-visible { transform: scale(1.06); outline: none; }
 .art-picker__ring button {
   --a: calc(90deg + var(--i) * 22.5deg);
   position: absolute; left: 4px; top: 4px; width: 40px; height: 40px; border-radius: 50%;
@@ -391,23 +391,9 @@ html[data-art] .page-footer a { color: var(--art-muted); }
 .art-picker__ring button:hover em, .art-picker__ring button:focus-visible em { opacity: 1; }
 
 /* ---------- calligraphy ---------- */
-.art-signature { display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin: 0.35rem 0 0.7rem; }
-.art-brush-name { font-family: "Zhi Mang Xing", var(--art-font-brush); font-size: 2.7rem; line-height: 1; color: var(--art-heading); letter-spacing: 0.04em; }
-.art-seal-stamp { display: inline-block; width: 46px; height: 46px; color: var(--art-seal); transform: rotate(-5deg); }
+.art-seal-stamp { width: 52px; height: 52px; margin: 1.5rem auto 1rem; color: var(--art-seal); }
 .art-seal-stamp svg { display: block; width: 100%; height: 100%; }
 html:not(.dark) .art-seal-stamp { mix-blend-mode: multiply; }
-html[lang^="zh"] .art-seal-stamp { width: 54px; height: 54px; }
-
-/* a large brushed character behind section titles */
-html[data-art] .art-brushed { position: relative; isolation: isolate; }
-html[data-art] .art-brushed::before {
-  content: attr(data-brush); position: absolute; z-index: -1; pointer-events: none;
-  left: 0; top: 50%; transform: translate(-28%, -54%) rotate(-8deg);
-  font-family: "Zhi Mang Xing", var(--art-font-brush); font-weight: 400; font-size: 7.5rem; line-height: 1;
-  color: var(--art-heading); opacity: 0.1;
-}
-html[data-art] .items-center > .art-brushed::before { left: 50%; transform: translate(-50%, -54%) rotate(-8deg); }
-html[data-art].dark .art-brushed::before { opacity: 0.14; }
 
 /* ---------- Chinese pages ---------- */
 html[lang^="zh"][data-art] {
