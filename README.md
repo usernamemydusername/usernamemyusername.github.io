@@ -6,8 +6,8 @@ Built with Hugo Blox (Academic CV), in English (site root) and Chinese (`/zh/`).
 |---|---|---|
 | 墨 | Ink wash (default) | Rice paper, layered ink mountains fading into empty space, drifting ink motes. |
 | 星 | Starry night | Deep sea-blue and champagne gold. After Ma Yuan's "one corner": a cliff and an old pine in the lower left, the Milky Way rising behind it, an evening crescent, shooting stars. |
-| 青 | Blue-green landscape | Painted like the ink wash but in mineral pigments: azurite peaks and malachite slopes dissolving into silk. |
-| 雪 | Snow scene | Particles only: far ridges stippled out of settled snow, flakes falling at three depths, a few plum petals in the wind. |
+| 青 | Blue-green landscape | Mountains built from grains of mineral pigment (azurite, malachite, a glint of gold) on silk; the grains drift and part around the pointer. |
+| 雪 | Snow scene | Particles only: ridges of settled snow that drift like wind-blown powder and part around the pointer, flakes falling at three depths, a few plum petals. |
 | 融 | Fusion | One hand-scroll that unrolls as you scroll: starry night → moonlit ink → blue-green peaks on a dark ground. |
 
 Calligraphy: a 梅奕丹印 name seal stamped at the foot of every page, like the close of a scroll; dry-brush underlines under section titles. On the Chinese pages the name is set in a running-script brush font and headings in Song (serif).

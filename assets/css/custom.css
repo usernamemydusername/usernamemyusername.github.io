@@ -201,8 +201,8 @@ html[data-art] #page-bg { display: none; }
 [data-art="ink"] .art-sky--ink,
 [data-art="ink"] #art-mountains .m-ink { opacity: 1; }
 
-[data-art="shanshui"] .art-sky--shanshui,
-[data-art="shanshui"] #art-mountains .m-qing { opacity: 1; }
+[data-art="shanshui"] .art-sky--shanshui { opacity: 1; }
+[data-art="shanshui"] #art-mountains .m-qing { opacity: 0.18; } /* a faint wash under the pigment grains */
 
 [data-art="snow"] .art-sky--snow,
 [data-art="snow"] #art-mountains .m-snow { opacity: 1; }

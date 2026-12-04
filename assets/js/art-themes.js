@@ -4,8 +4,8 @@
  *   ink      墨  ink wash on rice paper (default)
  *   night    星  starry night, composed like Ma Yuan's "one corner": a cliff and an old pine
  *               in the lower left, the rest of the picture left to the sky
- *   shanshui 青  blue-green landscape: painted like the ink wash, in mineral pigments
- *               (azurite peaks, malachite slopes) dissolving into the silk
+ *   shanshui 青  blue-green landscape built from grains of mineral pigment: azurite on
+ *               the peaks, malachite on the slopes, a glint of gold, on silk
  *   snow     雪  snow, drawn only with particles: far ridges stippled out of settled snow,
  *               flakes falling at three depths, a few plum petals in the wind
  *   fusion   融  one hand-scroll that unrolls as you scroll: night -> moonlit ink -> blue-green
@@ -196,8 +196,8 @@
   }
 
   /* ---------- 雪 snow: drawn entirely with particles (see the canvas below) ---------- */
-  function ridgeAt(seed, base, amp, rough) { // a soft ridge sampled across the viewport, 0..1 in x
-    var pts = softRidge(seed, base, amp, rough);
+  function ridgeAt(seed, base, amp, rough) { return sampler(softRidge(seed, base, amp, rough)); }
+  function sampler(pts) { // a ridge line sampled across the viewport, 0..1 in x
     return function (u) {
       var x = u * 1700 - 50, i = Math.max(0, Math.min(pts.length - 2, Math.floor((x + 50) / 1700 * (pts.length - 1))));
       var a = pts[i], b = pts[i + 1], t = (x - a[0]) / (b[0] - a[0]);
@@ -248,24 +248,72 @@
     [[31, 0.52, 0.22, 0.55, "84,100,118", 0.5], [8, 0.66, 0.24, 0.6, "58,72,88", 0.7], [52, 0.82, 0.18, 0.62, "34,44,56", 0.85]]
       .forEach(function (cfg, li) {
         var f = ridgeAt(cfg[0], cfg[1] * 900, cfg[2] * 900, cfg[3]), count = Math.round(W * (3.2 + li * 1.0));
+        ridgeFns[li] = f;
         for (var k = 0; k < count; k++) {
-          var u = r(), x = u * W, top = f((x / W) * 0.94 + 0.03) / 900 * H;
+          var x = r() * W;
           var dy = -Math.log(1 - r() * 0.98) * H * 0.05; // dense at the ridge, thinning downward
-          ridges.push({ x: x, y: top + dy, c: cfg[4], a: cfg[5] * Math.max(0.15, 1 - dy / (H * 0.22)), s: 0.5 + r() * 0.9, ph: r() * 6.28, l: li });
+          ridges.push({ x: x, dy: dy, c: cfg[4], a: cfg[5] * Math.max(0.15, 1 - dy / (H * 0.22)), s: 0.5 + r() * 0.9, ph: r() * 6.28, l: li,
+            v: (0.06 + r() * 0.1) * (li + 1), ox: 0, oy: 0 });
+        }
+      });
+    // blue-green: mountains built from grains of mineral pigment (azurite, malachite) and a little gold
+    qing = [];
+    [[5, 0.62, 0.26, 12, [[130, 176, 186], [168, 198, 188]], 0.5, 1.3],
+     [17, 0.76, 0.36, 8, [[42, 106, 134], [74, 154, 131], [120, 170, 150]], 0.75, 1.8],
+     [29, 0.92, 0.32, 6, [[22, 80, 110], [31, 111, 116], [61, 143, 106], [184, 154, 94]], 0.9, 2.4]]
+      .forEach(function (cfg, li) {
+        var f = sampler(peakRidge(cfg[0], cfg[1] * 900, cfg[2] * 900, cfg[3])), count = Math.min(9000, Math.round(W * cfg[6] * 6));
+        qingFns[li] = f;
+        for (var k = 0; k < count; k++) {
+          var x = r() * W;
+          var depth = -Math.log(1 - r() * 0.985) * H * 0.1;
+          var band = Math.min(cfg[4].length - 1, Math.floor(depth / (H * 0.1) * cfg[4].length * 0.6));
+          var col = cfg[4][band];
+          qing.push({ x: x, dy: depth, c: col[0] + "," + col[1] + "," + col[2], a: cfg[5] * Math.max(0.15, 1 - depth / (H * 0.4)),
+            s: 0.6 + r() * (1 + li * 0.5), ph: r() * 6.28, l: li, gold: r() < 0.025, v: (0.04 + r() * 0.07) * (li + 1), ox: 0, oy: 0 });
         }
       });
     petals = [];
     for (var pe = 0; pe < 9; pe++) petals.push({ x: r() * W, y: r() * H, v: 0.4 + r() * 0.5, rot: r() * 6.28, spin: (r() - 0.5) * 0.04, sw: r() * 6.28, s: 3 + r() * 2.5 });
     if (reduceMotion) draw(0);
   }
-  var snow = [], ridges = [], petals = [];
+  var snow = [], ridges = [], petals = [], qing = [], ridgeFns = [], qingFns = [];
+  var pointer = { x: -9999, y: -9999 };
+  window.addEventListener("pointermove", function (e) { pointer.x = e.clientX; pointer.y = e.clientY; }, { passive: true });
+  document.addEventListener("pointerleave", function () { pointer.x = pointer.y = -9999; });
+  // Move a grain along its ridge like drifting snow or pigment in water, swell it with a slow wave,
+  // and let the pointer brush it aside; it settles back on its own.
+  function flow(m, f, t, amp) {
+    if (!reduceMotion) {
+      m.x += m.v; if (m.x > W + 4) m.x = -4;
+      var dx = m.x - pointer.x, dy = m.baseY - pointer.y, d2 = dx * dx + dy * dy;
+      if (d2 < 9000) { var k = (1 - d2 / 9000) * 2.2, d = Math.sqrt(d2) || 1; m.ox += dx / d * k; m.oy += dy / d * k; }
+      m.ox *= 0.94; m.oy *= 0.94;
+    }
+    var top = f((m.x / W) * 0.94 + 0.03) / 900 * H;
+    var wave = reduceMotion ? 0 : Math.sin(m.x * 0.012 + t / 1400 + m.l) * amp * Math.exp(-m.dy / (H * 0.08));
+    m.baseY = top + m.dy + wave + scrollP * (m.l + 1) * -14;
+    return [m.x + m.ox, m.baseY + m.oy];
+  }
+  function drawQing(t) {
+    for (var i = 0; i < qing.length; i++) {
+      var q = qing[i], tw = 0.7 + 0.3 * Math.sin(t / 1800 + q.ph), pos = flow(q, qingFns[q.l], t, 5), y = pos[1];
+      if (q.gold) {
+        ctx.fillStyle = "rgba(214,178,92," + (0.9 * (0.4 + 0.6 * Math.sin(t / 900 + q.ph) * Math.sin(t / 900 + q.ph))).toFixed(3) + ")";
+        ctx.fillRect(pos[0], y, q.s * 1.3, q.s * 1.3);
+      } else {
+        ctx.fillStyle = "rgba(" + q.c + "," + (q.a * tw).toFixed(3) + ")";
+        ctx.fillRect(pos[0], y, q.s, q.s);
+      }
+    }
+  }
   function drawSnow(t) {
     var drift = Math.sin(t / 5000) * 0.4;
     // the mountains, stippled out of snow-points
     for (var i = 0; i < ridges.length; i++) {
-      var m = ridges[i], tw = 0.75 + 0.25 * Math.sin(t / 1600 + m.ph);
+      var m = ridges[i], tw = 0.75 + 0.25 * Math.sin(t / 1600 + m.ph), pos = flow(m, ridgeFns[m.l], t, 7);
       ctx.fillStyle = "rgba(" + m.c + "," + (m.a * tw).toFixed(3) + ")";
-      ctx.fillRect(m.x, m.y + scrollP * (m.l + 1) * -14, m.s, m.s);
+      ctx.fillRect(pos[0], pos[1], m.s, m.s);
     }
     // falling snow, far to near; the near flakes are soft and out of focus
     for (var j = 0; j < snow.length; j++) {
@@ -303,7 +351,7 @@
     switch (theme) {
       case "night": return { star: 1 };
       case "ink": return { mote: 1 };
-      case "shanshui": return { fleck: 1 };
+      case "shanshui": return { qing: 1, fleck: 0.6 };
       case "snow": return { snow: 1 };
       default: return { star: Math.max(0, 1 - scrollP * 1.4), fleck: Math.min(1, Math.max(0, scrollP * 1.6 - 0.3)) };
     }
@@ -312,6 +360,7 @@
     var w = weights();
     ctx.clearRect(0, 0, W, H);
     if (w.snow) drawSnow(t);
+    if (w.qing) drawQing(t);
     for (var i = 0; i < parts.length && !w.snow; i++) {
       var p = parts[i], tw = 0.55 + 0.45 * Math.sin(t / 1000 * p.tw + p.phase);
       if (!reduceMotion) {
