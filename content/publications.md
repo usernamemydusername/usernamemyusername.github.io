@@ -22,7 +22,7 @@ sections:
       columns: 1  
   - block: Collection
     content:
-      title: Submitted Papers
+      title: Preprints & Under Review
       text: 
       filters:
         folders:

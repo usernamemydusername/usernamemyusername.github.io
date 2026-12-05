@@ -22,7 +22,7 @@ sections:
       columns: 1  
   - block: Collection
     content:
-      title: 投稿与在审论文
+      title: 预印本与在审论文
       text: 
       filters:
         folders:
