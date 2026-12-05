@@ -32,6 +32,7 @@
 {{- range .Params.sections -}}{{- if eq .block "resume-biography-3" -}}{{- with .content.button -}}{{- $cv = .url -}}{{- end -}}{{- end -}}{{- end -}}
 
 <div class="book" data-book>
+<canvas class="bk-fig" aria-hidden="true"></canvas><div class="bk-fig-label" aria-hidden="true"><span class="bk-fig-k"></span><span class="bk-fig-v"></span></div>
 <div class="bk-disc" aria-hidden="true"><svg viewBox="-1.08 -1.08 2.16 2.16"><g class="bk-disc__grid"></g><circle r="1" class="bk-disc__rim"/><path class="bk-disc__path"/><circle r=".045" class="bk-disc__dot"/></svg></div>
 <div class="bk-cord" id="bk-cord" aria-hidden="true"></div>
 <div class="bk-pendant" id="bk-pendant" aria-hidden="true"><svg viewBox="0 0 30 96">
@@ -49,7 +50,7 @@
 </svg></div>
 
   {{/* ---------- first screen: the painting, the name as a colophon ---------- */}}
-  <header class="bk-hero" id="top">
+  <header class="bk-hero" id="top" data-fig="cube">
     <div class="bk-title">
       <h1 class="bk-name">{{ $author.Title }}</h1>
       <p class="bk-role">{{ $author.Params.role }}</p>
@@ -86,8 +87,8 @@
   </header>
 
   {{/* ---------- I. about ---------- */}}
-  <section class="bk-sheet" id="about">
-    <div class="bk-rail"><span class="bk-no">{{ index $nums 0 }}</span><h2>{{ index $L "about" }}</h2></div>
+  <section class="bk-sheet" id="about" data-fig="cube">
+    <div class="bk-rail"><span class="bk-no" data-n="01">{{ index $nums 0 }}</span><h2>{{ index $L "about" }}</h2></div>
     <div class="bk-col">
       <div class="bk-lead bk-reveal">{{ $author.Content | replaceRE "<h2[^>]*>.*?</h2>" "" | safeHTML }}</div>
       {{- with $author.Params.interests -}}
@@ -104,8 +105,8 @@
   <div class="bk-gap" aria-hidden="true"><span class="bk-verse">{{ index $verses 0 }}</span>{{ partial "art/xianzhang.html" (dict "id" "xz1") }}</div>
 
   {{/* ---------- II. research: one entry per research position ---------- */}}
-  <section class="bk-sheet" id="research">
-    <div class="bk-rail"><span class="bk-no">{{ index $nums 1 }}</span><h2>{{ index $L "research" }}</h2></div>
+  <section class="bk-sheet" id="research" data-fig="slices">
+    <div class="bk-rail"><span class="bk-no" data-n="02">{{ index $nums 1 }}</span><h2>{{ index $L "research" }}</h2></div>
     <div class="bk-col">
       {{- range $author.Params.work -}}
         {{- if or (strings.Contains (lower .position) "research") (strings.Contains .position "研究") -}}
@@ -127,8 +128,8 @@
 
   {{/* ---------- III. papers: year in the margin, numbered, every title a link ---------- */}}
   {{- $papers := where site.RegularPages "Section" "in" (slice "published-papers" "submitted-papers") -}}
-  <section class="bk-sheet" id="papers">
-    <div class="bk-rail"><span class="bk-no">{{ index $nums 2 }}</span><h2>{{ index $L "papers" }}</h2></div>
+  <section class="bk-sheet" id="papers" data-fig="hyper">
+    <div class="bk-rail"><span class="bk-no" data-n="03">{{ index $nums 2 }}</span><h2>{{ index $L "papers" }}</h2></div>
     <div class="bk-col">
       <ol class="bk-papers">
         {{- $prev := 0 -}}
@@ -155,8 +156,8 @@
 
   {{/* ---------- IV. projects: folded slips; open one to read it ---------- */}}
   {{- $projects := where site.RegularPages "Section" "project" -}}
-  <section class="bk-sheet" id="projects">
-    <div class="bk-rail"><span class="bk-no">{{ index $nums 3 }}</span><h2>{{ index $L "projects" }}</h2></div>
+  <section class="bk-sheet" id="projects" data-fig="disc">
+    <div class="bk-rail"><span class="bk-no" data-n="04">{{ index $nums 3 }}</span><h2>{{ index $L "projects" }}</h2></div>
     <div class="bk-col">
       {{- range $projects.ByDate.Reverse -}}
       <details class="bk-proj bk-reveal">
@@ -172,8 +173,8 @@
   </section>
 
   {{/* ---------- V. teaching, education and honors ---------- */}}
-  <section class="bk-sheet" id="teaching">
-    <div class="bk-rail"><span class="bk-no">{{ index $nums 4 }}</span><h2>{{ index $L "teaching" }}</h2></div>
+  <section class="bk-sheet" id="teaching" data-fig="sphere">
+    <div class="bk-rail"><span class="bk-no" data-n="05">{{ index $nums 4 }}</span><h2>{{ index $L "teaching" }}</h2></div>
     <div class="bk-col">
       <h4 class="bk-sub">{{ index $L "education" }}</h4>
       {{- range $author.Params.education -}}
@@ -291,7 +292,7 @@
     document.querySelectorAll(".bk-proj").forEach(function (d) { d.addEventListener("toggle", function () { requestAnimationFrame(measure); }); });
     if (document.fonts) document.fonts.ready.then(measure);
     function depth() {
-      var on = root.dataset.art === "fusion" && !reduce;
+      var on = false; // retired: the fly-through read as gimmicky
       if (!on) {
         if (depthOn) { blocks.forEach(function (b) { b.style.transform = ""; b.style.opacity = ""; }); depthOn = false; }
       } else {
@@ -311,9 +312,116 @@
     }
     requestAnimationFrame(depth);
 
+
+    /* ---------- 融 · Fusion: a point cloud that changes shape with the chapter ----------
+       cube    a third-order tensor, 11×11×11 entries
+       slices  the same tensor pulled apart into frontal slices
+       hyper   a hypergraph: vertices on a sphere, hyperedges filled in as simplices
+       disc    the Poincaré disc, points equally spaced in hyperbolic distance
+       sphere  S², to close */
+    var cv = document.querySelector(".bk-fig");
+    if (cv && cv.getContext) (function () {
+      var g = cv.getContext("2d"), N = 1331, DPR = Math.min(2, devicePixelRatio || 1), W = 0, H = 0;
+      function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+      var R = rnd(7);
+      var shapes = {}, i, j, k, n;
+      var cube = []; for (i = 0; i < 11; i++) for (j = 0; j < 11; j++) for (k = 0; k < 11; k++) cube.push([i / 5 - 1, j / 5 - 1, k / 5 - 1]);
+      shapes.cube = cube.map(function (p) { return [p[0] * .82, p[1] * .82, p[2] * .82]; });
+      shapes.slices = cube.map(function (p) { var kk = Math.round((p[2] + 1) * 5); return [p[0] * .62, p[1] * .62, (kk - 5) * .2 + (kk % 2 ? .04 : -.04)]; });
+      // hypergraph
+      var V = [], nv = 16; for (i = 0; i < nv; i++) { var y = 1 - (i + .5) / nv * 2, rr = Math.sqrt(1 - y * y), th = i * 2.39996; V.push([Math.cos(th) * rr * .95, y * .95, Math.sin(th) * rr * .95]); }
+      var E = [[0,3,5],[1,4,6,9],[2,5,8],[3,7,10,12],[6,9,11],[8,12,14,15],[10,13,15],[0,2,11],[4,7,13],[1,14,12]];
+      var hyp = [];
+      for (n = 0; n < N; n++) {
+        if (n < 240) { var v = V[n % nv], s = .09; hyp.push([v[0] + (R() - .5) * s, v[1] + (R() - .5) * s, v[2] + (R() - .5) * s]); }
+        else {
+          var e = E[n % E.length], w = e.map(function () { return Math.pow(R(), 2.2); }), sw = w.reduce(function (a, b) { return a + b; }, 0), q = [0, 0, 0];
+          e.forEach(function (vi, t) { q[0] += V[vi][0] * w[t] / sw; q[1] += V[vi][1] * w[t] / sw; q[2] += V[vi][2] * w[t] / sw; });
+          hyp.push(q);
+        }
+      }
+      shapes.hyper = hyp;
+      // Poincaré disc: rings at equal hyperbolic steps, counts growing like sinh
+      var disc = [], ring = 1;
+      while (disc.length < N) {
+        var rh = ring * .32, re = Math.tanh(rh / 2), cnt = Math.max(6, Math.round(9 * Math.sinh(rh)));
+        for (k = 0; k < cnt && disc.length < N; k++) { var a = (k + (ring % 2) * .5) / cnt * Math.PI * 2; disc.push([Math.cos(a) * re, Math.sin(a) * re * .999, 0]); }
+        ring++; if (ring > 40) break;
+      }
+      while (disc.length < N) { var a2 = R() * Math.PI * 2; disc.push([Math.cos(a2), Math.sin(a2), 0]); }
+      shapes.disc = disc.map(function (p) { return [p[0] * 1.1, 0, p[1] * 1.1]; }); // lying flat, turning like a record
+      var sph = []; for (n = 0; n < N; n++) { var yy = 1 - (n + .5) / N * 2, r2 = Math.sqrt(1 - yy * yy), t2 = n * 2.39996; sph.push([Math.cos(t2) * r2 * .9, yy * .9, Math.sin(t2) * r2 * .9]); }
+      shapes.sphere = sph;
+      var LABEL = {
+        cube: ["T ∈ ℝ¹¹ˣ¹¹ˣ¹¹", document.documentElement.lang.indexOf("zh") === 0 ? "三阶张量" : "a third-order tensor"],
+        slices: ["T(:, :, k)", document.documentElement.lang.indexOf("zh") === 0 ? "正面切片" : "frontal slices"],
+        hyper: ["H = (V, E)", document.documentElement.lang.indexOf("zh") === 0 ? "超图：一篇论文连起多位作者" : "a hypergraph: one paper, many authors"],
+        disc: ["𝔻 = { |z| < 1 }", document.documentElement.lang.indexOf("zh") === 0 ? "庞加莱圆盘" : "the Poincaré disc"],
+        sphere: ["S²", document.documentElement.lang.indexOf("zh") === 0 ? "收束" : "closing"]
+      };
+      var lab = document.querySelector(".bk-fig-label"), labK = lab.querySelector(".bk-fig-k"), labV = lab.querySelector(".bk-fig-v");
+      var cur = shapes.cube.map(function (p) { return p.slice(); }), from = cur.map(function (p) { return p.slice(); }), to = shapes.cube, tStart = 0, name = "cube";
+      var delay = []; for (n = 0; n < N; n++) delay.push(R());
+      function setShape(nm) {
+        if (nm === name || !shapes[nm]) return;
+        name = nm; from = cur.map(function (p) { return p.slice(); }); to = shapes[nm]; tStart = performance.now();
+        labK.textContent = LABEL[nm][0]; labV.textContent = LABEL[nm][1]; if (root.dataset.art === "fusion") decode(labV, true);
+      }
+      labK.textContent = LABEL.cube[0]; labV.textContent = LABEL.cube[1];
+      var secs = [].slice.call(document.querySelectorAll("[data-fig]"));
+      var mx = 0, my = 0; addEventListener("pointermove", function (e) { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
+      function size() { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; }
+      size(); addEventListener("resize", size);
+      var yaw = .6, pmx = 0, pmy = 0;
+      function draw(now) {
+        requestAnimationFrame(draw);
+        if (root.dataset.art !== "fusion") return;
+        if (!W) size();
+        // which chapter is at the reading line
+        var mid = innerHeight * .45, pick = "cube";
+        secs.forEach(function (s) { var r = s.getBoundingClientRect(); if (r.top < mid) pick = s.dataset.fig; });
+        setShape(pick);
+        var T = Math.min(1, (now - tStart) / 1700);
+        for (var n = 0; n < N; n++) {
+          var tt = Math.max(0, Math.min(1, (T * 1.5 - delay[n] * .5))); tt = tt < .5 ? 4 * tt * tt * tt : 1 - Math.pow(-2 * tt + 2, 3) / 2;
+          cur[n][0] = from[n][0] + (to[n][0] - from[n][0]) * tt; cur[n][1] = from[n][1] + (to[n][1] - from[n][1]) * tt; cur[n][2] = from[n][2] + (to[n][2] - from[n][2]) * tt;
+        }
+        if (!reduce) yaw += .0016;
+        pmx += (mx - pmx) * .05; pmy += (my - pmy) * .05;
+        var ya = yaw + pmx * .6, pa = -.62 + pmy * .4, cy = Math.cos(ya), sy = Math.sin(ya), cp = Math.cos(pa), sp = Math.sin(pa);
+        var narrow = innerWidth < 900, cx0 = (narrow ? .5 : .74) * W, cy0 = .5 * H, sc = Math.min(W * (narrow ? .9 : .5), H) * .28;
+        g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+        g.globalCompositeOperation = "lighter";
+        for (n = 0; n < N; n++) {
+          var p = cur[n], x = p[0] * cy - p[2] * sy, z = p[0] * sy + p[2] * cy, y = p[1] * cp - z * sp; z = p[1] * sp + z * cp;
+          var f = 4.6 / (4.6 + z), X = cx0 + x * sc * f, Y = cy0 + y * sc * f, d = (1 - z) / 2;
+          var sz = (1.1 + 1.9 * d) * f, al = .35 + .65 * d;
+          var u = (p[1] + 1) / 2; // lavender at the top, gold at the bottom
+          g.fillStyle = "rgba(" + Math.round(201 + (232 - 201) * u) + "," + Math.round(182 + (196 - 182) * u) + "," + Math.round(255 - (255 - 120) * u) + "," + al.toFixed(3) + ")";
+          g.fillRect(X - sz / 2, Y - sz / 2, sz, sz);
+        }
+        // hyperedges: faint lines between their vertices while the hypergraph is up
+        if (name === "hyper" && T > .6) {
+          g.strokeStyle = "rgba(216,180,90," + (.18 * (T - .6) / .4).toFixed(3) + ")"; g.lineWidth = .7;
+          E.forEach(function (e) {
+            g.beginPath();
+            e.concat([e[0]]).forEach(function (vi, t) {
+              var p = V[vi], x = p[0] * cy - p[2] * sy, z = p[0] * sy + p[2] * cy, y = p[1] * cp - z * sp; z = p[1] * sp + z * cp;
+              var f = 4.6 / (4.6 + z), X = cx0 + x * sc * f, Y = cy0 + y * sc * f; t ? g.lineTo(X, Y) : g.moveTo(X, Y);
+            });
+            g.stroke();
+          });
+        }
+        g.globalCompositeOperation = "source-over";
+        lab.style.left = (cx0 - sc * .9) + "px"; lab.style.top = (cy0 + sc * 1.25) + "px";
+      }
+      requestAnimationFrame(draw);
+    })();
+
     /* ---------- 融 · Fusion: headings decode out of symbols ---------- */
     var GLY = (document.documentElement.lang.indexOf("zh") === 0 ? "格物觀象張量超圖曲率∑∂⊗∇∫λΩπ∞⊕" : "∑∂⊗∇∫λΩπ∞⊕αβγΔΛΣΦΨ01").split("");
-    function decode(el) {
+    function decode(el, force) {
+      if (force) { el.dataset.dec = ""; el.dataset.txt = el.textContent; }
       if (el.dataset.dec === "1" || reduce) return;
       var txt = el.dataset.txt || (el.dataset.txt = el.textContent), n = txt.length, t0 = performance.now(), dur = 520 + n * 45;
       el.dataset.dec = "1";
