@@ -650,25 +650,11 @@ html[data-art="fusion"] .bk-no { color: var(--art-accent-2); font-family: ui-mon
 html[data-art="fusion"] .bk-when, html[data-art="fusion"] .bk-py, html[data-art="fusion"] .bk-pn { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 12px; letter-spacing: .04em; font-variant-numeric: normal; }
 html[data-art="fusion"] .bk-pt a:hover .bk-arr, html[data-art="fusion"] .bk-proj summary:hover .bk-pjt { color: var(--art-accent-2); }
 
-/* the scan: each block develops under a thin line of light */
-html.bk-js[data-art="fusion"] .bk-reveal { position: relative; opacity: 1; transform: none; transition: none; clip-path: inset(0 0 100% 0); }
-html.bk-js[data-art="fusion"] .bk-reveal.in { animation: bk-scan-clip 1.15s cubic-bezier(.55, 0, .25, 1) forwards; animation-delay: inherit; }
-html.bk-js[data-art="fusion"] .bk-reveal::after {
-  content: ""; position: absolute; left: -24px; right: -24px; top: 0; height: 1px; pointer-events: none; opacity: 0;
-  background: linear-gradient(90deg, transparent, var(--art-accent) 20%, #fff 50%, var(--art-accent) 80%, transparent);
-  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--art-accent) 70%, transparent);
-}
-html.bk-js[data-art="fusion"] .bk-reveal.in::after { animation: bk-scan-line 1.15s cubic-bezier(.55, 0, .25, 1) forwards; }
-@keyframes bk-scan-clip { from { clip-path: inset(0 -30px calc(100% - 2px) -30px); } to { clip-path: inset(0 -30px -4px -30px); } }
-@keyframes bk-scan-line { 0% { top: 0; opacity: 0; } 8% { opacity: 1; } 85% { opacity: .9; } 100% { top: 100%; opacity: 0; } }
-/* text develops cool and then settles to its colour */
-html.bk-js[data-art="fusion"] .bk-reveal.in > * { animation: bk-develop 1.4s ease-out both; }
-@keyframes bk-develop { from { filter: brightness(1.8) saturate(0); } to { filter: none; } }
+/* blocks fly in through depth (see the depth() loop in layouts/landing/home.html) */
+html.bk-js[data-art="fusion"] .bk-reveal { opacity: 1; transform: none; transition: none; will-change: transform, opacity; transform-origin: 50% 0; }
+html[data-art="fusion"] .bk-sub { will-change: transform, opacity; transform-origin: 50% 0; }
 html[data-art="fusion"] .bk-rail h2, html[data-art="fusion"] .bk-name { font-variant-ligatures: none; }
-@media (prefers-reduced-motion: reduce) {
-  html.bk-js[data-art="fusion"] .bk-reveal { clip-path: none; }
-  html.bk-js[data-art="fusion"] .bk-reveal.in, html.bk-js[data-art="fusion"] .bk-reveal.in::after, html.bk-js[data-art="fusion"] .bk-reveal.in > * { animation: none; }
-}
+
 
 /* ---------- hero: portrait, status and links, like an ex-libris at the foot of the painting ---------- */
 .bk-line { display: flex; align-items: center; gap: 26px; max-width: 640px; }
@@ -713,3 +699,15 @@ html[data-art="fusion"] .bk-sheet::before {
   .bk-sheet::before { background-image: radial-gradient(color-mix(in srgb, var(--art-text) 6%, transparent) .6px, transparent .8px), linear-gradient(color-mix(in srgb, var(--bk-sheet) 92%, transparent), color-mix(in srgb, var(--bk-sheet) 92%, transparent)); }
   .bk-avatar { width: 72px; height: 72px; }
 }
+
+/* seals in Fusion: the same red seals, drawn as lines of light */
+.art-name-seal--line { display: none; }
+html[data-art="fusion"] .bk-seal .art-name-seal:not(.art-name-seal--line), html[data-art="fusion"] .bk-endseal .art-name-seal:not(.art-name-seal--line) { display: none; }
+html[data-art="fusion"] .art-name-seal--line { display: block; }
+html[data-art="fusion"] .bk-seal, html[data-art="fusion"] .bk-endseal, html[data-art="fusion"] .art-xz {
+  color: #ff6a4d; mix-blend-mode: screen;
+  filter: drop-shadow(0 0 2px rgba(255, 106, 77, .9)) drop-shadow(0 0 10px rgba(255, 90, 60, .45));
+}
+html[data-art="fusion"] .art-xz { width: 44px; animation: bk-holo 5s ease-in-out infinite; }
+@keyframes bk-holo { 0%, 100% { opacity: .92; } 47% { opacity: .92; } 48% { opacity: .55; } 49% { opacity: .95; } 72% { opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { html[data-art="fusion"] .art-xz { animation: none; } }

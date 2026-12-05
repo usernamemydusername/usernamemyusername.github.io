@@ -31,6 +31,15 @@ def seal(text, kind="bai", sid="s", W=200):
     glyphs = "".join(out)
     rough = f'''<filter id="{sid}-r" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="{len(sid)*7}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="{W*0.016:.1f}"/></filter>
 <filter id="{sid}-w"><feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed="{len(sid)*13}"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  40 0 0 0 -29"/></filter>'''
+    if kind == "line":  # Fusion: the same seal drawn as lines of light, crisp and scanned
+        pat = f'<pattern id="{sid}-sl" width="4" height="3" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="#fff"/><rect y="2" width="4" height="1" fill="#fff" opacity=".35"/></pattern><mask id="{sid}-m" maskUnits="userSpaceOnUse"><rect width="{W}" height="{H}" fill="url(#{sid}-sl)"/></mask>'
+        g2 = glyphs.replace('<path ', '<path vector-effect="non-scaling-stroke" ') if 'vector-effect' not in glyphs else glyphs
+        shape = (f'<g mask="url(#{sid}-m)" fill="none" stroke="currentColor" stroke-linejoin="round">'
+                 f'<rect x="{W*.03:.1f}" y="{W*.03:.1f}" width="{W*.94:.1f}" height="{H-W*.06:.1f}" stroke-width="{W*.012:.1f}"/>'
+                 f'<rect x="{W*.065:.1f}" y="{W*.065:.1f}" width="{W*.87:.1f}" height="{H-W*.13:.1f}" stroke-width="{W*.005:.1f}" opacity=".6"/>'
+                 f'<g stroke-width="{W*.009:.1f}" transform="translate({W*.5} {H*.5}) scale(.86) translate({-W*.5} {-H*.5})">{g2}</g>'
+                 f'<g transform="translate({W*.5} {H*.5}) scale(.86) translate({-W*.5} {-H*.5})" fill="currentColor" stroke="none" opacity=".12">{glyphs}</g></g>')
+        return f'<svg class="seal-svg" viewBox="0 0 {W} {H}" role="img" aria-label="{text}"><defs>{pat}</defs>{shape}</svg>'
     if kind == "bai":   # 白文: characters cut away, red ground
         body = f'''<mask id="{sid}-m" maskUnits="userSpaceOnUse"><rect width="{W}" height="{H}" fill="#fff"/><g fill="#000" stroke="#000" stroke-width="{(W*0.011 if len(text)==4 else W*0.010)*1/1:.1f}" stroke-linejoin="round" filter="url(#{sid}-r)">{glyphs}</g><rect width="{W}" height="{H}" fill="#000" filter="url(#{sid}-w)" opacity=".8"/></mask>'''
         shape = f'<rect x="{W*.015:.1f}" y="{W*.015:.1f}" width="{W*.97:.1f}" height="{H-W*.03:.1f}" rx="{W*.03:.1f}" fill="currentColor" mask="url(#{sid}-m)" filter="url(#{sid}-r)"/>'
