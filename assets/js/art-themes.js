@@ -719,7 +719,9 @@
     // then the painter goes on: a handful of fresh shoots put out from both branches, the same
     // ones every visit (seeded), drawn in after the first stroke on opening, already there later
     var rs = rng(23), at = intro ? now() + 2900 : old + 1e6;
-    [[0.70, 0.27], [0.82, 0.23], [0.63, 0.38], [0.23, 0.60], [0.17, 0.55], [0.31, 0.63]].forEach(function (q, i) {
+    // (on the Chinese pages the title stands upright at the upper right, so the shoots keep below it)
+    ((document.documentElement.lang || "").indexOf("zh") === 0 ? [[0.86, 0.27], [0.94, 0.24], [0.82, 0.43], [0.23, 0.60], [0.17, 0.55], [0.31, 0.63]]
+      : [[0.70, 0.27], [0.82, 0.23], [0.63, 0.38], [0.23, 0.60], [0.17, 0.55], [0.31, 0.63]]).forEach(function (q, i) {
       growPlum(q[0] * W, q[1] * H, rs, intro ? at + i * 380 : at);
     });
     plum.limbs.forEach(function (l) { l.base = true; }); plum.flowers.forEach(function (f) { f.base = true; });

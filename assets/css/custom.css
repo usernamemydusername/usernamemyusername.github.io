@@ -1222,3 +1222,5 @@ html[data-art="snow"] .bk-pv { margin-top: auto; padding-top: 8px; text-align: l
   .bk-mei__mode button { padding: 5px 14px; border: 0; border-radius: 999px; background: none; font-size: 12px; letter-spacing: .14em; color: var(--art-muted); cursor: pointer; }
   .bk-mei__mode button.on { background: #b8312a; color: #fff; }
 }
+html[lang^="zh"][data-art="shanshui"] .bk-title .bk-name { white-space: nowrap; flex: none; }
+html[lang^="zh"] .bk-title .bk-vol, html[lang^="zh"] .bk-title .bk-name { white-space: nowrap; flex: none; }
