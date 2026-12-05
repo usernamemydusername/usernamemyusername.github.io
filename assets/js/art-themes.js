@@ -674,7 +674,7 @@
   }
   function angular(r, x0, y0, ang, len, segs) { // a limb that turns sharply at each joint
     var out = [[x0, y0]], a = ang, step = len / segs;
-    for (var i = 0; i < segs; i++) { a += (r() - 0.5) * 0.8; x0 += Math.cos(a) * step; y0 += Math.sin(a) * step; out.push([x0, y0]); }
+    for (var i = 0; i < segs; i++) { a += (r() - 0.5) * 0.8; if (Math.sin(a) > 0.1) a = Math.atan2(-0.15, Math.cos(a)); x0 += Math.cos(a) * step; y0 += Math.sin(a) * step; out.push([x0, y0]); }
     return out;
   }
   function plumFlower(x, y, born, bud, r) {
@@ -687,14 +687,15 @@
       var main = plumLimb(angular(r, x0, y0, ang, len, 4), w0, w0 * 0.2, old, 1, r() * 10);
       for (var i = 0; i < twigs; i++) {
         var u = 0.35 + i * (0.55 / twigs), p = main.pts[Math.floor(u * (main.pts.length - 1))], side = i % 2 ? 1 : -1;
-        var tw = plumLimb(angular(r, p[0], p[1], ang + side * (0.75 + r() * 0.35), 40 + r() * 45, 2), w0 * 0.34, 0.9, old, 1, r() * 10);
+        var ta0 = ang + side * (0.75 + r() * 0.35); if (Math.sin(ta0) > -0.2) ta0 = ang - side * (0.75 + r() * 0.35); if (Math.sin(ta0) > -0.2) ta0 = -Math.PI / 2 + (r() - 0.5) * 0.8;
+        var tw = plumLimb(angular(r, p[0], p[1], ta0, 40 + r() * 45, 2), w0 * 0.34, 0.9, old, 1, r() * 10);
         plumFlower(tw.pts[tw.pts.length - 1][0], tw.pts[tw.pts.length - 1][1], old, true, r);
         if (r() < 0.7) plumFlower(tw.pts[Math.floor(tw.pts.length * 0.55)][0] + side * 3, tw.pts[Math.floor(tw.pts.length * 0.55)][1] - 3, old, false, r);
       }
       [0.5, 0.78, 0.97].forEach(function (u, i) { var p = main.pts[Math.floor(u * (main.pts.length - 1))]; plumFlower(p[0] + (r() - 0.5) * 8, p[1] - 4 - r() * 3, old, i === 2, r); });
     }
     branch(-12, H * 0.8, -0.5, reach, 14, 3);              // rising in from the lower left
-    branch(W + 12, H * 0.24, Math.PI + 0.42, reach * 0.75, 10, 2); // hanging in from the upper right
+    branch(W + 12, H * 0.42, Math.PI - 0.38, reach * 0.75, 10, 2); // hanging in from the upper right
   }
   function growPlum(x, y) {
     // like a painter adding a stroke: start from somewhere along an existing limb (not
@@ -704,13 +705,15 @@
       if (t - lb.born < lb.dur) return;
       for (var i = 2; i < lb.pts.length - 1; i += 3) {
         var w = lb.w0 + (lb.w1 - lb.w0) * i / (lb.pts.length - 1), d = Math.hypot(lb.pts[i][0] - x, lb.pts[i][1] - y);
-        var score = d + r() * 90 - w * 6;
+        var rise = lb.pts[i][1] - y; // positive when the origin sits below the click
+        var score = d + r() * 90 - w * 6 + (rise < 0 ? 400 + (-rise) * 2 : 0) + (Math.abs(x - lb.pts[i][0]) > rise * 2.2 + 40 ? 120 : 0);
         if (score < bs) { bs = score; best = lb.pts[i]; bw = w; }
       }
     });
     if (!best) return;
     var dist = Math.hypot(x - best[0], y - best[1]); if (dist < 12) return;
     var len = Math.min(dist, 280), ang = Math.atan2(y - best[1], x - best[0]);
+    if (Math.sin(ang) > 0.12) { ang = Math.atan2(0.12, Math.cos(ang) >= 0 ? 1 : -1); len = Math.min(len, 160); } // plum wood reaches up or out, not down
     var ex = best[0] + Math.cos(ang) * len, ey = best[1] + Math.sin(ang) * len;
     var segs = len > 140 ? 4 : 3, pts0 = [best], side = r() < 0.5 ? -1 : 1;
     for (var k = 1; k < segs; k++) {
