@@ -750,53 +750,68 @@ html[data-art="ink"] .bk-feibai { display: block; position: absolute; left: 6vw;
 }
 
 /* =====================================================================
-   青绿 · Blue-green: papers and projects unroll sideways like a handscroll
+   青绿 · Blue-green: papers and projects are a handscroll (手卷)
+   The pinned stage is mounted silk: celadon 隔水 bands top and bottom.
+   The chapter title is the frontispiece (引首); a long blue-green landscape
+   is painted along the scroll and the entries are written above it, each
+   between vermilion column rules (朱丝栏). Chinese pages unroll right to left.
    ===================================================================== */
 .bk-hs-stage { display: contents; }
+.bk-land { display: none; }
 @media (min-width: 901px) {
   html[data-art="shanshui"] .bk-hs { display: block; padding: 0; }
-  html[data-art="shanshui"] .bk-hs .bk-hs-stage { display: flex; position: sticky; top: 0; height: 100vh; align-items: center; gap: 56px; padding: 64px 0 0 7vw; overflow: hidden; box-sizing: border-box; }
-  html[data-art="shanshui"] .bk-hs .bk-rail { position: static; flex: none; align-self: center; }
-  html[data-art="shanshui"] .bk-hs .bk-col { flex: none; will-change: transform; display: flex; align-items: center; }
-  html[data-art="shanshui"] .bk-hs .bk-feibai { display: none; }
-  /* papers become a row of hanging slips */
-  html[data-art="shanshui"] .bk-hs .bk-papers { display: flex; gap: 22px; border: 0; }
-  html[data-art="shanshui"] .bk-hs .bk-paper {
-    display: flex; flex-direction: column; gap: 10px; width: 250px; height: 58vh; min-height: 380px; padding: 26px 22px 20px; border: 1px solid var(--art-accent-2);
-    outline: 1px solid color-mix(in srgb, var(--art-accent-2) 40%, transparent); outline-offset: 4px;
-    background: color-mix(in srgb, var(--art-bg) 82%, transparent); box-shadow: 0 20px 40px -30px rgba(60, 40, 10, .6);
+  html[data-art="shanshui"] .bk-hs::before { display: none; }
+  html[data-art="shanshui"] .bk-hs .bk-hs-stage { --top: 86px; --bot: 34px;
+    display: flex; position: sticky; top: 0; height: 100vh; gap: 0; padding: 0 6vw; overflow: hidden; box-sizing: border-box; align-items: stretch;
+    background:
+      linear-gradient(to bottom, transparent calc(var(--top) - 16px), #b8924a calc(var(--top) - 16px), #b8924a calc(var(--top) - 15px), #c5d3c4 calc(var(--top) - 15px), #c5d3c4 calc(var(--top) - 1px), #b8924a calc(var(--top) - 1px), #b8924a var(--top), transparent var(--top),
+        transparent calc(100% - var(--bot)), #b8924a calc(100% - var(--bot)), #b8924a calc(100% - var(--bot) + 1px), #c5d3c4 calc(100% - var(--bot) + 1px), #c5d3c4 calc(100% - var(--bot) + 15px), #b8924a calc(100% - var(--bot) + 15px), #b8924a calc(100% - var(--bot) + 16px), transparent calc(100% - var(--bot) + 16px)),
+      repeating-linear-gradient(90deg, rgba(120, 96, 50, .035) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(0deg, rgba(120, 96, 50, .03) 0 1px, transparent 1px 3px),
+      linear-gradient(to bottom, var(--art-bg) calc(var(--top) - 16px), #efe3c4 calc(var(--top) - 16px), #eadbb8 50%, #efe3c4 calc(100% - var(--bot) + 16px), var(--art-bg) calc(100% - var(--bot) + 16px));
   }
-  html[data-art="shanshui"] .bk-hs .bk-paper:hover { background: color-mix(in srgb, var(--art-bg) 95%, transparent); transform: translateY(-4px); transition: transform .5s cubic-bezier(.2,.7,.2,1), background .4s; }
-  html[data-art="shanshui"] .bk-hs .bk-py { order: 0; font-size: 13px; letter-spacing: .2em; color: var(--art-accent-2); min-height: 1em; }
-  html[data-art="shanshui"] .bk-hs .bk-pn { order: 1; font-size: 30px; line-height: 1; color: color-mix(in srgb, var(--art-accent) 70%, transparent); font-family: var(--bk-display); }
-  html[data-art="shanshui"] .bk-hs .bk-pt { order: 2; flex: 1; font-size: 18px; }
-  html[data-art="shanshui"] .bk-hs .bk-pv { order: 3; text-align: left; border-top: 1px solid color-mix(in srgb, var(--art-accent-2) 50%, transparent); padding-top: 10px; color: var(--art-accent); }
-  /* projects: wide folded slips in a row; an opened one widens */
-  html[data-art="shanshui"] .bk-hs .bk-projects { display: flex; gap: 26px; align-items: stretch; }
-  html[data-art="shanshui"] .bk-hs .bk-proj { width: 340px; flex: none; border-color: var(--art-accent-2); transition: width .7s cubic-bezier(.2,.7,.2,1); }
-  html[data-art="shanshui"] .bk-hs .bk-proj summary { min-height: 52vh; }
-  html[data-art="shanshui"] .bk-hs .bk-proj[open] { width: 620px; }
-  html[data-art="shanshui"] .bk-hs .bk-proj[open] summary { min-height: 0; }
-  html[data-art="shanshui"] .bk-hs .bk-pjn { color: var(--art-accent-2); font-size: 30px; letter-spacing: 0; }
-  /* the painting drifts a little the other way while the scroll unrolls */
-  html[data-art="shanshui"] #art-mountains .m-qing .far { translate: calc(var(--hs, 0) * 60px) 0; }
-  html[data-art="shanshui"] #art-mountains .m-qing .mid { translate: calc(var(--hs, 0) * 120px) 0; }
-  html[data-art="shanshui"] #art-mountains .m-qing .near { translate: calc(var(--hs, 0) * 220px) 0; }
-}
-@media (min-width: 901px) {
-  /* the chapter title is a gold-ruled slip pinned at the head of the scroll; the slips pass under it */
-  html[data-art="shanshui"] .bk-hs .bk-rail { position: relative; top: 0; z-index: 3; padding: 22px 16px; border: 1px solid var(--art-accent-2); outline: 1px solid color-mix(in srgb, var(--art-accent-2) 45%, transparent); outline-offset: 4px;
-    background: var(--art-bg); box-shadow: 18px 0 30px -12px color-mix(in srgb, var(--art-bg) 90%, transparent); }
-  html[data-art="shanshui"] .bk-hs .bk-col { position: relative; z-index: 1; }
-}
-@media (min-width: 901px) {
-  html[data-art="shanshui"] .bk-hs .bk-rail, html[lang^="zh"][data-art="shanshui"] .bk-hs .bk-rail { height: 58vh; min-height: 380px; box-sizing: border-box; justify-content: center; align-items: center; width: 110px; }
-}
-@media (min-width: 901px) {
-  /* slips that pass the title slip are rolled up into it: they fade at the col's original left edge */
-  html[data-art="shanshui"] .bk-hs .bk-col { --hs-clip: 0px;
-    -webkit-mask-image: linear-gradient(to right, transparent calc(var(--hs-clip) - 30px), #000 calc(var(--hs-clip) + 40px));
-            mask-image: linear-gradient(to right, transparent calc(var(--hs-clip) - 30px), #000 calc(var(--hs-clip) + 40px)); }
+  html[lang^="zh"][data-art="shanshui"] .bk-hs .bk-hs-stage { flex-direction: row-reverse; }
+  html[data-art="shanshui"] .bk-hs .bk-rail, html[data-art="shanshui"] .bk-hs .bk-col { margin: var(--top) 0 var(--bot); height: calc(100vh - var(--top) - var(--bot)); will-change: transform; }
+  html[data-art="shanshui"] .bk-hs .bk-feibai { display: none; }
+  /* 引首: the frontispiece, a panel of darker silk with the title written large, then a 隔水 strip */
+  html[data-art="shanshui"] .bk-hs .bk-rail, html[lang^="zh"][data-art="shanshui"] .bk-hs .bk-rail {
+    position: relative; top: 0; flex: none; width: 30vh; min-width: 200px; box-sizing: border-box; padding: 0; gap: 18px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 45%, #e6d3a6, #dcc593 70%, #d2b984); box-shadow: inset 0 0 0 1px rgba(184, 146, 74, .55), inset 0 0 40px rgba(120, 84, 30, .18); }
+  html[data-art="shanshui"] .bk-hs .bk-rail::after { content: ""; position: absolute; top: 0; bottom: 0; right: -22px; width: 22px;
+    background: linear-gradient(90deg, #b8924a 0 1px, #c5d3c4 1px calc(100% - 1px), #b8924a calc(100% - 1px)); }
+  html[lang^="zh"][data-art="shanshui"] .bk-hs .bk-rail::after { right: auto; left: -22px; }
+  html[data-art="shanshui"] .bk-hs .bk-rail h2 { font-size: 42px; letter-spacing: .06em; color: #1d3a3c; }
+  html[lang^="zh"][data-art="shanshui"] .bk-hs .bk-rail h2 { writing-mode: vertical-rl; font-size: 72px; letter-spacing: .3em; }
+  html[data-art="shanshui"] .bk-hs .bk-rail .bk-no { writing-mode: horizontal-tb; display: inline-block; padding: 3px 5px; border: 1.5px solid var(--art-seal); color: var(--art-seal); font-size: 14px; line-height: 1; letter-spacing: 0; }
+  html[data-art="shanshui"] .bk-hs .bk-col { position: relative; flex: none; display: flex; margin-left: 22px; }
+  html[lang^="zh"][data-art="shanshui"] .bk-hs .bk-col { margin-left: 0; margin-right: 22px; }
+  html[data-art="shanshui"] .bk-hs .bk-land { display: block; position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; }
+  /* entries: colophons written on the silk, above the mountains */
+  html[data-art="shanshui"] .bk-hs .bk-papers, html[data-art="shanshui"] .bk-hs .bk-projects { position: relative; z-index: 1; display: flex; gap: 170px; padding: 0 130px; border: 0; height: 100%; margin: 0; grid-template-columns: none; }
+  html[lang^="zh"][data-art="shanshui"] .bk-hs .bk-papers, html[lang^="zh"][data-art="shanshui"] .bk-hs .bk-projects { flex-direction: row-reverse; }
+  html[data-art="shanshui"] .bk-hs .bk-paper { position: relative; display: flex; flex-direction: column; gap: 12px; width: 230px; flex: none; height: auto; align-self: flex-start; margin-top: 6vh; padding: 4px 22px 0; border: 0; background: none; }
+  html[data-art="shanshui"] .bk-hs .bk-paper::before, html[data-art="shanshui"] .bk-hs .bk-paper::after,
+  html[data-art="shanshui"] .bk-hs .bk-proj::before, html[data-art="shanshui"] .bk-hs .bk-proj::after { content: ""; position: absolute; top: -10px; bottom: -14px; width: 1px;
+    background: linear-gradient(to bottom, rgba(184, 49, 42, .5), rgba(184, 49, 42, .38) 80%, transparent); }
+  html[data-art="shanshui"] .bk-hs .bk-paper::before, html[data-art="shanshui"] .bk-hs .bk-proj::before { left: 0; }
+  html[data-art="shanshui"] .bk-hs .bk-paper::after, html[data-art="shanshui"] .bk-hs .bk-proj::after { right: 0; }
+  html[data-art="shanshui"] .bk-hs .bk-py { order: 0; font-size: 12.5px; letter-spacing: .24em; color: #8a6a2c; min-height: 1em; }
+  html[data-art="shanshui"] .bk-hs .bk-pn { order: 1; align-self: flex-start; padding: 2px 5px; border: 1.2px solid var(--art-seal); color: var(--art-seal); font-size: 12px; line-height: 1.1; letter-spacing: .04em; font-family: var(--bk-display); }
+  html[data-art="shanshui"] .bk-hs .bk-pt { order: 2; font-size: 17.5px; line-height: 1.45; color: #1d2f2e; }
+  html[data-art="shanshui"] .bk-hs .bk-pt a { color: inherit; }
+  html[data-art="shanshui"] .bk-hs .bk-pa { margin-top: 8px; font-size: 13px; line-height: 1.6; }
+  html[data-art="shanshui"] .bk-hs .bk-pv { order: 3; text-align: left; padding-top: 4px; font-size: 12px; letter-spacing: .16em; color: #2f6f73; border: 0; }
+  html[data-art="shanshui"] .bk-hs .bk-paper:hover .bk-pt { color: var(--art-seal); }
+  /* projects: the same colophons; one that is opened widens and its notes are written out */
+  html[data-art="shanshui"] .bk-hs .bk-proj { position: relative; width: 270px; flex: none; align-self: flex-start; margin-top: 6vh; padding: 4px 22px 0; border: 0 !important; background: none !important; box-shadow: none !important; transition: width .7s cubic-bezier(.2,.7,.2,1); }
+  html[data-art="shanshui"] .bk-hs .bk-proj[open] { width: 560px; }
+  html[data-art="shanshui"] .bk-hs .bk-proj summary { display: flex; flex-direction: column; gap: 10px; padding: 0; min-height: 0; }
+  html[data-art="shanshui"] .bk-hs .bk-pjn { align-self: flex-start; padding: 2px 5px; border: 1.2px solid var(--art-seal); color: var(--art-seal); font-size: 12px; line-height: 1.1; letter-spacing: .04em; }
+  html[data-art="shanshui"] .bk-hs .bk-pjt { font-size: 18px; line-height: 1.5; color: #1d2f2e; }
+  html[data-art="shanshui"] .bk-hs .bk-pjf { display: flex; justify-content: space-between; color: #8a6a2c; font-size: 12.5px; letter-spacing: .2em; }
+  html[data-art="shanshui"] .bk-hs .bk-pbody { padding: 14px 0 0; max-height: 34vh; overflow: auto; }
+  html[data-art="shanshui"] .bk-hs .bk-pbody li { font-size: 14.5px; line-height: 1.75; }
 }
 
 /* ---------- 星 · Night: 28-mansion meridian replaces the silk cord ---------- */
