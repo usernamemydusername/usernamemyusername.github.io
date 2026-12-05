@@ -693,7 +693,7 @@
       var Y0 = 2020.9, Y1 = 2027.05, model = null, camX = 0, clampX0 = 0;
       // two ways to finish the picture, to compare: "a" grows teaching and honors on the one
       // tree; "b" walks on past it into a grove (梅林) where they are trees of their own
-      var MODE = "a";
+      var MODE = /[?&]mei=walk/.test(location.search) ? "walk" : "a";
       var GY = 1.7; // in "b", how much further the walk goes after the last year
       function hash(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
       function vnoise(x, sd) { var i = Math.floor(x), t = x - i; t = t * t * (3 - 2 * t); return hash(i + sd * 57.3) * (1 - t) + hash(i + 1 + sd * 57.3) * t; }
@@ -1155,12 +1155,16 @@
         TL.push({ k: "I", a: u, b: u += PH.I }); TL.push({ k: "G", a: u, b: u += PH.G });
         stops.forEach(function (st, k) { TL.push({ k: "T", i: k, a: u, b: u += PH.T }); TL.push({ k: "D", i: k, a: u, b: u += PH.D }); st.mid = (u - PH.D / 2); });
         TL.push({ k: "O", a: u, b: u += PH.O }); TL.push({ k: "R", a: u, b: u += PH.R }); U = u;
+        if (WALK) { TL = []; u = 0; TL.push({ k: "I", a: u, b: u += WP.I });
+          stops.forEach(function (st, k) { TL.push({ k: "T", i: k, a: u, b: u += WP.T }); TL.push({ k: "D", i: k, a: u, b: u += WP.D }); st.mid = u - WP.D / 2; });
+          ["E", "G", "O", "R"].forEach(function (k) { TL.push({ k: k, a: u, b: u += WP[k] }); }); U = u; }
         mei.style.height = Math.round((U * .62 + 1) * innerHeight) + "px";
         // near labels: the paper titles, readable only when the view is in close
         near.innerHTML = "";
         m.blooms.forEach(function (bl) { if (bl.stop < 0) return; var a = document.createElement("a"); a.className = "bk-mei__nl"; a.href = bl.p.u || "#"; if (/^http/.test(a.href)) { a.target = "_blank"; a.rel = "noopener"; }
           a.textContent = bl.p.t; a._bl = bl; near.appendChild(a); });
         buildMapDots();
+        if (WALK) planWalk();
       }
       // the focus point (what sits at 38% across the screen) and the zoom, for a given unit u
       var OX = -.19, OY = .02;
@@ -1204,12 +1208,166 @@
         var lab = labels.style; lab.transformOrigin = "0 0"; lab.transform = "translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) scale(" + c.s.toFixed(4) + ")";
         // paper titles beside their flowers, on the open side (away from the card), never on top of one another
         var shown = [];
-        [].forEach.call(near.children, function (a2) { var bl = a2._bl, on = act >= 0 && bl.stop === act, sx = bl.x * c.s + tx, sy = bl.y * c.s + ty, left = act >= 0 ? stops[act].side > 0 : sx > W * .5;
+        [].forEach.call(near.children, function (a2) { var bl = a2._bl; if (!bl) return; var on = act >= 0 && bl.stop === act, sx = bl.x * c.s + tx, sy = bl.y * c.s + ty, left = act >= 0 ? stops[act].side > 0 : sx > W * .5;
           a2.classList.toggle("is-l", left); a2.style.left = (sx + (left ? -16 : 16)).toFixed(1) + "px"; a2.style.top = sy.toFixed(1) + "px"; a2.classList.toggle("on", on);
           if (on) shown.push(a2); });
         shown.sort(function (a, b) { return parseFloat(a.style.top) - parseFloat(b.style.top); });
         for (var q3 = 1; q3 < shown.length; q3++) { var pa = shown[q3 - 1], ca = shown[q3];
           if (pa.classList.contains("is-l") !== ca.classList.contains("is-l")) continue;
+          var need = parseFloat(pa.style.top) + (pa.offsetHeight + ca.offsetHeight) / 2 + 6; if (parseFloat(ca.style.top) < need) ca.style.top = need + "px"; }
+      }
+      /* ---------- 梅林 · walking in ----------
+         The other way to read the same years: a path into a grove in the snow. Each tree on the
+         way holds one part of the story (the schooling, each research line with its papers in
+         flower, the teaching, the honours). It comes up out of the mist, stands beside you while
+         you read, and passes; other trees go by on both sides and far ones come near. At the end
+         the grove opens onto a clearing, the view lifts, and the old tree grows there with all
+         the years on it. */
+      var WALK = MODE === "walk", wk = null;
+      var WP = { I: .7, T: 1.0, D: 1.0, E: 1.3, G: 2.2, O: .9, R: .9 };
+      var SW = 600, SH = 900, EYE = .655;
+      function segAt(u) { for (var i = 0; i < TL.length; i++) if (u <= TL[i].b) return TL[i]; return TL[TL.length - 1]; }
+      function planWalk() {
+        var xs = .2 * W / (.87 * H), z = 2.8;
+        wk = { trees: [], fill: [], dabs: [], flakes: [], xs: xs, spr: {}, labels: [] };
+        stops.forEach(function (st, k) {
+          var side = k % 2 ? 1 : -1, nb = st.kind === "res" ? model.blooms.filter(function (b) { return b.stop === k; }).length : st.kind === "hon" ? model.hons.length : 0;
+          st.side = -side; st.zr = z - 1;
+          wk.trees.push({ st: st, k: k, x: side * xs, z: z, h: 1, side: side, nb: nb, key: "t" + k, seed: 31 + k * 17 + (st.kind === "res" ? 5 : 0) });
+          z += 1.6;
+        });
+        wk.zEnd = z - .5;
+        for (var zz = .5, i = 0; zz < wk.zEnd + 6; zz += .26 + .22 * hash(i * 3 + 7), i++) {
+          var sd = hash(i * 5 + 1) > .5 ? 1 : -1, x = sd * (xs + .62 + 2.4 * Math.pow(hash(i * 7 + 2), 1.3));
+          if (zz > wk.zEnd - .4) x = sd * (xs + 1.4 + 2.6 * hash(i * 7 + 2)); // the clearing stays open
+          wk.trees.forEach(function (t) { if (Math.abs(t.z - zz) < .5 && sd !== t.side && Math.abs(x) < xs + 1.15) x = sd * (xs + 1.2 + 1.5 * hash(i * 11 + 3)); });
+          wk.fill.push({ x: x, z: zz, h: .7 + .55 * hash(i * 13 + 4), key: "f" + (i % 5), flip: hash(i * 17) > .5 });
+        }
+        for (i = 0; i < 220; i++) wk.dabs.push({ x: (hash(i * 19 + 5) - .5) * 6, z: hash(i * 23 + 6) * (wk.zEnd + 5), w: .025 + .05 * hash(i * 29), t: hash(i * 31) });
+        for (i = 0; i < 160; i++) wk.flakes.push({ x: (hash(i * 37) - .5) * 3.4, y: hash(i * 41) * 1.3, z: hash(i * 43) * 7, r: .6 + hash(i * 47) });
+        near.innerHTML = "";
+        wk.trees.forEach(function (t) { if (t.st.kind !== "res") return;
+          model.blooms.filter(function (b) { return b.stop === t.k; }).forEach(function (bl, j) {
+            var a = document.createElement("a"); a.className = "bk-mei__nl"; a.href = bl.p.u || "#"; if (/^http/.test(a.href)) { a.target = "_blank"; a.rel = "noopener"; }
+            a.textContent = bl.p.t; a._wt = t; a._wj = j; near.appendChild(a); wk.labels.push(a); }); });
+        var todo = wk.trees.map(function (t) { return [t.key, t.seed, t.nb, t.st.kind === "hon"]; });
+        for (i = 0; i < 5; i++) todo.push(["f" + i, 400 + i * 23, 0, false]);
+        var wkNow = wk; (function next() { if (wk !== wkNow || !todo.length) return; var d = todo.shift(); wk.spr[d[0]] = spriteTree(d[1], d[2], d[3]); lastKey = ""; setTimeout(next, 16); })();
+      }
+      // one plum tree drawn into its own canvas, with the trunk base at the bottom; papers are only
+      // marked (they are drawn live, so they can open fully when you reach them)
+      function spriteTree(seed, nb, hon) {
+        var c = document.createElement("canvas"); c.width = SW; c.height = SH;
+        var sg = g, sD = DPR, sw = lay.width, sh = lay.height;
+        g = c.getContext("2d"); DPR = 1; camX = 0; lay.width = SW; lay.height = SH; g.setTransform(1, 0, 0, 1, 0, 0);
+        function R(i) { return hash(seed * 13.7 + i); }
+        function up(a) { return Math.max(-Math.PI + .3, Math.min(-.3, a)); }
+        var bx = SW * (.44 + .12 * R(1)), top = SH * (.36 + .12 * R(2)), tr = [[bx - SW * .02, SH + 14]];
+        for (var k = 1; k <= 4; k++) tr.push([bx + (k % 2 ? 1 : -1) * SW * (.025 + .04 * R(3 + k)), SH + 14 - (SH + 14 - top) * k / 4]);
+        var trunk = mk(tr, 60, 13, 1), wood = [[trunk, 60, 13]], whips = [], fl = [], spots = [];
+        function whip(q, side, sc, n) {
+          var a = up((Math.atan2(q[3], q[2]) - Math.PI / 2) / 2 + side * (.1 + .25 * R(n))), l = (45 + 85 * R(n + 1)) * sc, bend = (R(n + 2) - .5) * .3;
+          var mid = [q[0] + Math.cos(a) * l * .55, q[1] + Math.sin(a) * l * .55], tip = [mid[0] + Math.cos(a + bend) * l * .45, mid[1] + Math.sin(a + bend) * l * .45];
+          var st = mk([[q[0], q[1]], mid, tip], 4.4 * sc + .6, 1.1, 0); whips.push([st, 4.4 * sc + .6, 1.1]);
+          for (var u = .25 + .25 * R(n + 3); u < .97; u += .22 + .4 * R(n + 4 + u * 10)) { var p = at(st, st.len * u), o = (R(n + 5 + u * 7) > .5 ? 1 : -1) * 3, big = R(n + 6 + u * 9) > .45;
+            fl.push({ x: p[0] - p[3] * o, y: p[1] + p[2] * o, r: big ? 4.5 + 7 * R(n + 7 + u) : 2 + 1.5 * R(n + 8 + u), bud: !big, rot: R(n + 9 + u) * 6.28, seed: seed * 7 + n + Math.round(u * 50) }); spots.push([p[0], p[1]]); }
+          fl.push({ x: tip[0], y: tip[1], r: 2, bud: true, rot: 0, seed: n });
+        }
+        var nl = 3 + Math.floor(R(9) * 2), flip = R(8) > .5 ? 1 : 0;
+        for (var i = 0; i < nl; i++) {
+          var f = .3 + .62 * i / (nl - 1) + .05 * (R(10 + i) - .5), q = at(trunk, trunk.len * Math.min(.97, f)), side = (i + flip) % 2 ? 1 : -1;
+          var a = -Math.PI / 2 + side * (.5 + .5 * R(20 + i)), L = SH * (.2 + .17 * R(30 + i)) * (1.15 - .4 * f), pts = [[q[0], q[1]]], x = q[0], y = q[1];
+          for (var j = 0; j < 3; j++) { var aa = up(a + (j % 2 ? -1 : 1) * (.3 + .22 * R(40 + i * 3 + j))), sl = L / 3 * (.75 + .5 * R(50 + i * 3 + j));
+            x = Math.max(SW * .05, Math.min(SW * .95, x + Math.cos(aa) * sl)); y = Math.max(SH * .04, Math.min(pts[pts.length - 1][1] - 4, y + Math.sin(aa) * sl)); pts.push([x, y]); }
+          var w0 = 26 - 9 * f, st = mk(pts, w0, 2.4, 0); wood.push([st, w0, 2.4]);
+          for (var m2 = 0; m2 < 2; m2++) { if (R(80 + i * 2 + m2) < .3) continue; var mq = at(st, st.len * (.35 + .3 * m2)), ma = up(Math.atan2(mq[3], mq[2]) + (m2 ? 1 : -1) * (.45 + .3 * R(84 + i + m2))), ml = L * (.3 + .25 * R(86 + i + m2));
+            var mp = [[mq[0], mq[1]], [mq[0] + Math.cos(ma) * ml * .5, mq[1] + Math.sin(ma) * ml * .5], [mq[0] + Math.cos(up(ma - .3 * (m2 ? 1 : -1))) * ml, mq[1] + Math.sin(ma) * ml * .5 + Math.sin(up(ma - .3)) * ml * .5]];
+            mp.forEach(function (pp) { pp[0] = Math.max(SW * .04, Math.min(SW * .96, pp[0])); pp[1] = Math.max(SH * .03, pp[1]); });
+            var ms = mk(mp, w0 * .45, 1.8, 0); wood.push([ms, w0 * .45, 1.8]); whip(at(ms, ms.len * .6), m2 ? 1 : -1, .7, 160 + i * 4 + m2); spots.push(mp[2]); }
+          for (j = 0; j < 3; j++) { var sq = at(st, st.len * (.28 + .3 * j + .08 * R(60 + i * 3 + j))); whip(sq, j % 2 ? side : -side, .75 + .5 * R(70 + i * 3 + j), 100 + i * 20 + j * 6); }
+          for (j = 0; j < 4; j++) { var sp = at(st, st.len * (.45 + .17 * j)); spots.push([sp[0], sp[1]]); }
+        }
+        whip(at(trunk, trunk.len), 1, 1.1, 90); whip(at(trunk, trunk.len * .97), -1, .9, 96);
+        // where the papers (or honours) open: spread out through the crown, each well apart from the rest
+        var marks = [];
+        for (i = 0; i < nb; i++) { var best = null, bs = -1;
+          spots.forEach(function (p) { if (p[1] > SH * .62) return; var dmin = 1e9; marks.forEach(function (m) { dmin = Math.min(dmin, Math.hypot(m[0] - p[0], m[1] - p[1])); });
+            var sc = Math.min(dmin, 400) - Math.abs(p[0] - bx) * .1 + R(200 + spots.indexOf(p)) * 20; if (sc > bs) { bs = sc; best = p; } });
+          if (best) marks.push([best[0], best[1] - 3, (hon ? 15 : 9 + 5 * R(300 + i)), R(310 + i) * 6.28]); }
+        fl = fl.filter(function (f, i, A) { if (marks.some(function (m) { return Math.hypot(m[0] - f.x, m[1] - f.y) < m[2] + f.r + 6; })) return false;
+          for (var q = 0; q < i; q++) if (!A[q].gone && Math.hypot(A[q].x - f.x, A[q].y - f.y) < (A[q].r + f.r) * .7) { f.gone = 1; return false; } return true; });
+        wood.forEach(function (w, i) { brush(w[0], w[1], w[2], .95, seed * 3 + i, 1, .55); });
+        wood.forEach(function (w, i) { snowOn(w[0], 1, i ? 2.4 : 3.4, seed + i); });
+        [.18, .4, .62].forEach(function (u, i) { var q = at(trunk, trunk.len * u); moss(q[0] + (i % 2 ? 14 : -14), q[1], 5, seed + i); });
+        whips.forEach(function (w, i) { brush(w[0], w[1], w[2], .85, seed * 5 + i, 1, .45); });
+        fl.forEach(function (f) { if (f.bud) bud(f.x, f.y, f.r, 1); else blossom(f.x, f.y, f.r, 1, f.rot, f.seed); });
+        g = sg; DPR = sD; lay.width = sw; lay.height = sh;
+        var b = document.createElement("canvas"); b.width = SW / 2; b.height = SH / 2; var bg = b.getContext("2d"); bg.filter = "blur(4px)"; bg.drawImage(c, 0, 0, SW / 2, SH / 2);
+        return { c: c, b: b, bx: bx / SW, marks: marks };
+      }
+      function walkCam(u) {
+        var s = segAt(u), t = (u - s.a) / (s.b - s.a), e = ease(t), z0 = stops[0].zr - 2.6, last = stops[stops.length - 1];
+        if (s.k === "I") return { z: z0, tilt: 0 };
+        if (s.k === "T") { var a = s.i ? stops[s.i - 1].zr + .12 : z0, b = stops[s.i].zr; return { z: a + (b - a) * e, tilt: 0 }; }
+        if (s.k === "D") return { z: stops[s.i].zr + .12 * t, tilt: 0 };
+        // into the clearing, then the eyes lift toward where the old tree will stand
+        var zE = last.zr + .12 + (wk.zEnd - last.zr - .12) * ease(t / .8);
+        return { z: zE, tilt: ease((t - .35) / .65) * (H * .58) };
+      }
+      function drawWalk(u) {
+        var cam = walkCam(u), cz = cam.z, yh = H * .38 + cam.tilt, K = .87 * H, act = activeStop(u);
+        var fadeOut = segAt(u).k === "E" ? ease(((u - segAt(u).a) / WP.E - .3) / .6) : 0;
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+        // far ridges standing on the horizon; when the eyes lift they settle where the old tree's picture has them
+        if (ridge) { var rw = ridge.width, rh = ridge.height; g.globalAlpha = .55 + .3 * fadeOut; g.drawImage(ridge, W / 2 - rw / 2, yh + H * .04 - rh * .92 - (1 - fadeOut) * 6, rw, rh); g.globalAlpha = 1; }
+        // the snowfield: a little grey where it meets the mist, white near
+        var gr = g.createLinearGradient(0, yh - H * .02, 0, H);
+        gr.addColorStop(0, "rgba(206,214,222,0)"); gr.addColorStop(.06, "rgba(214,221,228," + (.55 * (1 - fadeOut)) + ")"); gr.addColorStop(.35, "rgba(240,243,246," + (.5 * (1 - fadeOut)) + ")"); gr.addColorStop(1, "rgba(250,251,252,0)");
+        g.fillStyle = gr; g.fillRect(0, yh - H * .02, W, H);
+        // marks on the snow: dry grass and stones, which give the ground its depth as they come toward you
+        wk.dabs.forEach(function (d) { var dz = d.z - cz; if (dz < .15 || dz > 9) return; var p = K / dz, x = W / 2 + d.x * p, y = yh + EYE * p; if (x < -50 || x > W + 50 || y > H + 20) return;
+          var a = Math.min(1, (9 - dz) / 4) * Math.min(1, (dz - .15) / .3) * .5 * (1 - fadeOut); if (a <= 0) return; var w = d.w * p;
+          g.fillStyle = "rgba(38,34,30," + a.toFixed(3) + ")";
+          if (d.t < .3) { g.fillStyle = "rgba(60,58,56," + (a * .55).toFixed(3) + ")"; g.beginPath(); g.ellipse(x, y, w * .8, w * .2, 0, 0, 3.1416); g.fill();
+            g.fillStyle = "rgba(255,255,255," + Math.min(1, a * 2).toFixed(3) + ")"; g.beginPath(); g.ellipse(x - w * .05, y - w * .02, w * .7, w * .14, 0, 3.1416, 6.283); g.fill(); }
+          else { g.strokeStyle = g.fillStyle; g.lineWidth = Math.max(.6, w * .08); g.beginPath(); for (var j = -1; j <= 1; j++) { g.moveTo(x + j * w * .3, y); g.quadraticCurveTo(x + j * w * .4, y - w * .4, x + j * w * .8, y - w * .7); } g.stroke(); } });
+        // the trees, far to near; the far ones half lost in the mist
+        var all = wk.fill.concat(wk.trees).map(function (o) { return { o: o, dz: o.z - cz }; }).filter(function (q) { return q.dz > .18 && q.dz < 11; }).sort(function (a, b) { return b.dz - a.dz; });
+        var mist = false;
+        all.forEach(function (q) {
+          if (!mist && q.dz < 3.2) { mist = true; var mg = g.createLinearGradient(0, yh - H * .25, 0, yh + H * .12); mg.addColorStop(0, "rgba(246,248,250,0)"); mg.addColorStop(.7, "rgba(246,248,250," + (.75 * (1 - fadeOut)) + ")"); mg.addColorStop(1, "rgba(246,248,250,0)"); g.fillStyle = mg; g.fillRect(0, yh - H * .25, W, H * .37); }
+          var o = q.o, sp = wk.spr[o.key]; if (!sp) return;
+          var p = K / q.dz, th = o.h * p, tw = th * SW / SH, bx = W / 2 + o.x * p, by = yh + EYE * p, x0 = bx - (o.flip ? 1 - sp.bx : sp.bx) * tw, y0 = by - th;
+          if (x0 > W + 40 || x0 + tw < -40) return;
+          var a = Math.min(1, Math.exp(-(q.dz - 1.6) / 3.2)) * Math.min(1, (q.dz - .18) / .3) * (o.st ? 1 : 1 - fadeOut * .9);
+          if (a <= .01) return;
+          var blur = Math.max(0, Math.min(1, (.8 - q.dz) / .35));
+          g.save(); g.globalAlpha = a;
+          if (o.flip) { g.translate(x0 + tw, 0); g.scale(-1, 1); g.translate(-x0, 0); }
+          if (blur < 1) g.drawImage(sp.c, x0, y0, tw, th);
+          if (blur > 0) { g.globalAlpha = a * blur; g.drawImage(sp.b, x0, y0, tw, th); }
+          g.restore();
+          if (o.st) { // its papers (or honours) in flower, opening as you come up to it
+            var on = act === o.k, sc = th / SH, op = Math.max(0, Math.min(1, (2.3 - q.dz) / .9));
+            g.save(); g.globalAlpha = a; g.setTransform(DPR * sc, 0, 0, DPR * sc, DPR * x0, DPR * y0);
+            sp.marks.forEach(function (m, j) { blossom(m[0], m[1], m[2] * (on ? 1.15 : 1), op, m[3], o.k * 31 + j); });
+            g.restore(); o._sc = sc; o._x0 = x0; o._y0 = y0; o._dz = q.dz;
+          }
+        });
+        // snow in the air, between you and the trees
+        wk.flakes.forEach(function (f) { var z = ((f.z - cz * 1) % 7 + 7) % 7 + .2, p = K / z, x = W / 2 + f.x * p, y = yh + (EYE - f.y) * p; if (x < 0 || x > W || y < 0 || y > H) return;
+          var r = Math.min(4, f.r * p / 380), a = Math.min(.55, z / 2) * (1 - fadeOut);
+          g.fillStyle = "rgba(255,255,255," + a.toFixed(3) + ")"; g.shadowColor = "rgba(110,125,140,.5)"; g.shadowBlur = 2; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); });
+        g.shadowBlur = 0; g.shadowColor = "transparent";
+        // paper titles beside their flowers, on the side away from the card, but never off the edge
+        var shown = [];
+        wk.labels.forEach(function (el) { var t = el._wt, sp = wk.spr[t.key], m = sp && sp.marks[el._wj], on = act === t.k && m && t._sc;
+          el.classList.toggle("on", !!on); if (!on) return;
+          var sx = t._x0 + m[0] * t._sc, sy = t._y0 + m[1] * t._sc, w = el.offsetWidth || 200;
+          var left = t.side < 0, lx = left ? Math.max(sx - 16, w + 14) : Math.min(sx + 16, W - w - 14);
+          el.classList.toggle("is-l", left); el.style.left = lx.toFixed(1) + "px"; el.style.top = sy.toFixed(1) + "px"; shown.push(el); });
+        shown.sort(function (a, b) { return parseFloat(a.style.top) - parseFloat(b.style.top); });
+        for (var i = 1; i < shown.length; i++) { var pa = shown[i - 1], ca = shown[i]; if (pa.classList.contains("is-l") !== ca.classList.contains("is-l")) continue;
           var need = parseFloat(pa.style.top) + (pa.offsetHeight + ca.offsetHeight) / 2 + 6; if (parseFloat(ca.style.top) < need) ca.style.top = need + "px"; }
       }
       function activeStop(u) { for (var i = 0; i < TL.length; i++) if (TL[i].k === "D" && u >= TL[i].a - .15 && u <= TL[i].b + .1) return TL[i].i; return -1; }
@@ -1236,8 +1394,12 @@
             Psm = Psm < 0 || reduce ? P : Psm + (P - Psm) * .1; if (Math.abs(P - Psm) < .0004) Psm = P;
             var u = Psm * U, key = u.toFixed(4) + "|" + (cache ? 1 : 0);
             if (key !== lastKey) { lastKey = key;
-              var gEnd = TL[1].b, gA = TL[1].a;
-              if (u <= gEnd) {
+              var gEnd = TL[1].b, gA = TL[1].a, sgW = WALK ? segAt(u) : null;
+              if (WALK) {
+                if (sgW.k === "G") { labels.style.transform = ""; labels.style.opacity = 1; draw(Y0 + .2 + (Y1 - Y0 - .1) * ease((u - sgW.a) / (sgW.b - sgW.a))); wk.labels.forEach(function (a2) { a2.classList.remove("on"); }); }
+                else if (sgW.k === "O" || sgW.k === "R") { drawCam({ x: W / 2, y: H / 2 - (sgW.k === "R" ? H * 1.05 * ease((u - sgW.a) / (sgW.b - sgW.a)) : 0), s: 1 }, u); labels.style.opacity = 1; }
+                else { labels.style.opacity = 0; drawWalk(u); }
+              } else if (u <= gEnd) {
                 var Y = Y0 + .2 + (Y1 - Y0 - .1) * ease((u - gA * .6) / (gEnd - gA * .6));
                 labels.style.transform = ""; labels.style.opacity = 1; draw(Y);
                 [].forEach.call(near.children, function (a2) { a2.classList.remove("on"); });
@@ -1256,7 +1418,7 @@
               var act = activeStop(u), ba = stage.querySelector(".bk-mei__ba");
               if (act !== baFor) { baFor = act; if (act >= 0) { ba.innerHTML = '<div class="bk-mei__baw">' + stops[act].html + '</div>'; ba.classList.toggle("is-left", stops[act].side < 0); ba.classList.add("on"); } else ba.classList.remove("on"); }
               mapDots.forEach(function (d, k) { d.classList.toggle("on", k === act); });
-              if (map) { map.classList.toggle("on", u > PH.I + PH.G * .5 && u < TL[TL.length - 1].a); var cc = u > TL[1].b ? camFor(u) : { x: W / 2, y: H / 2, s: 1 }, vw = map.querySelector(".bk-mei__view");
+              if (map) { map.classList.toggle("on", !WALK && u > PH.I + PH.G * .5 && u < TL[TL.length - 1].a); var cc = !WALK && u > TL[1].b ? camFor(u) : { x: W / 2, y: H / 2, s: 1 }, vw = map.querySelector(".bk-mei__view");
                 vw.style.left = ((cc.x - W / 2 / cc.s) / W * 100) + "%"; vw.style.top = ((cc.y - H / 2 / cc.s) / H * 100) + "%"; vw.style.width = (100 / cc.s) + "%"; vw.style.height = (100 / cc.s) + "%"; }
             }
             mei.classList.toggle("bk-mei-whole", P >= 1);
