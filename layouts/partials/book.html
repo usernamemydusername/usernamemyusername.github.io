@@ -689,11 +689,11 @@
        dropping out here and there (飞白), heavier where the brush is pressed. */
     var mei = document.getElementById("research");
     if (mei && mei.querySelector(".bk-edu")) (function () {
-      var stage = null, cv, g, labels, W = 0, H = 0, DPR = Math.min(2, devicePixelRatio || 1), built = false, lastY = -1;
+      var stage = null, near = null, cv, g, labels, W = 0, H = 0, DPR = Math.min(2, devicePixelRatio || 1), built = false, lastY = -1;
       var Y0 = 2020.9, Y1 = 2027.05, model = null, camX = 0, clampX0 = 0;
       // two ways to finish the picture, to compare: "a" grows teaching and honors on the one
       // tree; "b" walks on past it into a grove (梅林) where they are trees of their own
-      var MODE = (function () { try { return new URLSearchParams(location.search).get("mei") || localStorage.getItem("bk-mei-mode") || "a"; } catch (e) { return "a"; } })();
+      var MODE = "a";
       var GY = 1.7; // in "b", how much further the walk goes after the last year
       function hash(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
       function vnoise(x, sd) { var i = Math.floor(x), t = x - i; t = t * t * (3 - 2 * t); return hash(i + sd * 57.3) * (1 - t) + hash(i + 1 + sd * 57.3) * t; }
@@ -827,14 +827,12 @@
         stage = document.createElement("div"); stage.className = "bk-mei";
         stage.innerHTML = '<div class="bk-mei__pin"><canvas></canvas><div class="bk-mei__labels"></div><div class="bk-mei__ti">' + rail.innerHTML + '</div><div class="bk-mei__ba"></div></div>';
         mei.appendChild(stage);
-        // a small switch to compare the two endings (to be removed once one is chosen)
-        var sw = document.createElement("div"); sw.className = "bk-mei__mode";
-        sw.innerHTML = '<button type="button" data-m="a">' + (rtl ? "一树" : "One tree") + '</button><button type="button" data-m="b">' + (rtl ? "梅林" : "Grove") + '</button>';
-        stage.querySelector(".bk-mei__pin").appendChild(sw);
-        function markMode() { sw.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.m === MODE); }); }
-        markMode();
-        sw.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b || b.dataset.m === MODE) return;
-          MODE = b.dataset.m; try { localStorage.setItem("bk-mei-mode", MODE); } catch (er) {} markMode(); mei.classList.toggle("bk-mei-b", MODE === "b"); requestAnimationFrame(layout); });
+        var pin0 = stage.querySelector(".bk-mei__pin");
+        near = document.createElement("div"); near.className = "bk-mei__near"; pin0.appendChild(near);
+        var veil = document.createElement("div"); veil.className = "bk-mei__veil"; pin0.insertBefore(veil, pin0.firstChild); stage._veil = veil;
+        var hero = document.querySelector(".bk-hero--vol .bk-title");
+        if (hero) { var big = document.createElement("div"); big.className = "bk-mei__big"; big.innerHTML = hero.innerHTML.replace(/<filter id="/g, '<filter data-dup="'); pin0.appendChild(big); stage._big = big; }
+        map = document.createElement("div"); map.className = "bk-mei__map"; map.innerHTML = '<canvas width="168" height="100"></canvas><i class="bk-mei__view"></i>'; pin0.appendChild(map);
         cv = stage.querySelector("canvas"); g = cv.getContext("2d"); labels = stage.querySelector(".bk-mei__labels");
         built = true; layout();
       }
@@ -842,6 +840,7 @@
         if (!built) return;
         var pin = stage.querySelector(".bk-mei__pin"); W = pin.clientWidth; H = pin.clientHeight;
         cv.width = lay.width = W * DPR; cv.height = lay.height = H * DPR; cv.style.width = W + "px"; cv.style.height = H + "px"; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+        buildDepth();
         var edu = [].slice.call(mei.querySelectorAll(".bk-edu")).map(function (e) { return { s: +e.dataset.s, e: +e.dataset.e, n: e.dataset.n, a: e.dataset.a }; }).sort(function (a, b) { return a.s - b.s; });
         var res = [].slice.call(mei.querySelectorAll(".bk-entry")).map(function (a) { return { s: +a.dataset.s, e: a.dataset.e ? +a.dataset.e : null, el: a, t: a.querySelector("h3").textContent.trim() }; }).sort(function (a, b) { return a.s - b.s; });
         var papers = [].slice.call(document.querySelectorAll("#papers .bk-paper")).map(function (p) { var a = p.querySelector(".bk-pt a"); return { y: +p.dataset.y, k: p.dataset.k, t: a ? a.firstChild.textContent.trim() : "", u: a ? a.getAttribute("href") : "" }; });
@@ -950,13 +949,14 @@
             var sc = d + near * 400 + (d < 25 ? 200 : 0); if (sc < bs) { bs = sc; best = sp; } });
           if (best) { bl.x = best[0] + (hash(i * 13) - .5) * 8; bl.y = best[1] - 3; }
         });
-        var hons = [], gtr = [], extra = []; // extra labels: [cls, x, y, html, when, side]
+        var hons = [], gtr = [], extra = [], tchL = []; // extra labels: [cls, x, y, html, when, side]
         if (MODE !== "b") {
           // "a" · one tree holds it all: each teaching post a slender limb of its own off the trunk,
           // each honour a large open flower with a small red tag, opening in its year
           tch.forEach(function (t, i) {
             var side = i % 2 ? -1 : 1, q = trunkAt(t.s + .08)[0], a = -Math.PI / 2 + side * (1.05 - .15 * i);
             var st = limb(q, a, W * (.2 + .04 * i), 11, 1.5, t.s + .04, .5, 0, side), tip = at(st, st.len);
+            tchL.push({ st: st, t: t, y: t.s + .08 });
             shoot(tip[0], tip[1], t.s + .45, side, .55, [tip[2], tip[3]]);
             extra.push(["bk-mei__tch", tip[0] + side * 12, tip[1] + 4, '<span>' + Math.floor(t.s) + ' — ' + (t.e ? Math.floor(t.e) : (rtl ? "今" : "now")) + '</span><b>' + (rtl ? "教" : "Teaching") + '</b> ' + t.n, t.s + .5, side > 0 ? "l" : "r"]);
           });
@@ -969,7 +969,7 @@
               var sc = d + near * 500 + (d < 30 ? 300 : 0) + Math.abs(sp[1] - tq[1]) * 1.5; if (sc < bs) { bs = sc; best = sp; } });
             if (!best) best = [tq[0] + 20, tq[1]];
             var hx = best[0], hy = best[1] - 4, side = hx > tq[0] ? 1 : -1;
-            hons.push({ x: hx, y: hy, y0: h.y, r: 12.5, rot: hash(i * 3 + 900) * 6.28, seed: 900 + i });
+            hons.push({ x: hx, y: hy, y0: h.y, r: 12.5, rot: hash(i * 3 + 900) * 6.28, seed: 900 + i, h: h });
             extra.push(["bk-mei__hon", hx + side * 16, hy, '<i aria-hidden="true"></i>' + h.n + '<span>' + h.w + ' · ' + Math.floor(h.y) + '</span>', h.y + .3, side > 0 ? "l" : "r"]);
           });
         } else {
@@ -1005,15 +1005,17 @@
           for (var q = 0; q < i; q++) { var g = A[q]; if (g.gone) continue; var d = Math.hypot(g.x - f.x, g.y - f.y);
             if (d < (f.r + g.r) * .55) { f.gone = 1; return false; } if (!g.bud && d < 34) c++; }
           if (!f.bud && c >= 2) { f.gone = 1; return false; } return true; });
-        model = { trunk: trunk, limbs: limbs, branches: branches, blooms: blooms, edu: edu, trunkAt: trunkAt, shoots: shoots, flowers: flowers, hons: hons, gtr: gtr };
+        model = { trunk: trunk, limbs: limbs, branches: branches, blooms: blooms, edu: edu, trunkAt: trunkAt, shoots: shoots, flowers: flowers, hons: hons, gtr: gtr, tchL: tchL };
+        planTour(); cache = null; clearTimeout(cacheT); cacheT = setTimeout(buildCache, 250);
         // labels: years and places by the trunk, research lines at their branch tips, papers on hover
         labels.innerHTML = "";
         edu.forEach(function (e) { var q = trunkAt(e.s + .1)[0]; addLabel("bk-mei__edu", q[0] - 26, q[1], '<b>' + Math.floor(e.s) + '</b> ' + e.n, e.s + .1, "r"); });
         branches.forEach(function (b, i) {
           var tip = at(b.st, b.st.len), el = addLabel("bk-mei__res", tip[0] + b.side * 14, tip[1] - 6, '<span>' + Math.floor(b.r.s) + ' — ' + (b.r.e ? Math.floor(b.r.e) : (rtl ? "今" : "now")) + '</span>' + b.r.t, b.end - .02, b.side > 0 ? "l" : "r");
           el.tabIndex = 0; el.setAttribute("role", "button");
-          el.addEventListener("click", function () { showBa(b); });
-          el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showBa(b); } });
+          function fly() { var st = stops.filter(function (x) { return x.b === b; })[0]; if (st) goTo(st.mid); }
+          el.addEventListener("click", fly);
+          el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fly(); } });
         });
         blooms.forEach(function (bl) {
           var a = document.createElement("a"); a.className = "bk-mei__hit"; a.href = bl.p.u || "#papers"; if (/^http/.test(a.href)) { a.target = "_blank"; a.rel = "noopener"; }
@@ -1041,12 +1043,18 @@
         baFor = b; ba.innerHTML = '<div class="bk-mei__baw">' + b.r.el.querySelector(".bk-when").outerHTML + b.r.el.querySelector(".bk-what").innerHTML + '</div>';
         ba.classList.toggle("is-left", b.side < 0); ba.classList.add("on");
       }
-      function draw(Y) {
+      function draw(Y) { // the growing years, seen whole
+        var m = model; camX = 0;
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+        farRidges(W / 2, H / 2, 1);
+        g.setTransform(DPR, 0, 0, DPR, 0, 0);
+        drawTree(Y);
+        m.blooms.forEach(function (bl, i) { blossom(bl.x, bl.y, bl.r, (Y - bl.y0) / .35, bl.rot, i * 11); });
+        m.hons.forEach(function (h) { blossom(h.x, h.y, h.r, (Y - h.y0) / .35, h.rot, h.seed); });
+        [].forEach.call(labels.children, function (el) { el.classList.toggle("on", Y >= +el.dataset.y); });
+      }
+      function drawTree(Y) {
         var m = model;
-        camX = MODE === "b" ? W * 1.25 * (function (u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); })((Y - Y1 + .05) / (GY - .35)) : 0;
-        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(DPR, 0, 0, DPR, -camX * DPR, 0);
-        labels.style.transform = camX ? "translate3d(" + (-camX).toFixed(1) + "px,0,0)" : "";
-        stage.querySelector(".bk-mei__ti").style.opacity = camX > W * .3 ? 0 : 1;
         var trunkF = Math.max(0, Math.min(1, (H + 30 - yr(Y)) / (H + 30 - yr(Y1)))); // how far up the trunk has grown
         // the trunk's length grows by height: find the distance along it that reaches yr(Y)
         var dT = 0; for (var d = 0; d <= m.trunk.len; d += 4) { if (at(m.trunk, d)[1] >= yr(Y)) dT = d; }
@@ -1062,26 +1070,196 @@
         [2021.3, 2021.9, 2022.5, 2023.0, 2023.6, 2024.4, 2025.0, 2025.6, 2026.2].forEach(function (y, i) { if (Y > y + .15) { var q = m.trunkAt(y)[0]; moss(q[0] + (i % 2 ? 1 : -1) * (12 + 8 * hash(i + 80)), q[1], 4 + Math.floor(4 * hash(i + 81)), 70 + i); } });
         m.branches.forEach(function (b, i) { [.08, .45].forEach(function (u, j) { if ((Y - b.r.s) / Math.max(.5, b.end - b.r.s) > u + .1) { var q = at(b.st, b.st.len * u); moss(q[0] - q[3] * 6, q[1] + q[2] * 6 - 4, 3 + j, 120 + i * 3 + j); } }); });
         m.flowers.forEach(function (fl) { var o = (Y - fl.t) / .25; if (fl.bud) bud(fl.x, fl.y, fl.r, o); else blossom(fl.x, fl.y, fl.r, o, fl.rot, fl.seed); });
-        m.blooms.forEach(function (bl, i) { blossom(bl.x, bl.y, bl.r, (Y - bl.y0) / .35, bl.rot, i * 11); });
-        m.hons.forEach(function (h) { blossom(h.x, h.y, h.r, (Y - h.y0) / .35, h.rot, h.seed); });
         m.branches.forEach(function (b) { if (!b.ongoing) return; var tip = at(b.st, b.st.len); bud(tip[0] + 3, tip[1] - 4, 3.6, (Y - (b.end - .25)) / .2); bud(tip[0] - 6, tip[1] + 6, 2.8, (Y - (b.end - .15)) / .2); });
-        [].forEach.call(labels.children, function (el) { el.classList.toggle("on", Y >= +el.dataset.y); });
       }
+
+      /* ---------- the camera ----------
+         The page is one picture. It opens on the title over the snow; the tree grows as the
+         years pass; then the view travels along the wood itself, out along a limb and in close
+         to what grew there (a research line and its papers in flower, a teaching post, the
+         honours, the roots where the schooling is), pulling back a little between stops so you
+         always see where you are going; at the end it draws back to the whole tree in bloom and
+         rises past the crown into the sky, where the page ends. */
+      var cache = null, cacheT = 0, ridge = null, fgB = null, stops = [], U = 1, TL = null, Psm = -1, lastKey = "";
+      var PH = { I: .7, G: 2.2, T: .9, D: 1.1, O: 1.1, R: .9 };
+      function ease(u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }
+      function buildCache() {
+        if (!model) return;
+        var K = Math.min(2.6, 7600 / W), c = document.createElement("canvas"); c.width = Math.round(W * K); c.height = Math.round(H * K);
+        var sg = g, sD = DPR, sw = lay.width, sh = lay.height;
+        g = c.getContext("2d"); DPR = K; lay.width = c.width; lay.height = c.height;
+        g.setTransform(K, 0, 0, K, 0, 0); drawTree(Y1 + .5);
+        g = sg; DPR = sD; lay.width = sw; lay.height = sh;
+        cache = c; cache.K = K; drawMap(); lastKey = "";
+      }
+      function buildDepth() {
+        // far ridges, stippled out of snow like the hero mountains, and one plum spray close to
+        // the eye, out of focus, that drifts across the front when the view is in close
+        ridge = document.createElement("canvas"); ridge.width = Math.round(W * 1.8); ridge.height = Math.round(H * .55);
+        var rg = ridge.getContext("2d");
+        [[.25, .5, "rgba(120,130,145,"], [.5, .75, "rgba(95,105,120,"]].forEach(function (L, li) {
+          for (var x = 0; x < ridge.width; x += 2) {
+            var t = x / ridge.width, hgt = ridge.height * (L[0] + .18 * Math.sin(t * 9 + li * 2) * Math.sin(t * 3.1 + li) + .1 * vnoise(t * 14, li + 3));
+            for (var k = 0; k < 7; k++) { var yy = ridge.height - hgt + Math.pow(Math.random(), 2.2) * hgt; rg.fillStyle = L[2] + (.5 * (1 - (yy - (ridge.height - hgt)) / hgt) * Math.random()).toFixed(3) + ")"; rg.fillRect(x + Math.random() * 2, yy, 1.1, 1.1); }
+          }
+        });
+        fgB = document.createElement("canvas"); fgB.width = Math.round(W * .5); fgB.height = Math.round(H * .7);
+        var tmp = document.createElement("canvas"); tmp.width = fgB.width; tmp.height = fgB.height;
+        var sg = g, sD = DPR, sw = lay.width, sh = lay.height;
+        g = tmp.getContext("2d"); DPR = 1; lay.width = tmp.width; lay.height = tmp.height; g.setTransform(1, 0, 0, 1, 0, 0);
+        var bw = fgB.width, bh = fgB.height;
+        brush(mk([[-20, bh + 20], [bw * .22, bh * .62], [bw * .3, bh * .5], [bw * .55, bh * .34], [bw * .7, bh * .3]], 46, 6, 0), 46, 6, .9, 777, 1, .4);
+        brush(mk([[bw * .3, bh * .5], [bw * .36, bh * .3], [bw * .33, bh * .12]], 14, 3, 0), 14, 3, .85, 778, 1, .4);
+        [[bw * .55, bh * .3, 16], [bw * .36, bh * .22, 12], [bw * .7, bh * .27, 9], [bw * .2, bh * .6, 13]].forEach(function (f, i) { blossom(f[0], f[1], f[2], 1, i * 1.7, 300 + i); });
+        g = sg; DPR = sD; lay.width = sw; lay.height = sh;
+        var fg = fgB.getContext("2d"); fg.filter = "blur(7px)"; fg.drawImage(tmp, 0, 0);
+      }
+      function farRidges(cx, cy, s) {
+        if (!ridge) return;
+        var k = 1 + (s - 1) * .18, w = ridge.width * k, h = ridge.height * k;
+        var x = W / 2 - w / 2 - (cx - W / 2) * .22, y = H - h * .92 + (H / 2 - cy) * .12 + (s - 1) * 30;
+        g.save(); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = .85; g.drawImage(ridge, x, y, w, h); g.restore();
+      }
+      function planTour() {
+        var m = model, trunk = m.trunk; stops = [];
+        function tD(y) { return m.trunkAt(y)[1]; }
+        var root0 = at(trunk, trunk.len * .1);
+        if (m.edu.length) stops.push({ y: m.edu[0].s, kind: "edu", pt: [root0[0] + 10, root0[1] - 10], base: trunk.len * .1, chain: [[root0[0], root0[1]]], s: 2.0,
+          html: '<div class="bk-when">' + (rtl ? "根" : "Roots") + '</div>' + m.edu.slice().reverse().map(function (e) { return '<h3>' + e.n + '</h3><p class="bk-who">' + Math.floor(e.s) + ' — ' + Math.floor(e.e) + (e.a ? ' · ' + e.a : '') + '</p>'; }).join("") });
+        m.branches.forEach(function (b) {
+          var ch = []; for (var u = 0; u <= .68; u += .04) { var q = at(b.st, b.st.len * u); ch.push([q[0], q[1]]); }
+          stops.push({ y: b.r.s, kind: "res", b: b, pt: ch[ch.length - 1], base: tD(b.r.s + .05), chain: ch, s: 2.25,
+            html: b.r.el.querySelector(".bk-when").outerHTML + b.r.el.querySelector(".bk-what").innerHTML });
+        });
+        m.tchL.forEach(function (t) {
+          var ch = []; for (var u = 0; u <= .8; u += .05) { var q = at(t.st, t.st.len * u); ch.push([q[0], q[1]]); }
+          stops.push({ y: t.y, kind: "tch", pt: ch[ch.length - 1], base: tD(t.y), chain: ch, s: 2.3,
+            html: '<div class="bk-when">' + Math.floor(t.t.s) + ' — ' + (t.t.e ? Math.floor(t.t.e) : (rtl ? "今" : "Present")) + '</div><h3>' + (rtl ? "教学 · " : "Teaching · ") + t.t.n + '</h3><p>' + t.t.d + '</p>' });
+        });
+        if (m.hons.length) {
+          var hx = 0, hy = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, yy = 0;
+          m.hons.forEach(function (h) { hx += h.x; hy += h.y; yy += h.y0; x0 = Math.min(x0, h.x); x1 = Math.max(x1, h.x); y0 = Math.min(y0, h.y); y1 = Math.max(y1, h.y); });
+          hx /= m.hons.length; hy /= m.hons.length; yy /= m.hons.length;
+          var tq = m.trunkAt(yy)[0];
+          stops.push({ y: yy, kind: "hon", pt: [hx, hy], base: tD(yy), chain: [[tq[0], tq[1]], [hx, hy]], s: Math.max(1.35, Math.min(2.1, .5 * W / (x1 - x0 + 160), .55 * H / (y1 - y0 + 160))),
+            html: '<div class="bk-when">' + (rtl ? "荣誉" : "Honours") + '</div><ul>' + m.hons.slice().sort(function (a, b) { return b.y0 - a.y0; }).map(function (h) { return '<li>' + h.h.n + ' <span class="bk-who">· ' + h.h.w + ' · ' + Math.floor(h.y0) + '</span></li>'; }).join("") + '</ul>' });
+        }
+        stops.sort(function (a, b) { return a.y - b.y; });
+        // the card goes on the side away from the tree: if the stop lies left of the trunk, the wood
+        // fills the right of the view, so the stop sits right of centre and the card reads on the left
+        stops.forEach(function (st) { var tq = at(trunk, st.base); st.side = st.kind === "hon" ? (st.pt[0] < tq[0] ? -1 : 1) : (st.pt[0] < tq[0] - 4 ? -1 : 1); if (st.kind === "edu") st.side = 1; });
+        // which blossoms belong to which stop (papers on their research line, honours at theirs)
+        m.blooms.forEach(function (bl) { bl.stop = -1; stops.forEach(function (st, k) { if (st.kind === "res" && Math.hypot(bl.x - st.pt[0], bl.y - st.pt[1]) < 260 && bl.y0 >= st.b.r.s - .2) bl.stop = bl.stop < 0 ? k : bl.stop; }); });
+        // timeline in units
+        TL = []; var u = 0;
+        TL.push({ k: "I", a: u, b: u += PH.I }); TL.push({ k: "G", a: u, b: u += PH.G });
+        stops.forEach(function (st, k) { TL.push({ k: "T", i: k, a: u, b: u += PH.T }); TL.push({ k: "D", i: k, a: u, b: u += PH.D }); st.mid = (u - PH.D / 2); });
+        TL.push({ k: "O", a: u, b: u += PH.O }); TL.push({ k: "R", a: u, b: u += PH.R }); U = u;
+        mei.style.height = Math.round((U * .62 + 1) * innerHeight) + "px";
+        // near labels: the paper titles, readable only when the view is in close
+        near.innerHTML = "";
+        m.blooms.forEach(function (bl) { if (bl.stop < 0) return; var a = document.createElement("a"); a.className = "bk-mei__nl"; a.href = bl.p.u || "#"; if (/^http/.test(a.href)) { a.target = "_blank"; a.rel = "noopener"; }
+          a.textContent = bl.p.t; a._bl = bl; near.appendChild(a); });
+        buildMapDots();
+      }
+      // the focus point (what sits at 38% across the screen) and the zoom, for a given unit u
+      var OX = -.19, OY = .02;
+      function OXs(st) { return st.side < 0 ? .17 : -.17; }
+      function camFor(u) {
+        var ov = { x: W / 2, y: H / 2, s: 1 }, seg = null;
+        for (var i = 0; i < TL.length; i++) if (u <= TL[i].b) { seg = TL[i]; break; }
+        if (!seg) seg = TL[TL.length - 1];
+        var t = (u - seg.a) / (seg.b - seg.a);
+        function atStop(st) { return { x: st.pt[0] - OXs(st) * W / st.s, y: st.pt[1] - OY * H / st.s, s: st.s }; }
+        if (seg.k === "I" || seg.k === "G") return ov;
+        if (seg.k === "D") { var c = atStop(stops[seg.i]); c.s *= 1 + .04 * t; return c; } // a slow push in while you read
+        if (seg.k === "R") { var e = ease(t); return { x: W / 2, y: H / 2 - H * 1.05 * e, s: 1 }; }
+        // travelling: along the wood from the last place to the next, pulling back on the way
+        var A = seg.k === "T" && seg.i > 0 ? stops[seg.i - 1] : null, B = seg.k === "T" ? stops[seg.i] : null;
+        if (seg.k === "O") A = stops[stops.length - 1];
+        var path = [];
+        if (A) path = path.concat(A.chain.slice().reverse()); else path.push([ov.x + OX * W, ov.y + OY * H]);
+        if (A && B) { var d0 = A.base, d1 = B.base, n = 10; for (var j = 0; j <= n; j++) { var q = at(model.trunk, d0 + (d1 - d0) * j / n); path.push([q[0], q[1]]); } }
+        if (B) path = path.concat(B.chain); else path.push([ov.x + OX * W, ov.y + OY * H]);
+        var pl = poly(path), e2 = ease(t), q2 = at(pl, pl.len * e2);
+        var sA = A ? A.s * 1.04 : 1, sB = B ? B.s : 1, sMin = Math.max(1, Math.min(sA, sB) * .62), sc = sA + (sB - sA) * e2;
+        if (A && B) sc = sc - (sc - sMin) * Math.sin(Math.PI * t);
+        var ox = (A ? OXs(A) : OX) + ((B ? OXs(B) : OX) - (A ? OXs(A) : OX)) * e2;
+        return { x: q2[0] - ox * W / sc, y: q2[1] - OY * H / sc, s: sc };
+      }
+      function drawCam(c, u) {
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+        farRidges(c.x, c.y, c.s);
+        var tx = W / 2 - c.x * c.s, ty = H / 2 - c.y * c.s;
+        if (cache) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cache, tx * DPR, ty * DPR, W * c.s * DPR, H * c.s * DPR); }
+        else { g.setTransform(DPR * c.s, 0, 0, DPR * c.s, DPR * tx, DPR * ty); drawTree(Y1 + .5); }
+        g.setTransform(DPR * c.s, 0, 0, DPR * c.s, DPR * tx, DPR * ty);
+        var act = activeStop(u);
+        model.blooms.forEach(function (bl, i) { var on = act >= 0 && bl.stop === act; blossom(bl.x, bl.y, bl.r * (on ? 1.18 : 1), 1, bl.rot, i * 11); });
+        model.hons.forEach(function (h) { var on = act >= 0 && stops[act].kind === "hon"; blossom(h.x, h.y, h.r * (on ? 1.15 : 1), 1, h.rot, h.seed); });
+        // the near spray, only when the view is in close
+        if (fgB) { var a = Math.max(0, Math.min(1, (c.s - 1.25) / .7)); if (a > 0) { var k = 1 + (c.s - 1) * .5;
+          g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalAlpha = a * .7; g.drawImage(fgB, -W * .08 - (c.x - W / 2) * .5 * (c.s - 1) * .3, H - fgB.height * k * .9 + (c.y - H / 2) * .08, fgB.width * k, fgB.height * k); g.globalAlpha = 1; } }
+        // labels follow the picture
+        var lab = labels.style; lab.transformOrigin = "0 0"; lab.transform = "translate(" + tx.toFixed(1) + "px," + ty.toFixed(1) + "px) scale(" + c.s.toFixed(4) + ")";
+        // paper titles beside their flowers, on the open side (away from the card), never on top of one another
+        var shown = [];
+        [].forEach.call(near.children, function (a2) { var bl = a2._bl, on = act >= 0 && bl.stop === act, sx = bl.x * c.s + tx, sy = bl.y * c.s + ty, left = act >= 0 ? stops[act].side > 0 : sx > W * .5;
+          a2.classList.toggle("is-l", left); a2.style.left = (sx + (left ? -16 : 16)).toFixed(1) + "px"; a2.style.top = sy.toFixed(1) + "px"; a2.classList.toggle("on", on);
+          if (on) shown.push(a2); });
+        shown.sort(function (a, b) { return parseFloat(a.style.top) - parseFloat(b.style.top); });
+        for (var q3 = 1; q3 < shown.length; q3++) { var pa = shown[q3 - 1], ca = shown[q3];
+          if (pa.classList.contains("is-l") !== ca.classList.contains("is-l")) continue;
+          var need = parseFloat(pa.style.top) + (pa.offsetHeight + ca.offsetHeight) / 2 + 6; if (parseFloat(ca.style.top) < need) ca.style.top = need + "px"; }
+      }
+      function activeStop(u) { for (var i = 0; i < TL.length; i++) if (TL[i].k === "D" && u >= TL[i].a - .15 && u <= TL[i].b + .1) return TL[i].i; return -1; }
+      // a small map of the whole tree: where each stop is, where the view is now; click to go
+      var map = null, mapDots = [];
+      function drawMap() {
+        if (!map || !cache) return; var mc = map.querySelector("canvas"), mg = mc.getContext("2d");
+        mg.clearRect(0, 0, mc.width, mc.height); mg.globalAlpha = .9; mg.drawImage(cache, 0, 0, mc.width, mc.height);
+      }
+      function buildMapDots() {
+        if (!map) return; mapDots.forEach(function (d) { d.remove(); }); mapDots = [];
+        stops.forEach(function (st, k) { var b = document.createElement("button"); b.type = "button"; b.className = "bk-mei__dot";
+          b.style.left = (st.pt[0] / W * 100) + "%"; b.style.top = (st.pt[1] / H * 100) + "%"; b.title = b.ariaLabel = st.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 60);
+          b.addEventListener("click", function () { goTo(st.mid); }); map.appendChild(b); mapDots.push(b); });
+      }
+      function goTo(u) { var top = mei.getBoundingClientRect().top + scrollY, span = mei.offsetHeight - innerHeight; scrollTo({ top: top + span * (u / U), behavior: "smooth" }); }
       function frame() {
         var on = root.dataset.art === "snow" && innerWidth > 900;
         if (on && !built) build();
         if (built) {
           stage.style.display = on ? "" : "none"; mei.classList.toggle("bk-mei-on", on); mei.classList.toggle("bk-mei-b", MODE === "b");
-          if (on) {
-            // the tree finishes growing three-quarters of the way through the section and then
-            // stands, whole, for the last stretch, so it is not scrolled away the moment it is
-            // complete; it also eases after the scroll instead of jumping with a fast wheel
-            var hold = MODE === "b" ? .86 : .74, r = mei.getBoundingClientRect(), span = Math.max(1, mei.offsetHeight - innerHeight), p = Math.max(0, Math.min(1, -r.top / span / hold));
-            var Yend = MODE === "b" ? Y1 + GY : Y1, goal = Y0 + .2 + p * (Yend - Y0 - .1); if (reduce) goal = Yend;
-            var Y = lastY < 0 ? goal : lastY + (goal - lastY) * .09;
-            if (Math.abs(goal - Y) < .003) Y = goal;
-            if (Math.abs(Y - lastY) > .0015) { lastY = Y; draw(Y); }
-            mei.classList.toggle("bk-mei-whole", p >= 1);
+          if (on && TL) {
+            var r = mei.getBoundingClientRect(), span = Math.max(1, mei.offsetHeight - innerHeight), P = Math.max(0, Math.min(1, -r.top / span));
+            Psm = Psm < 0 || reduce ? P : Psm + (P - Psm) * .1; if (Math.abs(P - Psm) < .0004) Psm = P;
+            var u = Psm * U, key = u.toFixed(4) + "|" + (cache ? 1 : 0);
+            if (key !== lastKey) { lastKey = key;
+              var gEnd = TL[1].b, gA = TL[1].a;
+              if (u <= gEnd) {
+                var Y = Y0 + .2 + (Y1 - Y0 - .1) * ease((u - gA * .6) / (gEnd - gA * .6));
+                labels.style.transform = ""; labels.style.opacity = 1; draw(Y);
+                [].forEach.call(near.children, function (a2) { a2.classList.remove("on"); });
+              } else {
+                var c = camFor(u); drawCam(c, u);
+                labels.style.opacity = Math.max(0, 1 - (c.s - 1) / .3);
+                if (u > TL[TL.length - 1].a) labels.style.opacity = 1;
+              }
+              // the title over the snow at first, then gone into the picture
+              if (stage._big) { var tb = ease(u / (PH.I + .5)); stage._big.style.opacity = (1 - tb).toFixed(3); stage._big.style.transform = "translateY(" + (-tb * 60).toFixed(1) + "px)"; }
+              // the white of the paper comes up as the tree grows and goes again as the view rises into the sky
+              var vin = ease(u / (PH.I + .8)), vout = ease((u - TL[TL.length - 1].a) / PH.R);
+              stage._veil.style.opacity = (vin * (1 - vout)).toFixed(3);
+              cv.style.opacity = (1 - ease((u - TL[TL.length - 1].a - PH.R * .5) / (PH.R * .5))).toFixed(3);
+              // the card for the stop in view
+              var act = activeStop(u), ba = stage.querySelector(".bk-mei__ba");
+              if (act !== baFor) { baFor = act; if (act >= 0) { ba.innerHTML = '<div class="bk-mei__baw">' + stops[act].html + '</div>'; ba.classList.toggle("is-left", stops[act].side < 0); ba.classList.add("on"); } else ba.classList.remove("on"); }
+              mapDots.forEach(function (d, k) { d.classList.toggle("on", k === act); });
+              if (map) { map.classList.toggle("on", u > PH.I + PH.G * .5 && u < TL[TL.length - 1].a); var cc = u > TL[1].b ? camFor(u) : { x: W / 2, y: H / 2, s: 1 }, vw = map.querySelector(".bk-mei__view");
+                vw.style.left = ((cc.x - W / 2 / cc.s) / W * 100) + "%"; vw.style.top = ((cc.y - H / 2 / cc.s) / H * 100) + "%"; vw.style.width = (100 / cc.s) + "%"; vw.style.height = (100 / cc.s) + "%"; }
+            }
+            mei.classList.toggle("bk-mei-whole", P >= 1);
           }
         }
         requestAnimationFrame(frame);

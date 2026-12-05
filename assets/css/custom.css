@@ -1224,3 +1224,60 @@ html[data-art="snow"] .bk-pv { margin-top: auto; padding-top: 8px; text-align: l
 }
 html[lang^="zh"][data-art="shanshui"] .bk-title .bk-name { white-space: nowrap; flex: none; }
 html[lang^="zh"] .bk-title .bk-vol, html[lang^="zh"] .bk-title .bk-name { white-space: nowrap; flex: none; }
+
+/* ---------- 雪 · Experience as one picture with a camera ---------- */
+@media (min-width: 901px) {
+  html[data-art="snow"] .book--vol:has(#research.bk-mei-on) .bk-hero--vol { display: none; }
+  html[data-art="snow"] .book--vol:has(#research.bk-mei-on) #research.bk-mei-on { margin-top: -4.5rem; }
+  html[data-art="snow"] #research.bk-mei-on .bk-mei__pin { background: none; }
+  .bk-mei__veil { position: absolute; inset: 0; opacity: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 55% 35%, rgba(255,255,255,.9), rgba(244,246,248,.96) 55%, rgba(236,240,243,.98)); }
+  .bk-mei__pin canvas { z-index: 1; }
+  .bk-mei__labels, .bk-mei__near { z-index: 2; }
+  .bk-mei__ti { display: none; }
+  .bk-mei__big { position: absolute; z-index: 3; left: 9vw; top: 30vh; pointer-events: none; will-change: transform, opacity; }
+  .bk-mei__big .bk-vol { margin: 0 0 18px; font-size: 12px; letter-spacing: .42em; text-transform: uppercase; color: var(--art-seal); }
+  .bk-mei__big .bk-name { font-family: var(--bk-display) !important; font-size: clamp(56px, 8vw, 96px); line-height: 1; color: var(--art-heading); font-weight: 400; margin: 0; }
+  .bk-mei__big .bk-role { margin: 22px 0 0; font-size: 13px; letter-spacing: .32em; text-transform: uppercase; color: var(--art-muted); }
+  .bk-mei__big .bk-seal { width: 46px; height: 46px; margin-top: 30px; color: var(--art-seal); }
+  html[lang^="zh"] .bk-mei__big { left: auto; right: 12vw; top: 16vh; writing-mode: vertical-rl; display: flex; gap: 18px; align-items: flex-start; }
+  html[lang^="zh"] .bk-mei__big .bk-vol, html[lang^="zh"] .bk-mei__big .bk-name { white-space: nowrap; flex: none; text-transform: none; letter-spacing: .3em; }
+  html[lang^="zh"] .bk-mei__big .bk-vol { font-size: 15px; }
+  html[lang^="zh"] .bk-mei__big .bk-role { margin: 0; letter-spacing: .4em; font-size: 14px; }
+  html[lang^="zh"] .bk-mei__big .bk-seal { margin: 0; }
+  .bk-mei__labels { transition: opacity .4s; }
+  .bk-mei__near { position: absolute; inset: 0; pointer-events: none; }
+  .bk-mei__nl { position: absolute; translate: 0 -50%; max-width: 15em; font-size: 13px; line-height: 1.45; color: var(--art-text) !important; text-decoration: none;
+    text-shadow: 0 0 6px #fff, 0 0 12px #fff; opacity: 0; transform: translateX(-6px); transition: opacity .6s, transform .8s cubic-bezier(.2,.7,.2,1); pointer-events: none; }
+  .bk-mei__nl::before { content: ""; display: inline-block; width: 14px; height: 1px; margin-right: 6px; vertical-align: middle; background: #b8312a; }
+  .bk-mei__nl.on { opacity: 1; transform: none; pointer-events: auto; }
+  .bk-mei__nl:hover { color: #b8312a !important; }
+  .bk-mei__ba { z-index: 3; top: 50%; bottom: auto; translate: 0 -50%; right: 7vw; width: min(30vw, 420px); }
+  .bk-mei__map { position: absolute; z-index: 3; left: 3vw; bottom: 5vh; width: 168px; height: 100px; opacity: 0; transform: translateY(8px); transition: opacity .6s, transform .6s; pointer-events: none;
+    background: rgba(250,251,252,.6); box-shadow: 0 0 0 1px rgba(40,48,56,.08); backdrop-filter: blur(3px); }
+  .bk-mei__map.on { opacity: 1; transform: none; pointer-events: auto; }
+  .bk-mei__map canvas { display: block; width: 100%; height: 100%; opacity: .75; }
+  .bk-mei__view { position: absolute; border: 1px solid rgba(184,49,42,.7); pointer-events: none; transition: none; }
+  .bk-mei__dot { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; padding: 0; border: 0; border-radius: 50%; background: rgba(184,49,42,.55); cursor: pointer; transition: transform .3s, background .3s; }
+  .bk-mei__dot.on, .bk-mei__dot:hover { background: #b8312a; transform: scale(1.5); }
+}
+
+@media (min-width: 901px) {
+  .bk-mei__nl.is-l { translate: -100% -50%; text-align: right; transform: translateX(6px); }
+  .bk-mei__nl.is-l.on { transform: none; }
+  .bk-mei__nl.is-l::before { display: none; }
+  .bk-mei__nl.is-l::after { content: ""; display: inline-block; width: 14px; height: 1px; margin-left: 6px; vertical-align: middle; background: #b8312a; }
+  .bk-mei__labels .bk-mei__hon, .bk-mei__labels .bk-mei__tch { display: none; }
+  /* the card sits on a breath of clear paper so the wood behind never runs through the words */
+  .bk-mei__ba { padding: 28px 30px; right: 5vw; width: min(32vw, 440px);
+    background: radial-gradient(closest-side, rgba(248,250,251,.94), rgba(248,250,251,.86) 70%, rgba(248,250,251,0)); }
+  .bk-mei__ba::before { content: ""; position: absolute; inset: -40px -50px; z-index: -1; background: radial-gradient(closest-side, rgba(246,248,250,.92), rgba(246,248,250,0)); }
+  .bk-mei__baw { text-shadow: none; }
+}
+
+@media (min-width: 901px) {
+  .bk-mei__ba { background: rgba(247,249,250,.9); box-shadow: 0 0 46px 34px rgba(247,249,250,.9); }
+  .bk-mei__ba::before { display: none; }
+  .bk-mei__ba.is-left { right: auto; left: 5vw; }
+  .bk-mei__nl { padding: 3px 8px; background: rgba(250,251,252,.82); box-shadow: 0 0 12px 6px rgba(250,251,252,.6); border-radius: 2px; text-shadow: none; }
+}
