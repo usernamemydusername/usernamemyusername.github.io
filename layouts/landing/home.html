@@ -159,16 +159,19 @@
   <section class="bk-sheet" id="projects">
     <div class="bk-rail"><span class="bk-no">{{ index $nums 3 }}</span><h2>{{ index $L "projects" }}</h2></div>
     <div class="bk-col">
-      {{- range $projects.ByDate.Reverse -}}
+      <div class="bk-projects">
+      {{- range $i, $pj := $projects.ByDate.Reverse -}}
       <details class="bk-proj bk-reveal">
         <summary>
-          <span class="bk-when">{{ .Date.Year }}</span>
-          <span class="bk-pj"><span class="bk-pjt">{{ .Title }}</span><span class="bk-who">{{ .Params.subtitle }}</span></span>
-          <span class="bk-tog" aria-hidden="true"></span>
+          <span class="bk-pjn">{{ printf "%02d" (add $i 1) }}</span>
+          <span class="bk-pjt">{{ $pj.Title }}</span>
+          <span class="bk-who">{{ $pj.Params.subtitle }}</span>
+          <span class="bk-pjf"><span class="bk-when">{{ $pj.Date.Year }}</span><span class="bk-tog" aria-hidden="true"></span></span>
         </summary>
-        <div class="bk-pbody">{{ .Content | replaceRE "<p><strong>[^<]*</strong></p>" "" | safeHTML }}</div>
+        <div class="bk-pbody">{{ $pj.Content | replaceRE "<p><strong>[^<]*</strong></p>" "" | safeHTML }}</div>
       </details>
       {{- end -}}
+      </div>
     </div>
   </section>
 
