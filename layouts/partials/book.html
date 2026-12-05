@@ -1250,7 +1250,7 @@
           var sd = hash(i * 5 + 1) > .5 ? 1 : -1, x = sd * (xs + .62 + 2.4 * Math.pow(hash(i * 7 + 2), 1.3));
           if (zz > wk.zEnd - .4) x = sd * (xs + 1.4 + 2.6 * hash(i * 7 + 2)); // the clearing stays open
           wk.trees.forEach(function (t) { if (Math.abs(t.z - zz) < .5 && sd !== t.side && Math.abs(x) < xs + 1.15) x = sd * (xs + 1.2 + 1.5 * hash(i * 11 + 3)); });
-          wk.fill.push({ x: x, z: zz, h: .7 + .55 * hash(i * 13 + 4), key: "f" + (i % 5), flip: hash(i * 17) > .5 });
+          wk.fill.push({ x: x, z: zz, h: .7 + .55 * hash(i * 13 + 4), key: "f" + (i % (GROVE ? 6 : 5)), flip: hash(i * 17) > .5 });
         }
         for (i = 0; i < 220; i++) wk.dabs.push({ x: (hash(i * 19 + 5) - .5) * 6, z: hash(i * 23 + 6) * (wk.zEnd + 5), w: .025 + .05 * hash(i * 29), t: hash(i * 31) });
         for (i = 0; i < 160; i++) wk.flakes.push({ x: (hash(i * 37) - .5) * 3.4, y: hash(i * 41) * 1.3, z: hash(i * 43) * 7, r: .6 + hash(i * 47) });
@@ -1261,7 +1261,10 @@
             a.textContent = bl.p.t; a._wt = t; a._wj = j; near.appendChild(a); wk.labels.push(a); }); });
         var todo = wk.trees.map(function (t) { return [t.key, t.seed, t.nb, t.st.kind === "hon", t.P]; });
         for (i = 0; i < 5; i++) todo.push(["f" + i, 400 + i * 23, 0, false, { lean: (hash(i * 3 + 90) - .5) * 1.4, nl: 3 + (i % 3), spread: .8 + .5 * hash(i + 91), w: 40 + 26 * hash(i + 92), top: .3 + .2 * hash(i + 93) }]);
-        var wkNow = wk; (function next() { if (wk !== wkNow || !todo.length) return; var d = todo.shift(); wk.spr[d[0]] = spriteTree(d[1], d[2], d[3], d[4]); lastKey = ""; setTimeout(next, 16); })();
+        if (GROVE) { todo = wk.trees.map(function (t) { return [t.key, t.st.cat]; });
+          for (i = 0; i < 6; i++) { var fk = { seed: 400 + i * 23, mode: i % 3 === 1 ? "par" : "time", P: { lean: (hash(i * 3 + 90) - .5) * 1.6, w: 40 + 26 * hash(i + 92) }, items: [] };
+            for (var j = 0, nn = 2 + Math.floor(hash(i + 95) * 3); j < nn; j++) fk.items.push({ s: j }); todo.push(["f" + i, fk]); } }
+        var wkNow = wk; (function next() { if (wk !== wkNow || !todo.length) return; var d = todo.shift(); wk.spr[d[0]] = GROVE ? catSprite(buildCat(d[1])) : spriteTree(d[1], d[2], d[3], d[4]); lastKey = ""; setTimeout(next, 16); })();
       }
       // one plum tree drawn into its own canvas, with the trunk base at the bottom; papers are only
       // marked (they are drawn live, so they can open fully when you reach them)
@@ -1350,7 +1353,7 @@
         all.forEach(function (q) {
           if (!mist && q.dz < 3.2) { mist = true; var mg = g.createLinearGradient(0, yh - H * .25, 0, yh + H * .12); mg.addColorStop(0, "rgba(246,248,250,0)"); mg.addColorStop(.7, "rgba(246,248,250," + (.75 * (1 - fadeOut)) + ")"); mg.addColorStop(1, "rgba(246,248,250,0)"); g.fillStyle = mg; g.fillRect(0, yh - H * .25, W, H * .37); }
           var o = q.o, sp = wk.spr[o.key]; if (!sp) return;
-          var p = K / q.dz, th = o.h * p, tw = th * SW / SH, bx = W / 2 + o.x * p, by = yh + EYE * p, x0 = bx - (o.flip ? 1 - sp.bx : sp.bx) * tw, y0 = by - th;
+          var p = K / q.dz, th = o.h * p * (sp.hf ? sp.hf * .8 : 1), tw = th * (sp.ar || SW / SH), bx = W / 2 + o.x * p, by = yh + EYE * p, x0 = bx - (o.flip ? 1 - sp.bx : sp.bx) * tw, y0 = by - th;
           if (x0 > W + 40 || x0 + tw < -40) return;
           var a = Math.min(1, Math.exp(-(q.dz - 1.6) / 3.2)) * Math.min(1, (q.dz - .18) / .3) * (o.st ? 1 : 1 - fadeOut * .9);
           if (a <= .01) return;
@@ -1427,64 +1430,126 @@
       }
       // ---- the tree of one part, drawn in the page's own frame (W × H) ----
       function buildCat(c) {
-        var m = { wood: [], whips: [], fl: [], tips: [], c: c }, n = c.items.length, sd = c.seed;
-        function R(i) { return hash(sd * 7.3 + i); }
-        function up(a) { return Math.max(-Math.PI + .25, Math.min(-.25, a)); }
-        function whip(q, side, sc, k, t0) {
-          var a = up((Math.atan2(q[3], q[2]) - Math.PI / 2) / 2 + side * (.12 + .3 * R(k))), l = (50 + 100 * R(k + 1)) * sc, bend = (R(k + 2) - .5) * .3;
-          if (q[1] - l < H * .08) l = Math.max(24, q[1] - H * .08);
-          var mid = [q[0] + Math.cos(a) * l * .55, q[1] + Math.sin(a) * l * .55], tip = [mid[0] + Math.cos(a + bend) * l * .45, mid[1] + Math.sin(a + bend) * l * .45];
-          var st = mk([[q[0], q[1]], mid, tip], 4.4 * sc + .6, 1.1, 0); m.whips.push({ st: st, w0: 4.4 * sc + .6, w1: 1.1, t0: t0, dur: .14, n: k });
-          for (var u = .3 + .2 * R(k + 3); u < .97; u += .25 + .4 * R(k + 4 + u * 10)) { var p = at(st, st.len * u), o = (R(k + 5 + u * 7) > .5 ? 1 : -1) * 3, big = R(k + 6 + u * 9) > .45;
-            m.fl.push({ x: p[0] - p[3] * o, y: p[1] + p[2] * o, r: big ? 4.5 + 8 * R(k + 7 + u) : 2 + 1.6 * R(k + 8 + u), bud: !big, rot: R(k + 9 + u) * 6.28, seed: sd * 7 + k + Math.round(u * 50), t: t0 + .08 + u * .06 }); }
-          m.fl.push({ x: tip[0], y: tip[1], r: 2, bud: true, rot: 0, seed: k, t: t0 + .14 });
+        // grown the way the old plum is grown: an angular trunk turning at each joint ("女" bends), limbs
+        // with sharp elbows, long new shoots (梅条) springing up off the old wood with flowers gathered at a
+        // few uneven joints, fine twiglets ending in buds, moss on the oldest wood, and the blossom thinned
+        // so no patch heaps up. Only the plan differs from tree to tree.
+        var m = { wood: [], shoots: [], fl: [], moss: [], tips: [], c: c }, n = c.items.length, S = c.seed * 101, sN = 0, TS = .45;
+        function R(i) { return hash(S + i * 1.37); }
+        function upAng(a) { var lo = -Math.PI + .22, hi = -.22; return Math.max(lo, Math.min(hi, a)); }
+        function shoot(x, y, t0, side, scale, pd) {
+          var n2 = S + sN++, up = pd ? upAng((Math.atan2(pd[1], pd[0]) + -Math.PI / 2) / 2 + side * .12 * hash(n2 * 3 + 1)) : -Math.PI / 2 + side * (.12 + .4 * hash(n2 * 3 + 1)), l = (50 + 120 * hash(n2 * 7 + 2)) * scale;
+          if (y - l * .9 < H * .12) l = Math.max(30, (y - H * .12) / .95);
+          var bend = (hash(n2 * 11) - .5) * .25, mid = [x + Math.cos(up) * l * .55, y + Math.sin(up) * l * .55], tip = [mid[0] + Math.cos(up + bend) * l * .45, mid[1] + Math.sin(up + bend) * l * .45];
+          var st = mk([[x, y], mid, tip], 4.6 * scale + .8, 1.2, 0);
+          m.shoots.push({ st: st, t0: t0, w0: 4.6 * scale + .8, n: n2 });
+          var k = 1 + Math.floor(hash(n2 * 5) * 3), fr = .18 + .3 * hash(n2 * 9);
+          for (var j = 0; j < k; j++) {
+            var q = at(st, st.len * Math.min(.96, fr)), sd = hash(n2 * 13 + j) > .5 ? 1 : -1;
+            var kind = hash(n2 * 17 + j), big = kind > .38, hz = hash(n2 * 19 + j);
+            var r0 = big ? (hz > .62 ? 14 + 7 * hash(n2 * 89 + j) : 4.5 + 5 * hz) : 1.8 + 1.8 * hash(n2 + j * 3);
+            var mm = big ? 1 + Math.floor(hash(n2 * 37 + j) * 2) : 1, ca = hash(n2 * 41 + j) * 6.28;
+            for (var cc = 0; cc < mm; cc++) {
+              var rr = cc ? r0 * (.35 + .35 * hash(n2 * 47 + j * 5 + cc)) : r0, o = sd * (cc ? r0 * (.6 + .5 * hash(n2 * 43 + j + cc)) : 1 + r0 * .45 * hash(n2 + j));
+              var aa = ca + cc * (1.6 + hash(n2 * 49 + cc));
+              m.fl.push({ x: q[0] - q[3] * o + (cc ? Math.cos(aa) * r0 * .5 : 0), y: q[1] + q[2] * o + (cc ? Math.sin(aa) * r0 * .4 : 0), t: t0 + (.12 + fr * .3 + cc * .04) * TS, r: rr, bud: !big || (cc && rr < 3.2), rot: hash(n2 * 23 + j * 3 + cc) * 6.28, seed: n2 * 31 + j * 7 + cc });
+            }
+            fr += .2 + .42 * hash(n2 * 51 + j); if (fr > .97) break;
+          }
+          for (var tj = 0; tj < 2; tj++) { if (hash(n2 * 61 + tj) < .35) continue;
+            var tq = at(st, st.len * (.3 + .4 * tj + .1 * hash(n2 * 67 + tj))), ta = upAng(Math.atan2(tq[3], tq[2]) + (tj ? 1 : -1) * (.55 + .25 * hash(n2 * 71 + tj))), tl = 10 + 14 * hash(n2 * 73 + tj);
+            var tend = [tq[0] + Math.cos(ta) * tl, tq[1] + Math.sin(ta) * tl];
+            m.shoots.push({ st: mk([[tq[0], tq[1]], [tq[0] + Math.cos(ta) * tl * .5, tq[1] + Math.sin(ta) * tl * .5 - 1], tend], 2.2, .9, 0), t0: t0 + (.15 + .1 * tj) * TS, w0: 2.2, w1: .9, n: 500 + n2 * 3 + tj });
+            m.fl.push({ x: tend[0], y: tend[1], t: t0 + .35 * TS, r: 1.6 + .6 * hash(n2 * 79 + tj), bud: true, rot: 0, seed: n2 * 83 + tj });
+          }
+          if (hash(n2 * 29) > .4) m.fl.push({ x: tip[0], y: tip[1], t: t0 + .4 * TS, r: 1.8, bud: true, rot: 0, seed: n2 });
         }
-        var bx = W * (.5 + (R(1) - .5) * .06), lean = c.P.lean, tr;
+        var lN = 0;
+        function limb(p0, ang, len, w0, w1, t0, dur, ink, dry) {
+          var n3 = S + lN++, pts = [[p0[0], p0[1]]], x = p0[0], y = p0[1];
+          for (var k = 0; k < 3; k++) {
+            var a = upAng(ang + (k % 2 ? -1 : 1) * (.28 + .2 * hash(n3 * 7 + k + 300))), sl = len / 3 * (.75 + .5 * hash(n3 * 13 + k + 301));
+            x += Math.cos(a) * sl; y += Math.sin(a) * sl; x = Math.max(W * .06, Math.min(W * .94, x)); pts.push([x, Math.max(H * .14, Math.min(y, pts[pts.length - 1][1] - 4))]);
+          }
+          var st = mk(pts, w0, w1, 0); m.wood.push({ st: st, w0: w0, w1: w1, t0: t0, dur: dur, ink: ink || .9, dry: dry || .55, n: 40 + n3 }); return st;
+        }
+        function branch(p0, ang, len, side, i, t0, dur, xlo, xhi) { // a limb that carries a title: four joints, each turning sharply
+          var pts = [[p0[0], p0[1]]], x = p0[0], y = p0[1];
+          for (var k = 0; k < 4; k++) {
+            var a = ang + (k % 2 ? -1 : 1) * (.32 + .16 * R(i * 5 + k)) - side * k * .1, sl = len / 4 * (.7 + .6 * R(i * 9 + k + 50));
+            x += Math.cos(a) * sl; y += Math.sin(a) * sl; x = Math.max(xlo, Math.min(xhi, x)); pts.push([x, Math.max(H * .2, Math.min(y, pts[pts.length - 1][1] - 6))]);
+          }
+          var st = mk(pts, 24, 3.2, 0); m.wood.push({ st: st, w0: 24, w1: 3.2, t0: t0, dur: dur, ink: .92, dry: .6, n: 10 + i });
+          for (var j = 0; j < 4; j++) { var fr = .2 + .2 * j + .08 * R(i * 7 + j + 90), q = at(st, st.len * fr); shoot(q[0], q[1], t0 + fr * dur, j % 2 ? 1 : -1, .9, [q[2], q[3]]); }
+          [.08, .45].forEach(function (u, j) { var q = at(st, st.len * u); m.moss.push([q[0] - q[3] * 6, q[1] + q[2] * 6 - 4, 3 + j, S + 120 + i * 3 + j, t0 + dur * (u + .1)]); });
+          m.tips.push({ st: st, side: side, i: i, t: t0 + dur, w1: 3.2 });
+          return st;
+        }
+        var bx = W * (.46 + .08 * (R(1) - .5)), lean = c.P.lean || 0, TW = 54 * (c.P.w || 54) / 60, tr, trunk;
         if (c.mode === "time") {
-          var top = H * .17; tr = [[bx - W * .03 * lean - W * .01, H + 40]];
-          for (var k = 1; k <= 6; k++) tr.push([bx + lean * W * .018 * k + (k % 2 ? 1 : -1) * W * (.012 + .016 * R(2 + k)), H + 40 - (H + 40 - top) * k / 6]);
-          var trunk = mk(tr, c.P.w * .8, 8, 1); m.wood.push({ st: trunk, w0: c.P.w * .8, w1: 8, t0: 0, dur: .62, dry: .5, n: 1 });
-          var flip = R(5) > .5 ? 1 : 0;
+          // the trunk goes up to near the top, turning at each joint; titles come out up it in their order
+          var J = 9; tr = [[bx - W * .03, H + 40]];
+          for (var k = 1; k <= J; k++) { var f = k / J; tr.push([bx + lean * W * .025 * k / 3 + (k % 2 ? 1 : -1) * W * (.008 + .022 * R(k + 10)) * (1 - .3 * f), H + 40 - (H + 40 - H * .1) * Math.pow(f, .92)]); }
+          trunk = mk(tr, TW, 7, 1); m.wood.push({ st: trunk, w0: TW, w1: 7, t0: 0, dur: .62, ink: 1, dry: .5, n: 1, trunk: 1 });
+          var flip = R(5) > .5 ? 1 : 0, LS = [1.35, .72, 1.1, .62, 1, .85], AS = [1.02, .5, .82, .4, .7, .6];
           c.items.forEach(function (it, i) {
-            var f = .3 + .58 * (n > 1 ? i / (n - 1) : .5), q = at(trunk, trunk.len * f), side = (i + flip) % 2 ? 1 : -1;
-            var ang = -Math.PI / 2 + side * (.95 + .3 * R(10 + i) - .35 * f), len = Math.min(W * .27, H * .42) * (.85 + .3 * R(20 + i)) * (1.1 - .3 * f);
-            var pts = [[q[0], q[1]]], x = q[0], y = q[1];
-            for (var j = 0; j < 3; j++) { var a = up(ang + (j % 2 ? -1 : 1) * side * (.22 + .2 * R(30 + i * 3 + j))), sl = len / 3 * (.8 + .4 * R(40 + i * 3 + j));
-              x = Math.max(W * .12, Math.min(W * .88, x + Math.cos(a) * sl)); y = Math.max(H * .2, Math.min(pts[pts.length - 1][1] - 5, y + Math.sin(a) * sl)); pts.push([x, y]); }
-            var w0 = 24 - 9 * f, t0 = .1 + .6 * f, st = mk(pts, w0, 2.8, 0);
-            m.wood.push({ st: st, w0: w0, w1: 2.8, t0: t0, dur: .2, dry: .6, n: 10 + i });
-            whip(at(st, st.len * .3), side, .9, 107 + i * 9, t0 + .08); whip(at(st, st.len * .55), -side, .8, 100 + i * 9, t0 + .12); whip(at(st, st.len * .8), side, .6, 104 + i * 9, t0 + .16);
-            m.tips.push({ st: st, side: side, i: i, t: t0 + .2, w1: 2.8 });
+            var f = .28 + .6 * (n > 1 ? i / (n - 1) : .5), q = at(trunk, trunk.len * f), side = (i + flip) % 2 ? 1 : -1, sh = (i + Math.floor(R(7) * 6)) % 6;
+            var len = Math.min(W * .36, H * .5) * LS[sh] * (1.15 - .4 * f) * (n > 4 ? .9 : 1.05), ang = -Math.PI / 2 + side * AS[sh] * (.9 + .25 * (1 - f));
+            branch(q, ang, len, side, i, .1 + .6 * f, .22, W * .1, W * .9);
           });
-          // the trunk's own limbs between, carrying only flowers, so the tree is not a diagram
-          [.15, .4, .65, .85, .97].forEach(function (f, j) { var q = at(trunk, trunk.len * f); whip(q, j % 2 ? 1 : -1, 1.1, 200 + j * 7, .12 + .6 * f); });
+          // limbs low on the trunk between the titled ones, alternating, each with a pair of shoots
+          [[.12, 1, .3, 1.15], [.2, -1, .26, 1.08], [.5, -1, .17, 1.0], [.72, 1, .12, .6]].forEach(function (L, i) {
+            var q = at(trunk, trunk.len * L[0]), side = L[1] * (flip ? -1 : 1), st = limb(q, -Math.PI / 2 + side * L[3], W * L[2] * (.85 + .3 * R(i + 311)), i < 2 ? 18 : 13, 1.8, .05 + .6 * L[0], i < 2 ? .25 : .14);
+            for (var j = 0; j < 2; j++) { var sq = at(st, st.len * (.4 + .4 * j)); shoot(sq[0], sq[1], .1 + .6 * L[0] + .06 * j, j % 2 ? -side : side, .7, [sq[2], sq[3]]); }
+          });
+          [.3, .45, .6, .7, .85, .97].forEach(function (f, i) { var q = at(trunk, trunk.len * f); shoot(q[0], q[1], .05 + .6 * f, i % 2 ? 1 : -1, i < 4 ? .8 : 1); });
         } else {
-          var fork = H * (.6 + .06 * R(3)); tr = [[bx - W * .02 * lean - W * .015, H + 40], [bx + W * .01, H * .84], [bx - W * .01 + lean * W * .02, fork]];
-          var tk = mk(tr, c.P.w, 24, 1); m.wood.push({ st: tk, w0: c.P.w, w1: 24, t0: 0, dur: .3, dry: .5, n: 1 });
-          var fp = tr[2];
+          // side by side: a short trunk to one fork, and from it the titled limbs open together like a fan
+          var fy = H * (.58 + .06 * R(3)); tr = [[bx - W * .02, H + 40]];
+          for (k = 1; k <= 4; k++) tr.push([bx + lean * W * .02 * k + (k % 2 ? 1 : -1) * W * (.01 + .018 * R(k + 10)), H + 40 - (H + 40 - fy) * k / 4]);
+          trunk = mk(tr, TW * 1.1, 22, 1); m.wood.push({ st: trunk, w0: TW * 1.1, w1: 22, t0: 0, dur: .3, ink: 1, dry: .5, n: 1, trunk: 1 });
+          var fp = tr[4];
           c.items.forEach(function (it, i) {
-            var u = n > 1 ? i / (n - 1) : .5, ang = -Math.PI + .42 + (Math.PI - .84) * u + (R(10 + i) - .5) * .12;
-            var len = H * (.4 + .1 * R(20 + i)) * (1 + .5 * Math.abs(Math.cos(ang))), pts = [[fp[0] + Math.cos(ang) * 8, fp[1] + 4]], x = pts[0][0], y = pts[0][1], side = Math.cos(ang) < 0 ? -1 : 1;
-            for (var j = 0; j < 3; j++) { var a = up(ang + (j % 2 ? -1 : 1) * (.2 + .16 * R(30 + i * 3 + j)) - side * j * .06), sl = len / 3 * (.8 + .4 * R(40 + i * 3 + j));
-              x = Math.max(W * .1, Math.min(W * .9, x + Math.cos(a) * sl)); y = Math.max(H * .2, Math.min(pts[pts.length - 1][1] - 4, y + Math.sin(a) * sl)); pts.push([x, y]); }
-            var w0 = 22 - 4 * Math.abs(u - .5), t0 = .26 + .03 * i, st = mk(pts, w0, 2.8, 0);
-            m.wood.push({ st: st, w0: w0, w1: 2.8, t0: t0, dur: .42, dry: .6, n: 10 + i });
-            whip(at(st, st.len * .22), side, .9, 107 + i * 9, t0 + .2); whip(at(st, st.len * .5), -side, .8, 100 + i * 9, t0 + .3); whip(at(st, st.len * .76), side, .65, 104 + i * 9, t0 + .36);
-            m.tips.push({ st: st, side: side, i: i, t: t0 + .42, w1: 2.8 });
+            var u = n > 1 ? i / (n - 1) : .5, side = u < .5 ? -1 : 1, ang = -Math.PI + .5 + (Math.PI - 1) * u + (R(i + 20) - .5) * .14;
+            var len = H * (.42 + .1 * R(i + 30)) * (1 + .45 * Math.abs(Math.cos(ang)));
+            branch([fp[0] + Math.cos(ang) * 6, fp[1] + 6], ang, len, side, i, .26 + .025 * i, .42, W * .08, W * .92);
           });
+          [[.35, 1, .2, 1.1], [.55, -1, .18, 1.0]].forEach(function (L, i) {
+            var q = at(trunk, trunk.len * L[0]), st = limb(q, -Math.PI / 2 + L[1] * L[3], W * L[2], 14, 1.8, .1 + .3 * L[0], .2);
+            for (var j = 0; j < 2; j++) { var sq = at(st, st.len * (.45 + .4 * j)); shoot(sq[0], sq[1], .2 + .1 * j, j % 2 ? -L[1] : L[1], .7, [sq[2], sq[3]]); }
+          });
+          [.5, .8].forEach(function (f, i) { var q = at(trunk, trunk.len * f); shoot(q[0], q[1], .25 * f, i % 2 ? 1 : -1, .8); });
         }
-        // flowers kept 疏朗
-        m.fl = m.fl.filter(function (f, i, A) { for (var q = 0; q < i; q++) if (!A[q].gone && Math.hypot(A[q].x - f.x, A[q].y - f.y) < (A[q].r + f.r) * .7) { f.gone = 1; return false; } return true; });
+        [.1, .2, .32, .44, .56, .68, .8].forEach(function (u, i) { var q = at(trunk, trunk.len * u); m.moss.push([q[0] + (i % 2 ? 1 : -1) * (12 + 8 * hash(i + 80 + S)), q[1], 4 + Math.floor(4 * hash(i + 81 + S)), 70 + i + S, (c.mode === "time" ? .62 : .3) * u + .05]); });
+        // keep the blossom 疏朗, as on the old tree
+        m.fl = m.fl.filter(function (f, i, A) { var cn = 0;
+          for (var q = 0; q < i; q++) { var g2 = A[q]; if (g2.gone) continue; var d = Math.hypot(g2.x - f.x, g2.y - f.y);
+            if (d < (f.r + g2.r) * .55) { f.gone = 1; return false; } if (!g2.bud && d < 34) cn++; }
+          if (!f.bud && cn >= 2) { f.gone = 1; return false; } return true; });
         return m;
       }
       function drawCat(m, gT) {
-        m.wood.forEach(function (w) { brush(w.st, w.w0, w.w1, .95, sdOf(m) + w.n, (gT - w.t0) / w.dur, w.dry); });
-        m.wood.forEach(function (w, i) { var f = (gT - w.t0) / w.dur - .2; if (f > 0) snowOn(w.st, f, i ? 2.4 : 3.6, sdOf(m) + i); });
-        if (gT > .5) [.15, .35, .55].forEach(function (u, i) { var q = at(m.wood[0].st, m.wood[0].st.len * u); moss(q[0] + (i % 2 ? 16 : -16), q[1], 5, sdOf(m) + i); });
-        m.whips.forEach(function (w) { brush(w.st, w.w0, w.w1, .85, sdOf(m) * 3 + w.n, (gT - w.t0) / w.dur, .45); });
-        m.fl.forEach(function (f) { var o = (gT - f.t) / .12; if (f.bud) bud(f.x, f.y, f.r, o); else blossom(f.x, f.y, f.r, o, f.rot, f.seed); });
+        var TS = .45;
+        m.wood.forEach(function (w) { if (w.trunk) { var f = (gT - w.t0) / w.dur; if (f > 0) brush(w.st, w.w0, w.w1, w.ink, sdOf(m) + w.n, f, w.dry); } });
+        m.wood.forEach(function (w) { if (!w.trunk) { var f = (gT - w.t0) / w.dur; if (f > 0) brush(w.st, w.w0, w.w1, w.ink, sdOf(m) + w.n, f, w.dry); } });
+        m.shoots.forEach(function (sh) { var f = (gT - sh.t0) / (.3 * TS); if (f > 0) brush(sh.st, sh.w0, sh.w1 || 1.2, .85, 60 + sh.n, f, .45); });
+        m.moss.forEach(function (q) { if (gT > q[4]) moss(q[0], q[1], q[2], q[3]); });
+        m.fl.forEach(function (fl) { var o = (gT - fl.t) / (.25 * TS); if (fl.bud) bud(fl.x, fl.y, fl.r, o); else blossom(fl.x, fl.y, fl.r, o, fl.rot, fl.seed); });
       }
       function sdOf(m) { return m.c.seed * 5; }
+      // the same tree, seen from the path: drawn small into a canvas of its own, cropped to its crown
+      function catSprite(m) {
+        var x0 = 1e9, x1 = -1e9, y0 = 1e9;
+        m.wood.concat(m.shoots).forEach(function (w) { w.st.p.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); }); });
+        m.fl.forEach(function (f) { x0 = Math.min(x0, f.x - f.r); x1 = Math.max(x1, f.x + f.r); y0 = Math.min(y0, f.y - f.r); });
+        x0 -= 24; x1 += 24; y0 -= 24; var y1 = H + 6, bw = x1 - x0, bh = y1 - y0, K = Math.min(1.6, 1000 / bh);
+        var c = document.createElement("canvas"); c.width = Math.round(bw * K); c.height = Math.round(bh * K);
+        var sg = g, sD = DPR, sw = lay.width, sh = lay.height;
+        g = c.getContext("2d"); DPR = K; lay.width = c.width; lay.height = c.height; g.setTransform(K, 0, 0, K, -x0 * K, -y0 * K); bT = [1, -x0, -y0];
+        drawCat(m, 9); bT = null; g = sg; DPR = sD; lay.width = sw; lay.height = sh;
+        var b = document.createElement("canvas"); b.width = Math.round(c.width / 2); b.height = Math.round(c.height / 2); var bg = b.getContext("2d"); bg.filter = "blur(4px)"; bg.drawImage(c, 0, 0, b.width, b.height);
+        return { c: c, b: b, bx: (m.wood[0].st.p[0][0] - x0) / bw, ar: bw / bh, hf: bh / H, marks: [] };
+      }
       // the limb a title grows into: out of the tip it keeps its way a little, then turns outward and up
       function buildExt(m, i) {
         var tp = m.tips[i], e = at(tp.st, tp.st.len), side = tp.side, c = m.c, it = c.items[i];
