@@ -50,7 +50,7 @@
 </svg></div>
 
   {{/* ---------- first screen: the painting, the name as a colophon ---------- */}}
-  <header class="bk-hero" id="top" data-fig="cube">
+  <header class="bk-hero" id="top" data-fig="land">
     <div class="bk-title">
       <h1 class="bk-name">{{ $author.Title }}</h1>
       <p class="bk-role">{{ $author.Params.role }}</p>
@@ -173,7 +173,7 @@
   </section>
 
   {{/* ---------- V. teaching, education and honors ---------- */}}
-  <section class="bk-sheet" id="teaching" data-fig="sphere">
+  <section class="bk-sheet" id="teaching" data-fig="land">
     <div class="bk-rail"><span class="bk-no" data-n="05">{{ index $nums 4 }}</span><h2>{{ index $L "teaching" }}</h2></div>
     <div class="bk-col">
       <h4 class="bk-sub">{{ index $L "education" }}</h4>
@@ -352,7 +352,31 @@
       shapes.disc = disc.map(function (p) { return [p[0] * 1.1, 0, p[1] * 1.1]; }); // lying flat, turning like a record
       var sph = []; for (n = 0; n < N; n++) { var yy = 1 - (n + .5) / N * 2, r2 = Math.sqrt(1 - yy * yy), t2 = n * 2.39996; sph.push([Math.cos(t2) * r2 * .9, yy * .9, Math.sin(t2) * r2 * .9]); }
       shapes.sphere = sph;
+      // land: the ink landscape itself, eleven ridgelines of dots from far to near
+      var land = [];
+      for (var r = 0; r < 11; r++) {
+        var t = r / 10, ph = Math.sin(r * 1.7) * .6;
+        for (var c = 0; c < 121; c++) {
+          var x = -2.4 + 4.8 * c / 120, h = 0;
+          [[-1.7, .45, .5], [-.6, .4, .9], [.4, .5, .65], [1.5, .35, .8], [2.3, .4, .45]].forEach(function (pk) { h += pk[2] * Math.exp(-Math.pow((x - pk[0] - ph) / pk[1], 2)); });
+          h += .05 * Math.sin(x * 13 + r) + .03 * Math.sin(x * 29 + r * 2.3);
+          h *= (1.25 - .7 * t);
+          land.push([x, -h + t * .55 - .05, 1 - 2 * t]);
+        }
+      }
+      shapes.land = land;
+      // where each shape sits on screen; the land is wide and still, the objects turn
+      var VIEW = {
+        land:   { cx: .5,  cy: .8, sc: .25, pitch: -.1, spin: 0 },
+        cube:   { cx: .74, cy: .5,  sc: .28, pitch: -.62, spin: 1 },
+        slices: { cx: .74, cy: .5,  sc: .28, pitch: -.62, spin: 1 },
+        hyper:  { cx: .74, cy: .5,  sc: .28, pitch: -.62, spin: 1 },
+        disc:   { cx: .74, cy: .5,  sc: .28, pitch: -.62, spin: 1 },
+        sphere: { cx: .74, cy: .5,  sc: .28, pitch: -.62, spin: 1 }
+      };
+      var vFrom = Object.assign({}, VIEW.land), vTo = VIEW.land, vCur = Object.assign({}, VIEW.land);
       var LABEL = {
+        land: ["∂Ω", document.documentElement.lang.indexOf("zh") === 0 ? "山水，由点而成" : "a landscape, made of points"],
         cube: ["T ∈ ℝ¹¹ˣ¹¹ˣ¹¹", document.documentElement.lang.indexOf("zh") === 0 ? "三阶张量" : "a third-order tensor"],
         slices: ["T(:, :, k)", document.documentElement.lang.indexOf("zh") === 0 ? "正面切片" : "frontal slices"],
         hyper: ["H = (V, E)", document.documentElement.lang.indexOf("zh") === 0 ? "超图：一篇论文连起多位作者" : "a hypergraph: one paper, many authors"],
@@ -360,14 +384,14 @@
         sphere: ["S²", document.documentElement.lang.indexOf("zh") === 0 ? "收束" : "closing"]
       };
       var lab = document.querySelector(".bk-fig-label"), labK = lab.querySelector(".bk-fig-k"), labV = lab.querySelector(".bk-fig-v");
-      var cur = shapes.cube.map(function (p) { return p.slice(); }), from = cur.map(function (p) { return p.slice(); }), to = shapes.cube, tStart = 0, name = "cube";
+      var cur = shapes.land.map(function (p) { return p.slice(); }), from = cur.map(function (p) { return p.slice(); }), to = shapes.land, tStart = 0, name = "land";
       var delay = []; for (n = 0; n < N; n++) delay.push(R());
       function setShape(nm) {
         if (nm === name || !shapes[nm]) return;
-        name = nm; from = cur.map(function (p) { return p.slice(); }); to = shapes[nm]; tStart = performance.now();
+        name = nm; from = cur.map(function (p) { return p.slice(); }); to = shapes[nm]; tStart = performance.now(); vFrom = Object.assign({}, vCur); vTo = VIEW[nm];
         labK.textContent = LABEL[nm][0]; labV.textContent = LABEL[nm][1]; if (root.dataset.art === "fusion") decode(labV, true);
       }
-      labK.textContent = LABEL.cube[0]; labV.textContent = LABEL.cube[1];
+      labK.textContent = LABEL.land[0]; labV.textContent = LABEL.land[1];
       var secs = [].slice.call(document.querySelectorAll("[data-fig]"));
       var mx = 0, my = 0; addEventListener("pointermove", function (e) { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; }, { passive: true });
       function size() { W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; }
@@ -378,7 +402,7 @@
         if (root.dataset.art !== "fusion") return;
         if (!W) size();
         // which chapter is at the reading line
-        var mid = innerHeight * .45, pick = "cube";
+        var mid = innerHeight * .45, pick = "land";
         secs.forEach(function (s) { var r = s.getBoundingClientRect(); if (r.top < mid) pick = s.dataset.fig; });
         setShape(pick);
         var T = Math.min(1, (now - tStart) / 1700);
@@ -386,10 +410,14 @@
           var tt = Math.max(0, Math.min(1, (T * 1.5 - delay[n] * .5))); tt = tt < .5 ? 4 * tt * tt * tt : 1 - Math.pow(-2 * tt + 2, 3) / 2;
           cur[n][0] = from[n][0] + (to[n][0] - from[n][0]) * tt; cur[n][1] = from[n][1] + (to[n][1] - from[n][1]) * tt; cur[n][2] = from[n][2] + (to[n][2] - from[n][2]) * tt;
         }
-        if (!reduce) yaw += .0016;
+        if (!reduce) yaw += .0016 * Math.max(.15, vCur.spin);
         pmx += (mx - pmx) * .05; pmy += (my - pmy) * .05;
-        var ya = yaw + pmx * .6, pa = -.62 + pmy * .4, cy = Math.cos(ya), sy = Math.sin(ya), cp = Math.cos(pa), sp = Math.sin(pa);
-        var narrow = innerWidth < 900, cx0 = (narrow ? .5 : .74) * W, cy0 = .5 * H, sc = Math.min(W * (narrow ? .9 : .5), H) * .28;
+        var TV = T < .5 ? 4 * T * T * T : 1 - Math.pow(-2 * T + 2, 3) / 2;
+        ["cx", "cy", "sc", "pitch", "spin"].forEach(function (key) { vCur[key] = vFrom[key] + (vTo[key] - vFrom[key]) * TV; });
+        var sp0 = vCur.spin, narrow = innerWidth < 900;
+        var ya = (yaw + pmx * .6) * sp0 + pmx * .12 * (1 - sp0), pa = vCur.pitch + pmy * (.06 + .34 * sp0), cy = Math.cos(ya), sy = Math.sin(ya), cp = Math.cos(pa), sp = Math.sin(pa);
+        var cx0 = (narrow ? .5 : vCur.cx) * W, cy0 = vCur.cy * H;
+        var sc = (Math.min(W * (narrow ? .9 : .5), H) * .28) * sp0 + (W * (narrow ? .42 : vCur.sc)) * (1 - sp0);
         g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
         g.globalCompositeOperation = "lighter";
         for (n = 0; n < N; n++) {
@@ -397,6 +425,7 @@
           var f = 4.6 / (4.6 + z), X = cx0 + x * sc * f, Y = cy0 + y * sc * f, d = (1 - z) / 2;
           var sz = (1.1 + 1.9 * d) * f, al = .35 + .65 * d;
           var u = (p[1] + 1) / 2; // lavender at the top, gold at the bottom
+          if (sp0 < .5) al *= .55 + .45 * d;
           g.fillStyle = "rgba(" + Math.round(201 + (232 - 201) * u) + "," + Math.round(182 + (196 - 182) * u) + "," + Math.round(255 - (255 - 120) * u) + "," + al.toFixed(3) + ")";
           g.fillRect(X - sz / 2, Y - sz / 2, sz, sz);
         }
