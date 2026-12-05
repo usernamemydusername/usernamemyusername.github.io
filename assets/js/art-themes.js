@@ -573,7 +573,7 @@
   var fxc = document.getElementById("art-fx"), fx = fxc && fxc.getContext("2d");
   var trail = [], links = [], sigs = [], leaf = [], dust = [], sparks = [];
   // two ways the pointer can draw constellations in the night sky; ?stars=trail|lit to compare
-  var STAR_FX = (function () { try { return new URLSearchParams(location.search).get("stars") || localStorage.getItem("art-star-fx") || "lit"; } catch (e) { return "lit"; } })();
+  var STAR_FX = (function () { try { return new URLSearchParams(location.search).get("stars") || localStorage.getItem("art-star-fx") || "trail"; } catch (e) { return "trail"; } })();
   function goldLeaf(x, y, spread, vy) {
     if (leaf.length > 220) leaf.shift();
     var sz = 1.6 + Math.pow(Math.random(), 2) * 5.5, pts = [], nv = 4 + Math.floor(Math.random() * 3);
@@ -813,7 +813,8 @@
     // boats and ripples only where there is water: the river opens low in the middle
     var onWater = y > H * 0.78 && x > W * 0.3 && x < W * 0.7;
     var list = (y < H * 0.35 ? REGIONS[0] : onWater ? ["shui", "zhou"] : ["shan", "mu", "mu", "yun"]).filter(function (g) {
-      return !((g === "ri" || g === "yue") && painted.some(function (p) { return p.g === "ri" || p.g === "yue"; }));
+      var has = function (k) { return painted.some(function (p) { return p.g === k; }); };
+      return !(g === "ri" && has("ri")) && !(g === "yu" && has("ri")) && !(g === "ri" && has("yu"));
     });
     return list[Math.floor(Math.random() * list.length)];
   }
