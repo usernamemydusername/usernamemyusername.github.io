@@ -53,7 +53,7 @@
     <div class="bk-title">
       <h1 class="bk-name">{{ $author.Title }}</h1>
       <p class="bk-role">{{ $author.Params.role }}</p>
-      <div class="bk-seal">{{ partial "art/seal.html" (dict "id" "hero-seal") }}{{ partial "art/seal-line.html" (dict "id" "hero-seal-l") }}</div>
+      <div class="bk-seal">{{ partial "art/seal.html" (dict "id" "hero-seal") }}</div>
     </div>
     <div class="bk-line">
       {{- with $author.Resources.GetMatch "avatar*" -}}
@@ -200,7 +200,7 @@
     </div>
   </section>
 
-  <div class="bk-end"><div class="bk-endseal">{{ partial "art/seal.html" (dict "id" "end-seal") }}{{ partial "art/seal-line.html" (dict "id" "end-seal-l") }}</div></div>
+  <div class="bk-end"><div class="bk-endseal">{{ partial "art/seal.html" (dict "id" "end-seal") }}</div></div>
 </div>
 <script>
   (function () {
@@ -275,41 +275,6 @@
         requestAnimationFrame(tick);
       })();
     }
-
-    /* ---------- 融 · Fusion: the page as a stack of glass slices you fly through ----------
-       Blocks below the middle of the screen wait further away, smaller and fainter; they come
-       up to the glass as they reach the reading line, then rush past the camera at the top. */
-    var blocks = [].slice.call(document.querySelectorAll(".bk-sheet .bk-reveal, .bk-sheet .bk-sub"));
-    var depthOn = false, tops = [];
-    // layout positions without our own transforms, so the effect never feeds back into itself
-    function measure() {
-      blocks.forEach(function (b) { b.style.transform = "none"; });
-      tops = blocks.map(function (b) { var r = b.getBoundingClientRect(); return [r.top + scrollY, r.height]; });
-      blocks.forEach(function (b) { b.style.transform = ""; });
-    }
-    measure(); addEventListener("resize", measure); addEventListener("load", measure);
-    document.querySelectorAll(".bk-proj").forEach(function (d) { d.addEventListener("toggle", function () { requestAnimationFrame(measure); }); });
-    if (document.fonts) document.fonts.ready.then(measure);
-    function depth() {
-      var on = root.dataset.art === "fusion" && !reduce;
-      if (!on) {
-        if (depthOn) { blocks.forEach(function (b) { b.style.transform = ""; b.style.opacity = ""; }); depthOn = false; }
-      } else {
-        depthOn = true;
-        var h = innerHeight;
-        blocks.forEach(function (b, i) {
-          var top = tops[i][0] - scrollY, ht = tops[i][1];
-          if (top + ht < -200 || top > h + 200) return;
-          var u = (top + Math.min(ht, h * .5) / 2) / h, z = 0, rx = 0, o = 1, y = 0;
-          if (u > .58) { var t = Math.min(1, (u - .58) / .42); t = t * t; z = -320 * t; rx = 10 * t; o = 1 - .72 * t; y = 40 * t; }
-          else if (u < .2) { var k = Math.min(1, (.2 - u) / .28); k = k * k; z = 160 * k; o = 1 - k; y = -20 * k; }
-          b.style.transform = "perspective(1000px) translate3d(0," + y.toFixed(1) + "px," + z.toFixed(1) + "px) rotateX(" + rx.toFixed(2) + "deg)";
-          b.style.opacity = o.toFixed(3);
-        });
-      }
-      requestAnimationFrame(depth);
-    }
-    requestAnimationFrame(depth);
 
     /* ---------- 融 · Fusion: headings decode out of symbols ---------- */
     var GLY = (document.documentElement.lang.indexOf("zh") === 0 ? "格物觀象張量超圖曲率∑∂⊗∇∫λΩπ∞⊕" : "∑∂⊗∇∫λΩπ∞⊕αβγΔΛΣΦΨ01").split("");
