@@ -685,7 +685,7 @@
     var reach = Math.max(170, Math.min(340, (W - 1100) / 2 + 160));
     function branch(x0, y0, ang, len, w0, twigs, born, jit) {
       var b0 = born == null ? old : born, gd = born == null ? 1 : 2200;
-      var main = plumLimb(angular(r, x0, y0, ang, len, 4, jit), w0, w0 * 0.2, b0, gd, r() * 10);
+      var main = plumLimb(Array.isArray(len) ? len : angular(r, x0, y0, ang, len, 4, jit), w0, w0 * 0.2, b0, gd, r() * 10);
       for (var i = 0; i < twigs; i++) {
         var u = 0.35 + i * (0.55 / twigs), p = main.pts[Math.floor(u * (main.pts.length - 1))], side = i % 2 ? 1 : -1;
         var ta0 = ang + side * (0.75 + r() * 0.35); if (Math.sin(ta0) > -0.2) ta0 = ang - side * (0.75 + r() * 0.35); if (Math.sin(ta0) > -0.2) ta0 = -Math.PI / 2 + (r() - 0.5) * 0.8;
@@ -695,7 +695,9 @@
       }
       [0.5, 0.78, 0.97].forEach(function (u, i) { var p = main.pts[Math.floor(u * (main.pts.length - 1))]; plumFlower(p[0] + (r() - 0.5) * 8, p[1] - 4 - r() * 3, born == null ? old : b0 + gd * u + 300, i === 2, r); });
     }
-    branch(-12, H * 0.82, -0.42, reach * 1.2, 20, 3, null, 0.45); // reaching in from the lower left, low and easy rather than steep
+    // reaching in from the lower left: rises, turns at an elbow (折角), then runs on low and nearly level
+    var ex = Math.max(150, Math.min(W * 0.2, reach * 1.25));
+    branch(-12, H * 0.82, -0.6, [[-12, H * 0.82], [ex * 0.3, H * 0.715], [ex * 0.58, H * 0.665], [ex * 0.7, H * 0.615], [ex * 0.84, H * 0.625], [ex, H * 0.592]], 20, 3);
     // reaching in from the upper right; the first time the page opens it grows in like a stroke being painted
     branch(W + 12, H * 0.42, Math.PI - 0.38, reach * 1.05, 16, 3, plumIntro ? null : now() + 500); plumIntro = true;
     plum.limbs.forEach(function (l) { l.base = true; }); plum.flowers.forEach(function (f) { f.base = true; });
