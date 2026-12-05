@@ -165,6 +165,9 @@
 
   {{/* ---------- II. research: one entry per research position ---------- */}}
   <section class="bk-sheet" id="research">
+    {{- range $author.Params.education -}}{{- $es := time .date_start -}}{{- $ee := time .date_end -}}
+    <i class="bk-edu" hidden data-s="{{ add $es.Year (div (float $es.YearDay) 366.0) }}" data-e="{{ add $ee.Year (div (float $ee.YearDay) 366.0) }}" data-n="{{ .institution }}"></i>
+    {{- end }}
     <div class="bk-rail"><span class="bk-no">{{ index $nums 1 }}</span><h2>{{ index $L "research" }}</h2></div>
     <div class="bk-col">
       {{- range $author.Params.work -}}
@@ -172,7 +175,8 @@
         {{- $lines := split (strings.TrimSpace .summary) "\n" -}}
         {{- $head := index $lines 0 -}}
         {{- $rest := after 1 $lines -}}
-        <article class="bk-entry bk-reveal">
+        {{- $ds := time .date_start -}}
+        <article class="bk-entry bk-reveal" data-s="{{ add $ds.Year (div (float $ds.YearDay) 366.0) }}"{{ with .date_end }}{{ $de := time . }} data-e="{{ add $de.Year (div (float $de.YearDay) 366.0) }}"{{ end }}>
           <div class="bk-when">{{ (time .date_start).Year }} — {{ with .date_end }}{{ (time .).Year }}{{ else }}{{ index $L "now" }}{{ end }}</div>
           <div class="bk-what">
             <h3>{{ $head | replaceRE "[,，]\\s*(advised by|指导教授).*$" "" }}</h3>
@@ -199,7 +203,7 @@
           {{- $venue := $p.Params.publication_short | default $p.Params.publication -}}
           {{- if $zh -}}{{- with $p.Params.publication_short_zh -}}{{- $venue = . -}}{{- end -}}{{- end -}}
           {{- if eq $p.Section "submitted-papers" -}}{{- $venue = printf "%s · %s" $venue (cond $zh "在审" "Under review") -}}{{- end -}}
-          <li class="bk-paper bk-reveal">
+          <li class="bk-paper bk-reveal" data-y="{{ add $y (div (float $p.Date.YearDay) 366.0) }}" data-k="{{ cond (findRE "(?i)hypergraph|超图" $p.Title | len | lt 0) "h" (cond (findRE "(?i)tensor|t-product|multilinear|t-svd|compressible|张量" $p.Title | len | lt 0) "t" "o") }}">
             <span class="bk-py">{{ if ne $y $prev }}{{ $y }}{{ end }}</span>
             <span class="bk-pn">{{ printf "%02d" (add $i 1) }}</span>
             <span class="bk-pt"><a href="{{ $url }}"{{ if hasPrefix $url "http" }} target="_blank" rel="noopener"{{ end }}>{{ $p.Title }}<i class="bk-arr" aria-hidden="true">↗</i></a>
@@ -493,6 +497,259 @@
     function seekSync() { if (root.dataset.art === "shanshui" && innerWidth > 900) { buildSeek(); if (seek) seek.measure(); } else if (seek) seek.leave(); }
     addEventListener("load", seekSync); setTimeout(seekSync, 400);
     new MutationObserver(function () { setTimeout(seekSync, 60); }).observe(root, { attributes: true, attributeFilter: ["data-art"] });
+
+
+    /* ---------- 雪 · 寻梅: the research timeline is a plum branch growing upward ----------
+       Scrolling through the section grows one ink plum from the bottom of the
+       page to the top: the trunk is the years (UNC from 2021, Yale from 2025),
+       each research line puts out a side branch in the year it began, and each
+       paper opens as a red blossom on its branch. Lines still going end in a bud.
+       Strokes are painted with a bristle brush: several hairs per stroke, each
+       dropping out here and there (飞白), heavier where the brush is pressed. */
+    var mei = document.getElementById("research");
+    if (mei && mei.querySelector(".bk-edu")) (function () {
+      var stage = null, cv, g, labels, W = 0, H = 0, DPR = Math.min(2, devicePixelRatio || 1), built = false, lastY = -1;
+      var Y0 = 2020.9, Y1 = 2027.05, model = null;
+      function hash(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+      function vnoise(x, sd) { var i = Math.floor(x), t = x - i; t = t * t * (3 - 2 * t); return hash(i + sd * 57.3) * (1 - t) + hash(i + 1 + sd * 57.3) * t; }
+      function yr(y) { // the quiet early years take less height than the busy recent ones
+        var K = [[2020.9, .97], [2024.0, .66], [2025.6, .44], [2027.05, .1]];
+        for (var i = 1; i < K.length; i++) if (y <= K[i][0] || i === K.length - 1) { var t = (y - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); return H * (K[i - 1][1] + (K[i][1] - K[i - 1][1]) * t); }
+      }
+      function poly(pts) { // cumulative lengths
+        var L = [0]; for (var i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+        return { p: pts, L: L, len: L[L.length - 1] };
+      }
+      function resample(pts, step) { // smooth a few control points into a dense, slightly wavering line
+        var out = [];
+        for (var i = 0; i < pts.length - 1; i++) {
+          var a = pts[i], b = pts[i + 1], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+          for (var k = 0; k < n; k++) { var t = k / n; out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+        }
+        out.push(pts[pts.length - 1]);
+        for (var r = 0; r < 2; r++) for (var j = 1; j < out.length - 1; j++) { out[j] = [(out[j - 1][0] + out[j][0] * 2 + out[j + 1][0]) / 4, (out[j - 1][1] + out[j][1] * 2 + out[j + 1][1]) / 4]; }
+        return out;
+      }
+      function at(st, d) { // point and tangent at distance d
+        var L = st.L, p = st.p, i = 1; while (i < L.length - 1 && L[i] < d) i++;
+        var t = (d - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]), a = p[i - 1], b = p[i];
+        var dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1;
+        return [a[0] + dx * t, a[1] + dy * t, dx / n, dy / n];
+      }
+      // a brush stroke, w0 → w1 wide, frac of its length shown. The body is a tapered shape with
+      // ragged edges and a darker core; dry streaks are then wiped out of it along the stroke (飞白).
+      var lay = document.createElement("canvas"), lg = lay.getContext("2d"), grain = null;
+      (function () { var c = document.createElement("canvas"); c.width = c.height = 192; var x = c.getContext("2d"), id = x.createImageData(192, 192);
+        for (var i = 0; i < id.data.length; i += 4) { var r = Math.random(); id.data[i + 3] = r < .08 ? 50 + r * 1200 : 0; }
+        x.putImageData(id, 0, 0); grain = lg.createPattern(c, "repeat"); })();
+      function brush(st, w0, w1, ink, seed, frac, dry) {
+        if (frac <= 0) return;
+        var D = st.len * Math.min(1, frac), step = 2, L = [], R = [], C = [];
+        for (var d = 0; d <= D; d += step) {
+          var q = at(st, d), s = d / st.len, w = (w1 + (w0 - w1) * Math.pow(1 - s, .8)) * (1 + .22 * (vnoise(d / 40, seed) - .5)) * (frac < 1 ? Math.pow(Math.min(1, (D - d) / (w0 * 1.6) + .08), .55) : 1);
+          var wl = w / 2 * (1 + .3 * (vnoise(d / 7, seed + 1) - .5)), wr = w / 2 * (1 + .3 * (vnoise(d / 7, seed + 2) - .5));
+          L.push([q[0] - q[3] * wl, q[1] + q[2] * wl]); R.push([q[0] + q[3] * wr, q[1] - q[2] * wr]); C.push([q[0], q[1], q[2], q[3], w]);
+        }
+        if (C.length < 2) return;
+        lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, lay.width, lay.height); lg.setTransform(DPR, 0, 0, DPR, 0, 0);
+        lg.globalCompositeOperation = "source-over";
+        function shape(k, alpha) {
+          lg.fillStyle = "rgba(24,21,19," + alpha + ")"; lg.beginPath();
+          for (var i = 0; i < C.length; i++) { var c = C[i], x = c[0] + (L[i][0] - c[0]) * k, y = c[1] + (L[i][1] - c[1]) * k; i ? lg.lineTo(x, y) : lg.moveTo(x, y); }
+          for (var j = C.length - 1; j >= 0; j--) { var c2 = C[j]; lg.lineTo(c2[0] + (R[j][0] - c2[0]) * k, c2[1] + (R[j][1] - c2[1]) * k); }
+          lg.closePath(); lg.fill();
+        }
+        // the body in short pieces, each a slightly different depth of ink, darker toward the middle
+        var n = C.length, piece = 14;
+        for (var i0 = 0; i0 < n - 1; i0 += piece) {
+          var i1 = Math.min(n - 1, i0 + piece), tone = ink * (.66 + .3 * vnoise(i0 * step / 90, seed + 5));
+          [[1, tone], [.5, tone * .28]].forEach(function (kk) {
+            var k = kk[0]; lg.fillStyle = "rgba(22,19,17," + kk[1].toFixed(3) + ")"; lg.beginPath();
+            for (var i = i0; i <= i1; i++) { var c = C[i], x = c[0] + (L[i][0] - c[0]) * k, y = c[1] + (L[i][1] - c[1]) * k; i === i0 ? lg.moveTo(x, y) : lg.lineTo(x, y); }
+            for (var j = i1; j >= i0; j--) { var c2 = C[j]; lg.lineTo(c2[0] + (R[j][0] - c2[0]) * k, c2[1] + (R[j][1] - c2[1]) * k); }
+            lg.closePath(); lg.fill();
+          });
+        }
+        // pressed start of the stroke
+        var c0 = C[0]; lg.fillStyle = "rgba(20,17,15," + (.45 * ink) + ")"; lg.beginPath(); lg.ellipse(c0[0], c0[1], c0[4] * .6, c0[4] * .5, Math.atan2(c0[3], c0[2]), 0, 6.283); lg.fill();
+        // dry brush: long thin streaks wiped out along the edges and toward the tail, then paper grain
+        lg.globalCompositeOperation = "destination-out"; lg.lineCap = "round";
+        for (var h = 0; h < 9; h++) {
+          var off = (hash(seed * 5 + h) * 2 - 1) * .92, edge = Math.abs(off), down = false;
+          lg.lineWidth = .5 + 1.1 * hash(seed + h * 7); lg.strokeStyle = "rgba(0,0,0," + (.35 + .5 * hash(h + seed)) + ")"; lg.beginPath();
+          for (var i2 = 0; i2 < n; i2++) {
+            var c3 = C[i2], s3 = (i2 * step) / st.len, th = dry * (Math.max(0, s3 - .45) * 1.3 + edge * .45);
+            var cut = vnoise(i2 * step / (60 + 50 * hash(h)), seed * 11 + h) < th;
+            var px = c3[0] - c3[3] * off * c3[4] / 2, py = c3[1] + c3[2] * off * c3[4] / 2;
+            if (!cut) { if (down) { lg.stroke(); lg.beginPath(); down = false; } continue; }
+            if (!down) { lg.moveTo(px, py); down = true; } else lg.lineTo(px, py);
+          }
+          if (down) lg.stroke();
+        }
+        if (grain) { lg.save(); lg.setTransform(1, 0, 0, 1, 0, 0); lg.fillStyle = grain; lg.fillRect(0, 0, lay.width, lay.height); lg.restore(); }
+        lg.globalCompositeOperation = "source-over";
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(lay, 0, 0); g.restore();
+      }
+      function snowOn(st, frac, thick, seed) { // snow lying along the upper edge of a stroke
+        var D = st.len * Math.min(1, frac);
+        g.save(); g.lineCap = "round"; g.shadowColor = "rgba(90,110,130,.35)"; g.shadowBlur = 2; g.shadowOffsetY = 1;
+        g.strokeStyle = "rgba(255,255,255,.96)";
+        var down = false; g.beginPath();
+        for (var d = 0; d <= D; d += 3) {
+          var q = at(st, d), flat = Math.abs(q[2]), nx = q[3], ny = -q[2]; if (ny > 0) { nx = -nx; ny = -ny; }
+          var on = flat > .35 && vnoise(d / 22, seed) > .32;
+          if (!on) { if (down) { g.stroke(); g.beginPath(); down = false; } continue; }
+          var x = q[0] + nx * (st.w(d) / 2), y = q[1] + ny * (st.w(d) / 2) + 0.5;
+          if (!down) { g.moveTo(x, y); down = true; } else g.lineTo(x, y);
+        }
+        g.lineWidth = thick; if (down) g.stroke(); g.restore();
+      }
+      function blossom(x, y, r, open, rot, seed) { // a red plum in the boneless manner: soft petals, fine stamens
+        if (open <= 0) return;
+        var k = Math.min(1, open), rr = r * (.35 + .65 * k), np = hash(seed) < .25 ? 3 : 5;
+        for (var i = 0; i < np; i++) {
+          var a = rot + i * 6.283 / 5 + (hash(seed + i) - .5) * .3, pr = rr * (.48 + .14 * hash(seed * 2 + i)), px = x + Math.cos(a) * rr * .6, py = y + Math.sin(a) * rr * .6;
+          var gr = g.createRadialGradient(px - Math.cos(a) * pr * .3, py - Math.sin(a) * pr * .3, pr * .05, px, py, pr);
+          gr.addColorStop(0, "rgba(226,108,96," + (.3 * k) + ")"); gr.addColorStop(.7, "rgba(196,46,40," + (.5 * k) + ")"); gr.addColorStop(1, "rgba(190,40,36," + (.08 * k) + ")");
+          g.fillStyle = gr; g.beginPath(); g.ellipse(px, py, pr, pr * .92, a, 0, 6.283); g.fill();
+        }
+        if (k < .7) return;
+        g.strokeStyle = "rgba(60,30,22,.55)"; g.lineWidth = .5; g.fillStyle = "rgba(50,26,18,.7)";
+        for (var j = 0; j < 6; j++) {
+          var b = rot + j * 1.05 + hash(seed + j) * .5, l = rr * (.38 + hash(seed * 3 + j) * .22), ex = x + Math.cos(b) * l, ey = y + Math.sin(b) * l;
+          g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(b + .3) * l * .5, y + Math.sin(b + .3) * l * .5, ex, ey); g.stroke(); g.beginPath(); g.arc(ex, ey, .75, 0, 6.283); g.fill();
+        }
+        g.fillStyle = "rgba(220,196,120,.75)"; g.beginPath(); g.arc(x, y, rr * .1, 0, 6.283); g.fill();
+      }
+      function bud(x, y, r, open) {
+        if (open <= 0) return;
+        var k = Math.min(1, open);
+        g.fillStyle = "rgba(170,30,28," + (.85 * k) + ")"; g.beginPath(); g.ellipse(x, y, r * k, r * 1.2 * k, 0, 0, 6.283); g.fill();
+        g.fillStyle = "rgba(24,20,18," + (.8 * k) + ")"; g.beginPath(); g.ellipse(x, y + r * .9, r * .7 * k, r * .45 * k, 0, 0, 6.283); g.fill();
+      }
+      function moss(x, y, n, seed) {
+        g.fillStyle = "rgba(14,12,10,.85)";
+        for (var i = 0; i < n; i++) { var a = hash(seed + i) * 6.283, d = 3 + hash(seed * 2 + i) * 9;
+          g.beginPath(); g.ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d * .6, 1 + hash(seed + i * 3) * 1.6, .7 + hash(seed + i * 5), a, 0, 6.283); g.fill(); }
+      }
+      function mk(pts, w0, w1) { var st = poly(resample(pts, 6)); st.w = function (d) { var s = d / st.len; return w1 + (w0 - w1) * Math.pow(1 - s, .85); }; return st; }
+
+      function build() {
+        var rail = mei.querySelector(".bk-rail");
+        stage = document.createElement("div"); stage.className = "bk-mei";
+        stage.innerHTML = '<div class="bk-mei__pin"><canvas></canvas><div class="bk-mei__labels"></div><div class="bk-mei__ti">' + rail.innerHTML + '</div><div class="bk-mei__ba"></div></div>';
+        mei.appendChild(stage);
+        cv = stage.querySelector("canvas"); g = cv.getContext("2d"); labels = stage.querySelector(".bk-mei__labels");
+        built = true; layout();
+      }
+      function layout() {
+        if (!built) return;
+        var pin = stage.querySelector(".bk-mei__pin"); W = pin.clientWidth; H = pin.clientHeight;
+        cv.width = lay.width = W * DPR; cv.height = lay.height = H * DPR; cv.style.width = W + "px"; cv.style.height = H + "px"; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+        var edu = [].slice.call(mei.querySelectorAll(".bk-edu")).map(function (e) { return { s: +e.dataset.s, e: +e.dataset.e, n: e.dataset.n }; }).sort(function (a, b) { return a.s - b.s; });
+        var res = [].slice.call(mei.querySelectorAll(".bk-entry")).map(function (a) { return { s: +a.dataset.s, e: a.dataset.e ? +a.dataset.e : null, el: a, t: a.querySelector("h3").textContent.trim() }; }).sort(function (a, b) { return a.s - b.s; });
+        var papers = [].slice.call(document.querySelectorAll("#papers .bk-paper")).map(function (p) { var a = p.querySelector(".bk-pt a"); return { y: +p.dataset.y, k: p.dataset.k, t: a ? a.firstChild.textContent.trim() : "", u: a ? a.getAttribute("href") : "" }; });
+        // trunk: angular, the way plum wood turns ("女"字 bends), from below the bottom edge to near the top
+        var bx = W * .4, tr = [[bx - W * .03, H + 40]], yrs = [2021.5, 2022.9, 2023.9, 2024.6, 2025.25, 2025.75, 2026.3, 2026.75, Y1 - .02];
+        var dxs = [.03, -.012, .022, -.02, .006, .03, .012, .026, .018];
+        yrs.forEach(function (y, i) { tr.push([bx + W * dxs[i], yr(y)]); });
+        var trunk = mk(tr, 36, 5);
+        function trunkAt(y) { // point on the trunk at a given year
+          var best = 0, bd = 1e9; for (var d = 0; d <= trunk.len; d += 4) { var q = at(trunk, d), dd = Math.abs(q[1] - yr(y)); if (dd < bd) { bd = dd; best = d; } }
+          return [at(trunk, best), best];
+        }
+        var branches = [];
+        res.forEach(function (r, i) {
+          var side = i % 2 ? 1 : -1, base = trunkAt(r.s + .05 + i * .12), p0 = base[0];
+          var end = r.e || Y1, dur = Math.max(.6, end - r.s), len = Math.min(W * .34, H * (.24 + .08 * dur)) * (.85 + .3 * hash(i + 1));
+          var ang = (side > 0 ? -1 : -1) * (Math.PI / 2) + side * (.62 + .18 * hash(i + 9)); // up and out
+          var pts = [[p0[0], p0[1]]], x = p0[0], y = p0[1], seg = 3;
+          for (var k = 0; k < seg; k++) { var a = ang + (k % 2 ? -1 : 1) * (.18 + .1 * hash(i * 5 + k)) - side * k * .12; x += Math.cos(a) * len / seg; y += Math.sin(a) * len / seg; pts.push([x, Math.max(H * .19, Math.min(y, pts[pts.length - 1][1] - 6))]); }
+          var st = mk(pts, 16, 2.4), twigs = [];
+          for (var t = 0; t < 2; t++) { var d = st.len * (.35 + .3 * t), q = at(st, d), ta = Math.atan2(q[3], q[2]) - side * (.7 + .2 * hash(i + t)), tl = 26 + 22 * hash(i * 3 + t);
+            var tpts = [[q[0], q[1]], [q[0] + Math.cos(ta) * tl * .55, q[1] + Math.sin(ta) * tl * .55], [q[0] + Math.cos(ta - side * .2) * tl, q[1] + Math.min(-8, Math.sin(ta - side * .2) * tl)]];
+            twigs.push({ st: mk(tpts, 4, 1), f0: d / st.len }); }
+          branches.push({ r: r, st: st, twigs: twigs, side: side, end: end, ongoing: !r.e });
+        });
+        // papers bloom on the branch whose line they belong to (tensor papers on the tensor line), else on the trunk
+        var blooms = [];
+        papers.forEach(function (p, i) {
+          var host = null;
+          branches.forEach(function (b) { var tt = b.r.t.toLowerCase(); if (p.k === "t" && /tensor|张量|动力/.test(tt)) host = b; if (p.k === "h" && /hypergraph|超图/.test(tt)) host = b; });
+          var x, y, f;
+          if (host) { f = Math.max(.12, Math.min(.98, (p.y - host.r.s) / (host.end - host.r.s))); var q = at(host.st, host.st.len * f), off = (i % 2 ? 1 : -1) * (5 + 4 * hash(i)); x = q[0] - q[3] * off; y = q[1] + q[2] * off; }
+          else { var tq = trunkAt(p.y)[0]; x = tq[0] + (i % 2 ? 10 : -10); y = tq[1]; }
+          blooms.push({ x: x, y: y, y0: p.y, p: p, r: 8 + 3 * hash(i * 7), rot: hash(i) * 6.28 });
+        });
+        model = { trunk: trunk, branches: branches, blooms: blooms, edu: edu, trunkAt: trunkAt };
+        // labels: years and places by the trunk, research lines at their branch tips, papers on hover
+        labels.innerHTML = "";
+        edu.forEach(function (e) { var q = trunkAt(e.s + .1)[0]; addLabel("bk-mei__edu", q[0] - 26, q[1], '<b>' + Math.floor(e.s) + '</b> ' + e.n, e.s + .1, "r"); });
+        branches.forEach(function (b, i) {
+          var tip = at(b.st, b.st.len), el = addLabel("bk-mei__res", tip[0] + b.side * 14, tip[1] - 6, '<span>' + Math.floor(b.r.s) + ' — ' + (b.r.e ? Math.floor(b.r.e) : (rtl ? "今" : "now")) + '</span>' + b.r.t, b.end - .02, b.side > 0 ? "l" : "r");
+          el.tabIndex = 0; el.setAttribute("role", "button");
+          el.addEventListener("click", function () { showBa(b); });
+          el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showBa(b); } });
+        });
+        blooms.forEach(function (bl) {
+          var a = document.createElement("a"); a.className = "bk-mei__hit"; a.href = bl.p.u || "#papers"; if (/^http/.test(a.href)) { a.target = "_blank"; a.rel = "noopener"; }
+          a.style.left = bl.x + "px"; a.style.top = bl.y + "px"; a.dataset.y = bl.y0 + .25; a.setAttribute("aria-label", bl.p.t);
+          a.innerHTML = '<span>' + bl.p.t + '</span>'; labels.appendChild(a);
+        });
+        ["is-l", "is-r"].forEach(function (side) { // keep labels on one side from sitting on each other
+          var ls = [].slice.call(labels.querySelectorAll(".bk-mei__lab." + side)).sort(function (a, b) { return parseFloat(a.style.top) - parseFloat(b.style.top); });
+          for (var i = 1; i < ls.length; i++) { var p = ls[i - 1], c = ls[i], need = parseFloat(p.style.top) + (p.offsetHeight + c.offsetHeight) / 2 + 10;
+            if (parseFloat(c.style.top) < need) c.style.top = need + "px"; }
+        });
+        lastY = -1;
+      }
+      function addLabel(cls, x, y, html, when, align) {
+        var d = document.createElement("div"); d.className = cls + " bk-mei__lab " + (align === "r" ? "is-r" : "is-l"); d.innerHTML = html;
+        d.style.left = x + "px"; d.style.top = y + "px"; d.dataset.y = when; labels.appendChild(d); return d;
+      }
+      var baFor = null;
+      function showBa(b) {
+        var ba = stage.querySelector(".bk-mei__ba");
+        if (baFor === b) { ba.classList.remove("on"); baFor = null; return; }
+        baFor = b; ba.innerHTML = '<div class="bk-mei__baw">' + b.r.el.querySelector(".bk-when").outerHTML + b.r.el.querySelector(".bk-what").innerHTML + '</div>';
+        ba.classList.toggle("is-left", b.side < 0); ba.classList.add("on");
+      }
+      function draw(Y) {
+        var m = model; g.clearRect(0, 0, W, H);
+        var trunkF = Math.max(0, Math.min(1, (H + 30 - yr(Y)) / (H + 30 - yr(Y1)))); // how far up the trunk has grown
+        // the trunk's length grows by height: find the distance along it that reaches yr(Y)
+        var dT = 0; for (var d = 0; d <= m.trunk.len; d += 4) { if (at(m.trunk, d)[1] >= yr(Y)) dT = d; }
+        brush(m.trunk, 36, 5, 1, 1, dT / m.trunk.len, .5);
+        m.branches.forEach(function (b, i) {
+          var f = (Y - b.r.s) / Math.max(.5, b.end - b.r.s); if (f <= 0) return;
+          brush(b.st, 16, 2.4, .92, 10 + i, f, .6);
+          b.twigs.forEach(function (t, j) { var tf = (f - t.f0) / .25; if (tf > 0) brush(t.st, 4, 1, .8, 40 + i * 3 + j, tf, .7); });
+        });
+        // moss dots where the wood is oldest
+        [2021.6, 2023.0, 2024.4, 2025.6].forEach(function (y, i) { if (Y > y + .2) { var q = m.trunkAt(y)[0]; moss(q[0] + (i % 2 ? 9 : -9), q[1], 6, 70 + i); } });
+        // snow: the older the wood, the more snow has settled on it
+        snowOn(m.trunk, dT / m.trunk.len, 3.6, 3);
+        m.branches.forEach(function (b, i) { var f = (Y - b.r.s) / Math.max(.5, b.end - b.r.s); if (f > 0) snowOn(b.st, f, 1.4 + 2.2 * Math.max(0, (2026.9 - b.r.s) / 3), 20 + i); });
+        m.blooms.forEach(function (bl, i) { blossom(bl.x, bl.y, bl.r, (Y - bl.y0) / .35, bl.rot, i * 11); });
+        m.branches.forEach(function (b) { if (!b.ongoing) return; var tip = at(b.st, b.st.len); bud(tip[0] + 3, tip[1] - 4, 3.6, (Y - (b.end - .25)) / .2); bud(tip[0] - 6, tip[1] + 6, 2.8, (Y - (b.end - .15)) / .2); });
+        [].forEach.call(labels.children, function (el) { el.classList.toggle("on", Y >= +el.dataset.y); });
+      }
+      function frame() {
+        var on = root.dataset.art === "snow" && innerWidth > 900;
+        if (on && !built) build();
+        if (built) {
+          stage.style.display = on ? "" : "none"; mei.classList.toggle("bk-mei-on", on);
+          if (on) {
+            var r = mei.getBoundingClientRect(), span = Math.max(1, mei.offsetHeight - innerHeight), p = Math.max(0, Math.min(1, -r.top / span));
+            var Y = Y0 + .2 + p * (Y1 - Y0 - .1); if (reduce) Y = Y1;
+            if (Math.abs(Y - lastY) > .002) { lastY = Y; draw(Y); }
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+      var rt; addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(layout, 200); });
+      (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { requestAnimationFrame(frame); });
+    })();
 
     // a list settles line by line
     items.forEach(function (el) { var i = [].indexOf.call(el.parentNode.children, el); el.style.transitionDelay = Math.min(i, 6) * 60 + "ms"; });

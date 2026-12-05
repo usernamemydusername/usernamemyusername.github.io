@@ -958,3 +958,51 @@ html.bk-js[data-art="fusion"]:not(.bk-stars-ready) .bk-rail h2, html.bk-js[data-
 }
 @keyframes bk-breathe { 0%, 100% { transform: scale(.6); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
 @media (min-width: 901px) { html:not([lang^="zh"]) .bk-seek__ba { top: 20%; } }
+
+/* =====================================================================
+   雪 · 寻梅: the research years are a plum branch that grows upward as you read.
+   The old margin branch (which grew downward) is retired; the silk cord is back.
+   ===================================================================== */
+html[data-art="snow"] .bk-plum { display: none !important; }
+html[data-art="snow"] .bk-cord, html[data-art="snow"] .bk-pendant { display: block; }
+.bk-mei { display: none; }
+@media (min-width: 901px) {
+  html[data-art="snow"] #research.bk-mei-on { display: block; position: relative; height: 340vh; padding: 0; max-width: none; }
+  html[data-art="snow"] #research.bk-mei-on::before { display: none; }
+  html[data-art="snow"] #research.bk-mei-on > .bk-rail, html[data-art="snow"] #research.bk-mei-on > .bk-col, html[data-art="snow"] #research.bk-mei-on > .bk-feibai { display: none; }
+  html[data-art="snow"] .bk-mei { display: block; position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
+  .bk-mei__pin { position: sticky; top: 0; height: 100vh; overflow: hidden;
+    background: radial-gradient(ellipse at 60% 30%, rgba(255,255,255,.75), transparent 60%), linear-gradient(to bottom, rgba(236,240,243,0), rgba(236,240,243,.92) 12%, rgba(240,243,246,.95) 88%, rgba(236,240,243,0)); }
+  .bk-mei__pin canvas { position: absolute; left: 0; top: 0; }
+  .bk-mei__ti { position: absolute; right: 9vw; top: 14vh; display: flex; flex-direction: row-reverse; gap: 14px; align-items: flex-start; }
+  .bk-mei__ti h2 { margin: 0; font-weight: 400; font-size: 38px; letter-spacing: .1em; color: var(--art-heading); font-family: var(--bk-display) !important; }
+  html[lang^="zh"] .bk-mei__ti h2 { writing-mode: vertical-rl; letter-spacing: .4em; }
+  .bk-mei__ti .bk-no { font-size: 13px; color: var(--art-accent); }
+  html[lang^="zh"] .bk-mei__ti .bk-no { writing-mode: vertical-rl; }
+  .bk-mei__labels { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; }
+  .bk-mei__lab { position: absolute; opacity: 0; transform: translateY(6px); transition: opacity 1s ease, transform 1s ease; pointer-events: none; color: var(--art-text); }
+  .bk-mei__lab.on { opacity: 1; transform: none; pointer-events: auto; }
+  .bk-mei__lab.is-r { transform-origin: right; translate: -100% -50%; text-align: right; }
+  .bk-mei__lab.is-l { translate: 0 -50%; }
+  .bk-mei__edu { font-size: 13px; letter-spacing: .14em; color: var(--art-muted); white-space: nowrap; }
+  .bk-mei__edu b { font-weight: 400; color: var(--art-accent); margin-right: 6px; letter-spacing: .08em; }
+  .bk-mei__res { max-width: 15em; font-size: 15px; line-height: 1.55; letter-spacing: .04em; cursor: pointer; }
+  html[lang^="zh"] .bk-mei__res { letter-spacing: .1em; }
+  .bk-mei__res span { display: block; font-size: 11.5px; letter-spacing: .2em; color: var(--art-muted); margin-bottom: 3px; }
+  .bk-mei__res:hover, .bk-mei__res:focus-visible { color: var(--art-accent); outline: none; }
+  .bk-mei__hit { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; opacity: 0; pointer-events: none; }
+  .bk-mei__hit.on { opacity: 1; pointer-events: auto; }
+  .bk-mei__hit span { position: absolute; left: 50%; bottom: 26px; translate: -50% 0; width: max-content; max-width: 22em; padding: 6px 10px; font-size: 12.5px; line-height: 1.5; color: var(--art-text);
+    background: rgba(250, 252, 253, .92); box-shadow: 0 0 0 1px rgba(40, 48, 56, .12); opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; }
+  .bk-mei__hit:hover span, .bk-mei__hit:focus-visible span { opacity: 1; }
+  /* the full entry, written in the empty white once a branch's label is clicked */
+  .bk-mei__ba { position: absolute; right: 8vw; bottom: 12vh; width: min(34vw, 460px); opacity: 0; transform: translateY(10px); transition: opacity .7s, transform .9s cubic-bezier(.2,.7,.2,1); pointer-events: none; }
+  .bk-mei__ba.is-left { right: auto; left: 6vw; }
+  .bk-mei__ba.on { opacity: 1; transform: none; pointer-events: auto; }
+  .bk-mei__baw { padding: 0 0 0 18px; border-left: 1px solid rgba(184, 49, 42, .45); text-shadow: 0 0 10px rgba(244, 246, 248, .95); }
+  .bk-mei__baw .bk-when { font-size: 12px; letter-spacing: .2em; color: var(--art-accent); margin-bottom: 6px; }
+  .bk-mei__baw h3 { margin: 0 0 4px; font-size: 19px; font-weight: 400; line-height: 1.5; }
+  .bk-mei__baw .bk-who { margin: 0 0 10px; font-size: 13px; color: var(--art-muted); }
+  .bk-mei__baw ul { margin: 0; padding: 0; list-style: none; }
+  .bk-mei__baw li { font-size: 14px; line-height: 1.8; margin: 0 0 4px; }
+}
