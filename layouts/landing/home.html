@@ -217,7 +217,7 @@
 
   {{/* ---------- IV. projects: folded slips; open one to read it ---------- */}}
   {{- $projects := where site.RegularPages "Section" "project" -}}
-  <section class="bk-sheet bk-hs" id="projects">
+  <section class="bk-sheet" id="projects">
     <div class="bk-hs-stage">
     <div class="bk-rail"><span class="bk-no">{{ index $nums 3 }}</span><h2>{{ index $L "projects" }}</h2></div>
     <div class="bk-col">
@@ -418,6 +418,81 @@
     document.querySelectorAll(".bk-proj").forEach(function (d) { d.addEventListener("toggle", function () { requestAnimationFrame(hsLayout); }); });
     new MutationObserver(function () { hs.forEach(function (sec) { sec._dist = undefined; }); hsLayout(); }).observe(root, { attributes: true, attributeFilter: ["data-art"] });
     requestAnimationFrame(hsFrame);
+
+
+    /* ---------- 青绿 · Blue-green: projects are found inside the painting (画中寻景) ----------
+       The section is one full view of the blue-green landscape, with each
+       project a gold-edged slip pinned on it. Clicking one moves the camera
+       in: far ranges grow slowly, near ones quickly, so the view opens up,
+       and the project is written as a colophon in the empty sky. */
+    var seekSec = document.getElementById("projects"), seek = null;
+    function seekPlaces() { return [[330, 520, 1.6], [1040, 800, 1.55], [800, 330, 1.6], [1380, 560, 1.6], [560, 700, 1.6], [1200, 380, 1.6]]; }
+    function buildSeek() {
+      if (seek || !seekSec) return;
+      var src = document.querySelector("#art-mountains .m-qing"); if (!src) return;
+      var projs = [].slice.call(seekSec.querySelectorAll(".bk-proj"));
+      var box = document.createElement("div"); box.className = "bk-seek"; box.setAttribute("role", "region");
+      box.innerHTML = '<div class="bk-seek__sky"></div><div class="bk-seek__world"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>' +
+        '<div class="bk-seek__ti"></div><div class="bk-seek__pins"></div><div class="bk-seek__ba" aria-live="polite"></div>' +
+        '<button type="button" class="bk-seek__back">' + (rtl ? "← 退回全景" : "← Back to the view") + '</button>';
+      var g = src.cloneNode(true); g.removeAttribute("style"); g.style.opacity = 1;
+      box.querySelector("svg").appendChild(g);
+      box.querySelector(".bk-seek__ti").innerHTML = seekSec.querySelector(".bk-rail").innerHTML +
+        '<p>' + (rtl ? "画中寻景 · 点一处走进去" : "Find them in the painting · click a slip to walk in") + '</p>';
+      var pins = box.querySelector(".bk-seek__pins"), places = seekPlaces();
+      var seal = document.querySelector(".bk-seal svg"), sealHTML = seal ? seal.outerHTML.replace(/<filter id="/g, '<filter data-dup="') : "";
+      var P = projs.map(function (d, i) {
+        var pl = places[i % places.length], t = d.querySelector(".bk-pjt").textContent.trim().split(/[:：]/)[0].trim();
+        var b = document.createElement("button"); b.type = "button"; b.className = "bk-seek__pin";
+        b.innerHTML = '<span class="bk-seek__slip' + (/^[\x00-\x7f]+$/.test(t) ? " la" : "") + '">' + t + '</span><i></i>';
+        pins.appendChild(b);
+        var p = { x: pl[0], y: pl[1], z: pl[2], el: b, d: d };
+        b.addEventListener("click", function (e) { e.stopPropagation(); enter(p); });
+        return p;
+      });
+      seekSec.appendChild(box);
+      var world = box.querySelector(".bk-seek__world"), layers = [].slice.call(g.querySelectorAll(".layer"));
+      var ba = box.querySelector(".bk-seek__ba"), back = box.querySelector(".bk-seek__back");
+      var VW, VH, S, OX, OY, cam = { z: 1, x: 0, y: 0 }, cur = null, tw = null;
+      function measure() { VW = box.clientWidth; VH = box.clientHeight; S = Math.max(VW / 1600, VH / 900); OX = (VW - 1600 * S) / 2; OY = VH - 900 * S;
+        P.forEach(function (p) { p.el.style.left = (OX + p.x * S) + "px"; p.el.style.top = (OY + p.y * S - 16) + "px"; }); }
+      function apply() {
+        world.style.transform = "translate(" + cam.x + "px," + cam.y + "px) scale(" + cam.z + ")";
+        var dz = cam.z - 1;
+        layers.forEach(function (l, i) { var k = [-0.18, 0, 0.22][i] || 0; l.style.transformOrigin = "800px 900px"; l.style.transform = "scale(" + (1 + dz * k) + ")"; });
+      }
+      function tween(to, dur) {
+        if (tw) cancelAnimationFrame(tw);
+        var from = { z: cam.z, x: cam.x, y: cam.y }, t0 = performance.now();
+        (function f(now) { var k = Math.min(1, (now - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+          cam.z = from.z + (to.z - from.z) * e; cam.x = from.x + (to.x - from.x) * e; cam.y = from.y + (to.y - from.y) * e; apply();
+          if (k < 1) tw = requestAnimationFrame(f); })(t0);
+      }
+      function enter(p) {
+        measure(); var qx = OX + p.x * S, qy = OY + p.y * S, left = qx > VW / 2, tx = left ? VW * .36 : VW * .64, ty = VH * .74;
+        cur = p; box.classList.add("is-focus");
+        tween({ z: p.z, x: tx - qx * p.z, y: ty - qy * p.z }, reduce ? 0 : 1600);
+        var d = p.d, t = d.querySelector(".bk-pjt").textContent.trim();
+        ba.style.left = left ? "auto" : "8%"; ba.style.right = left ? "8%" : "auto";
+        ba.innerHTML = '<h3 class="' + (/^[\x00-\x7f]+$/.test(t) ? "la" : "") + '">' + t + '</h3>' +
+          '<div class="m">' + d.querySelector(".bk-who").textContent + ' · ' + d.querySelector(".bk-when").textContent + '</div>' +
+          '<div class="b">' + d.querySelector(".bk-pbody").innerHTML + '</div><div class="s">' + sealHTML + '</div>';
+        requestAnimationFrame(function () { ba.classList.add("on"); back.classList.add("on"); });
+      }
+      function leave() {
+        if (!cur) return; cur = null; ba.classList.remove("on"); back.classList.remove("on");
+        tween({ z: 1, x: 0, y: 0 }, reduce ? 0 : 1300); setTimeout(function () { box.classList.remove("is-focus"); }, 700);
+      }
+      back.addEventListener("click", function (e) { e.stopPropagation(); leave(); });
+      box.addEventListener("click", function (e) { if (cur && !e.target.closest(".bk-seek__ba")) leave(); });
+      addEventListener("keydown", function (e) { if (e.key === "Escape") leave(); });
+      new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) leave(); }); }).observe(box);
+      addEventListener("resize", measure); measure();
+      seek = { measure: measure, leave: leave };
+    }
+    function seekSync() { if (root.dataset.art === "shanshui" && innerWidth > 900) { buildSeek(); if (seek) seek.measure(); } else if (seek) seek.leave(); }
+    addEventListener("load", seekSync); setTimeout(seekSync, 400);
+    new MutationObserver(function () { setTimeout(seekSync, 60); }).observe(root, { attributes: true, attributeFilter: ["data-art"] });
 
     // a list settles line by line
     items.forEach(function (el) { var i = [].indexOf.call(el.parentNode.children, el); el.style.transitionDelay = Math.min(i, 6) * 60 + "ms"; });
