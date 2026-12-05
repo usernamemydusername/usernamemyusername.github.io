@@ -42,7 +42,7 @@ education:
     date_start: 2021-08-18
     date_end: 2025-05-10
     summary: |
-      GPA 3.993/4.00，以 Highest Distinction 毕业；荣誉论文研究可压缩特征。
+      以 Highest Distinction 毕业；荣誉论文研究可压缩特征。
 
 work:
   - position: 研究助理

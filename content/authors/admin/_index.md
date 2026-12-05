@@ -44,7 +44,7 @@ education:
     date_start: 2021-08-18
     date_end: 2025-05-10
     summary: |
-      GPA 3.993/4.00, Highest Distinction. Honors thesis on compressible features.
+      Graduated with Highest Distinction. Honors thesis on compressible features.
 
 work:
   - position: Research Assistant
