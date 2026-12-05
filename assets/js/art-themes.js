@@ -781,21 +781,27 @@
       var o = Math.max(0, Math.min(1, (t - fl.born) / 700)); if (o <= 0) return;
       var ease = 1 - Math.pow(1 - o, 3), snowF = Math.max(0, Math.min(1, (t - fl.born - 1500) / 6000));
       if (fl.bud) {
-        fx.fillStyle = "rgba(168,28,40,0.95)"; fx.beginPath(); fx.arc(fl.x, fl.y, 2.6 * ease, 0, 6.283); fx.fill();
+        fx.fillStyle = "rgba(190,26,42,0.95)"; fx.beginPath(); fx.arc(fl.x, fl.y, 3 * ease, 0, 6.283); fx.fill();
         fx.fillStyle = "rgba(40,30,28,0.9)"; fx.beginPath(); fx.arc(fl.x + Math.cos(fl.r + 3.1) * 2.6, fl.y + Math.sin(fl.r + 3.1) * 2.6, 1.1 * ease, 0, 6.283); fx.fill();
       } else {
+        // 红梅: five rouge petals (没骨, no outline), a paler heart, ink filaments tipped
+        // with pale-gold anthers, and a dark calyx peeking behind a side-on flower
+        var Z = 1.3 * fl.sz * ease;
+        if (fl.tilt < 0.75) { fx.fillStyle = "rgba(40,28,24,0.85)"; for (var cy = 0; cy < 3; cy++) { var ca = fl.r + 1.9 + cy * 0.6; fx.beginPath(); fx.ellipse(fl.x + Math.cos(ca) * 4.6 * Z, fl.y + Math.sin(ca) * 4.6 * Z * fl.tilt, 1.6 * Z, 1.1 * Z, ca, 0, 6.283); fx.fill(); } }
         for (var pp = 0; pp < 5; pp++) {
-          var a4 = fl.r + pp * 1.2566, cx4 = fl.x + Math.cos(a4) * 4.2 * ease * fl.sz, cy4 = fl.y + Math.sin(a4) * 4.2 * ease * fl.sz * fl.tilt;
-          fx.fillStyle = "rgba(198,42,54," + (0.62 + 0.14 * ((pp * 7 + fl.r * 3) % 1)).toFixed(3) + ")"; fx.beginPath(); fx.ellipse(cx4, cy4, 5 * ease * fl.sz, 4.6 * ease * fl.sz * (0.75 + 0.25 * fl.tilt), a4, 0, 6.283); fx.fill();
+          var a4 = fl.r + pp * 1.2566, cx4 = fl.x + Math.cos(a4) * 4.2 * Z, cy4 = fl.y + Math.sin(a4) * 4.2 * Z * fl.tilt;
+          fx.fillStyle = "rgba(204,30,46," + (0.78 + 0.14 * ((pp * 7 + fl.r * 3) % 1)).toFixed(3) + ")";
+          fx.beginPath(); fx.ellipse(cx4, cy4, 4.7 * Z, 4.3 * Z * (0.75 + 0.25 * fl.tilt), a4, 0, 6.283); fx.fill();
         }
-        fx.strokeStyle = "rgba(36,22,18,0.85)"; fx.lineWidth = 0.55; fx.fillStyle = "rgba(24,16,14,0.9)";
-        for (var sm3 = 0; sm3 < 7; sm3++) {
-          var a5 = fl.r + sm3 * 0.9, l5 = (3.6 + (sm3 % 3)) * ease;
-          fx.beginPath(); fx.moveTo(fl.x, fl.y); fx.lineTo(fl.x + Math.cos(a5) * l5, fl.y + Math.sin(a5) * l5); fx.stroke();
-          fx.beginPath(); fx.arc(fl.x + Math.cos(a5) * l5, fl.y + Math.sin(a5) * l5, 0.75, 0, 6.283); fx.fill();
+        fx.fillStyle = "rgba(246,214,196,0.55)"; fx.beginPath(); fx.ellipse(fl.x, fl.y, 2.4 * Z, 2.4 * Z * fl.tilt, 0, 0, 6.283); fx.fill();
+        fx.strokeStyle = "rgba(70,24,20,0.9)"; fx.lineWidth = 0.6;
+        for (var sm3 = 0; sm3 < 9; sm3++) {
+          var a5 = fl.r + sm3 * 0.7, l5 = (3.2 + (sm3 % 3) * 0.9) * Z, tx5 = fl.x + Math.cos(a5) * l5, ty5 = fl.y + Math.sin(a5) * l5 * (0.6 + 0.4 * fl.tilt) - 0.8 * Z;
+          fx.beginPath(); fx.moveTo(fl.x, fl.y); fx.lineTo(tx5, ty5); fx.stroke();
+          fx.fillStyle = "rgba(244,206,104,0.98)"; fx.beginPath(); fx.arc(tx5, ty5, 0.95 * Math.max(0.8, Z * 0.8), 0, 6.283); fx.fill();
         }
       }
-      if (snowF > 0.05) { var sc = snowF * (fl.bud ? 1.2 : 1.9); fx.fillStyle = "rgba(252,253,255,0.95)"; fx.beginPath(); fx.ellipse(fl.x - 1, fl.y - (fl.bud ? 2.4 : 5), sc * 1.5, sc, 0, 0, 6.283); fx.fill(); }
+      if (snowF > 0.05) { var sc = snowF * (fl.bud ? 1 : 1.3); fx.fillStyle = "rgba(252,253,255,0.95)"; fx.beginPath(); fx.ellipse(fl.x - 2, fl.y - (fl.bud ? 2.6 : 8.5 * fl.sz), sc * 1.7, sc * 0.9, -0.2, 0, 6.283); fx.fill(); }
     });
   }
   // 亲自作画: in the blue-green theme every click writes an oracle-bone sign, chosen by
