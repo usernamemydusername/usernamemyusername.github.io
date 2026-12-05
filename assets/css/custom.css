@@ -1006,3 +1006,19 @@ html[data-art="snow"] .bk-cord, html[data-art="snow"] .bk-pendant { display: blo
   .bk-mei__baw ul { margin: 0; padding: 0; list-style: none; }
   .bk-mei__baw li { font-size: 14px; line-height: 1.8; margin: 0 0 4px; }
 }
+html[data-art="snow"] .bk-cord, html[data-art="snow"] .bk-pendant { display: none !important; }
+/* 画中寻景: Latin never lies on its side. Slips with Latin names hang across; colophons with Latin are written across. */
+@media (min-width: 901px) {
+  .bk-seek__slip.la { writing-mode: horizontal-tb; padding: 7px 12px 8px; max-height: none; max-width: 14em; line-height: 1.35; text-align: center; }
+  html[lang^="zh"] .bk-seek__ba.is-h { writing-mode: horizontal-tb; height: auto; max-height: 64%; width: min(34vw, 440px); top: 14%; overflow: auto; }
+  html[lang^="zh"] .bk-seek__ba.is-h h3 { margin: 0 0 10px; letter-spacing: .1em; }
+  html[lang^="zh"] .bk-seek__ba.is-h .m { margin: 0 0 14px; }
+  html[lang^="zh"] .bk-seek__ba.is-h .b li, html[lang^="zh"] .bk-seek__ba.is-h .b p { margin: 0 0 6px; letter-spacing: .06em; line-height: 1.9; }
+  html[lang^="zh"] .bk-seek__ba.is-h .s { margin: 14px 0 0; }
+  .bk-seek__ba.is-h .b, .bk-seek__ba.is-h .m { padding-left: 16px; border-left: 1px solid rgba(184, 49, 42, .4); }
+  .bk-mei__lab { text-shadow: 0 0 6px rgba(244, 246, 248, 1), 0 0 12px rgba(244, 246, 248, .95), 0 0 2px rgba(244, 246, 248, 1); }
+}
+@media (min-width: 901px) {
+  html[lang^="zh"] .bk-seek__ba.is-h { top: 19%; }
+  .bk-seek__ba .s { mix-blend-mode: normal; }
+}
