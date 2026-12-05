@@ -1,22 +1,43 @@
 # Languages
-#   Create a section for each of your site's languages.
+#   English lives at the site root, Chinese under /zh/.
+#   Chinese pages come from `content_zh/` first and fall back to `content/`
+#   (see the mounts in module.yaml), so papers and anything not yet translated
+#   still show up on the Chinese site.
 #   Documentation: https://docs.hugoblox.com/reference/language/
 
-# Default language
 en:
   languageCode: en-us
-  # Uncomment for multi-lingual sites, and move English content into `en` sub-folder.
-  #contentDir: content/en
+  languageName: English
+  weight: 1
 
-# Uncomment the lines below to configure your website in a second language.
-#zh:
-#  languageCode: zh-Hans
-#  contentDir: content/zh
-#  title: Chinese website title...
-#  params:
-#    description: Site description in Chinese...
-#  menu:
-#    main:
-#      - name: 传
-#        url: '#about'
-#        weight: 1
+zh:
+  languageCode: zh-Hans
+  languageName: 中文
+  weight: 2
+  title: 梅奕丹
+  hasCJKLanguage: true
+  params:
+    header:
+      navbar:
+        logo:
+          text: 梅奕丹
+    footer:
+      copyright:
+        notice: '© {year} 梅奕丹。本作品采用 {license} 许可'
+  menus:
+    main:
+      - name: 简介
+        url: /
+        weight: 10
+      - name: 论文
+        url: publications/
+        weight: 11
+      - name: 动态
+        url: /#news
+        weight: 13
+      - name: 经历
+        url: experience/
+        weight: 20
+      - name: 项目
+        url: projects/
+        weight: 30

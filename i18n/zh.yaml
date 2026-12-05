@@ -1,0 +1,11 @@
+# Strings the Hugo Blox Chinese pack is missing, plus a few tuned for this site.
+- id: experience
+  translation: 经历
+- id: interests
+  translation: 研究兴趣
+- id: education
+  translation: 教育背景
+- id: present
+  translation: 至今
+- id: backlinks
+  translation: 反向链接

@@ -1,0 +1,1197 @@
+{{- define "main" -}}
+{{/*
+  The homepage as a book (replaces the Hugo Blox landing blocks).
+  Reads the same content as before: the author profile, the "My Research" text in
+  content/_index.md, the paper folders and the project folder. The painting lives in
+  #art-scene behind everything; sheets of paper carry the text and the painting shows
+  only in the first screen and in the gaps between chapters.
+*/}}
+{{- $zh := eq site.Language.Lang "zh" -}}
+{{- $L := dict
+  "about" (cond $zh "简介" "About")
+  "research" (cond $zh "研究" "Research")
+  "papers" (cond $zh "论文" "Papers")
+  "projects" (cond $zh "项目" "Projects")
+  "teaching" (cond $zh "教学与荣誉" "Teaching & Honors")
+  "education" (cond $zh "教育" "Education")
+  "teach" (cond $zh "教学" "Teaching")
+  "honors" (cond $zh "荣誉" "Honors")
+  "now" (cond $zh "今" "Present")
+  "cv" (cond $zh "下载简历" "Download CV")
+  "preprint" (cond $zh "预印本 · 在审" "Preprint · under review")
+  "more" (cond $zh "展开" "Read more")
+  "less" (cond $zh "收起" "Close")
+  "skills" (cond $zh "技能" "Skills")
+-}}
+{{- $nums := cond $zh (slice "壹" "贰" "叁" "肆" "伍" "陆") (slice "I" "II" "III" "IV" "V" "VI") -}}
+{{- $verses := cond $zh (slice "行到水穷处" "坐看云起时" "山高月小") (slice "Where the stream ends" "I sit and watch the clouds rise" "The mountain high, the moon small") -}}
+{{- $author := site.GetPage "authors/admin" -}}
+{{- $research := "" -}}
+{{- range .Params.sections -}}{{- if and (eq .block "markdown") (not $research) -}}{{- $research = .content.text -}}{{- end -}}{{- end -}}
+{{- $cv := "" -}}
+{{- range .Params.sections -}}{{- if eq .block "resume-biography-3" -}}{{- with .content.button -}}{{- $cv = .url -}}{{- end -}}{{- end -}}{{- end -}}
+
+<div class="book" data-book>
+<canvas class="bk-gold" aria-hidden="true"></canvas>
+<div class="bk-disc" aria-hidden="true"><svg viewBox="-1.08 -1.08 2.16 2.16"><g class="bk-disc__grid"></g><circle r="1" class="bk-disc__rim"/><path class="bk-disc__path"/><circle r=".045" class="bk-disc__dot"/></svg></div>
+<div class="bk-xiu" aria-hidden="true">
+  {{- $xiu := slice "角亢氐房心尾箕" "斗牛女虚危室壁" "奎娄胃昴毕觜参" "井鬼柳星张翼轸" -}}
+  {{- $sym := slice "青龙" "玄武" "白虎" "朱雀" -}}
+  {{- range $g, $grp := $xiu -}}
+  <b class="bk-xiu__q" style="top:{{ div (mul (mul $g 8) 100.0) 31 }}%">{{ index $sym $g }}</b>
+  {{- range $k, $c := split $grp "" -}}
+  <i class="bk-xiu__m" style="top:{{ div (mul (add (mul $g 8) $k) 100.0) 31 }}%" data-t="{{ div (add (mul $g 8) $k) 31.0 }}"><span>{{ $c }}</span></i>
+  {{- end -}}
+  {{- end -}}
+  <em class="bk-xiu__moon"></em>
+</div>
+<div class="bk-plum" aria-hidden="true">
+<svg class="bk-plum__svg" viewBox="0 0 90 900" aria-hidden="true">
+<defs><filter id="bk-dry" x="-30%" y="-5%" width="160%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.4 .35" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.8"/></filter><radialGradient id="bk-petal" cx="50%" cy="90%" r="95%"><stop offset="0" stop-color="#f7e2dc"/><stop offset=".4" stop-color="#df6a5f"/><stop offset="1" stop-color="#b8312a"/></radialGradient><symbol id="bk-flower" viewBox="-10 -10 20 20" overflow="visible"><g fill="url(#bk-petal)" stroke="#8e241e" stroke-width=".28"><path d="M0 -.6 C-3.4 -2 -3.9 -6.6 -1.2 -8.1 C-.4 -8.5 .4 -8.5 1.2 -8.1 C3.9 -6.6 3.4 -2 0 -.6Z" transform="rotate(0)"/><path d="M0 -.6 C-3.4 -2 -3.9 -6.6 -1.2 -8.1 C-.4 -8.5 .4 -8.5 1.2 -8.1 C3.9 -6.6 3.4 -2 0 -.6Z" transform="rotate(72)"/><path d="M0 -.6 C-3.4 -2 -3.9 -6.6 -1.2 -8.1 C-.4 -8.5 .4 -8.5 1.2 -8.1 C3.9 -6.6 3.4 -2 0 -.6Z" transform="rotate(144)"/><path d="M0 -.6 C-3.4 -2 -3.9 -6.6 -1.2 -8.1 C-.4 -8.5 .4 -8.5 1.2 -8.1 C3.9 -6.6 3.4 -2 0 -.6Z" transform="rotate(216)"/><path d="M0 -.6 C-3.4 -2 -3.9 -6.6 -1.2 -8.1 C-.4 -8.5 .4 -8.5 1.2 -8.1 C3.9 -6.6 3.4 -2 0 -.6Z" transform="rotate(288)"/></g><g stroke="#6e1a15" stroke-width=".3" stroke-linecap="round"><line x1="0" y1="0" x2="3.37" y2="0.47"/><line x1="0" y1="0" x2="2.68" y2="2.09"/><line x1="0" y1="0" x2="1.27" y2="3.15"/><line x1="0" y1="0" x2="-0.47" y2="3.37"/><line x1="0" y1="0" x2="-2.09" y2="2.68"/><line x1="0" y1="0" x2="-3.15" y2="1.27"/><line x1="0" y1="0" x2="-3.37" y2="-0.47"/><line x1="0" y1="0" x2="-2.68" y2="-2.09"/><line x1="0" y1="0" x2="-1.27" y2="-3.15"/><line x1="0" y1="0" x2="0.47" y2="-3.37"/><line x1="0" y1="0" x2="2.09" y2="-2.68"/><line x1="0" y1="0" x2="3.15" y2="-1.27"/></g><circle cx="3.56" cy="0.50" r=".5" fill="#c9952f"/><circle cx="2.84" cy="2.22" r=".5" fill="#c9952f"/><circle cx="1.35" cy="3.34" r=".5" fill="#c9952f"/><circle cx="-0.50" cy="3.56" r=".5" fill="#c9952f"/><circle cx="-2.22" cy="2.84" r=".5" fill="#c9952f"/><circle cx="-3.34" cy="1.35" r=".5" fill="#c9952f"/><circle cx="-3.56" cy="-0.50" r=".5" fill="#c9952f"/><circle cx="-2.84" cy="-2.22" r=".5" fill="#c9952f"/><circle cx="-1.35" cy="-3.34" r=".5" fill="#c9952f"/><circle cx="0.50" cy="-3.56" r=".5" fill="#c9952f"/><circle cx="2.22" cy="-2.84" r=".5" fill="#c9952f"/><circle cx="3.34" cy="-1.35" r=".5" fill="#c9952f"/><circle r="1.1" fill="#f1dfa6"/></symbol><mask id="bk-mk-main" maskUnits="userSpaceOnUse" x="-20" y="-20" width="130" height="940"><path class="bk-plum__main" d="M6.0 -10.0 Q10.5 25.6 16.0 60.0 Q16.7 98.7 9.0 138.0 Q18.1 179.9 27.0 220.0 Q18.3 264.1 16.0 308.0 Q27.3 354.9 36.0 396.0 Q25.4 439.0 23.0 486.0 Q28.4 534.1 42.0 576.0 Q36.9 616.4 28.0 666.0 Q41.8 715.6 46.0 756.0 Q42.0 803.2 35.0 848.0 Q34.1 871.7 40.0 905.0" pathLength="1"/></mask><mask id="bk-mk-t0" maskUnits="userSpaceOnUse" x="-20" y="-20" width="130" height="940"><path class="bk-plum__twig" d="M16.0 60.0 Q24.7 47.4 33.0 40.0 Q39.6 40.5 50.0 44.0 Q51.2 39.8 58.0 36.0" pathLength="1" data-t="0.066"/></mask><mask id="bk-mk-t1" maskUnits="userSpaceOnUse" x="-20" y="-20" width="130" height="940"><path class="bk-plum__twig" d="M27.0 220.0 Q36.1 210.1 46.0 196.0 Q54.1 198.8 62.0 200.0" pathLength="1" data-t="0.243"/></mask><mask id="bk-mk-t2" maskUnits="userSpaceOnUse" x="-20" y="-20" width="130" height="940"><path class="bk-plum__twig" d="M27.0 220.0 Q20.0 234.0 13.0 246.0 Q7.7 242.7 3.0 242.0" pathLength="1" data-t="0.243"/></mask><mask id="bk-mk-t3" maskUnits="userSpaceOnUse" x="-20" y="-20" width="130" height="940"><path class="bk-plum__twig" d="M16.0 308.0 Q27.5 301.0 33.0 288.0 Q39.5 283.2 42.0 276.0" pathLength="1" data-t="0.340"/></mask><mask id="bk-mk-t4" maskUnits="userSpaceOnUse" x="-20" y="-20" width="130" height="940"><path class="bk-plum__twig" d="M36.0 396.0 Q44.9 381.4 56.0 370.0 Q63.2 369.4 73.0 374.0" pathLength="1" data-t="0.438"/></mask><mask id="bk-mk-t5" maskUnits="userSpaceOnUse" x="-20" y="-20" width="130" height="940"><path class="bk-plum__twig" d="M23.0 486.0 Q17.6 475.4 9.0 466.0 Q7.6 466.3 2.0 468.0" pathLength="1" data-t="0.537"/></mask><mask id="bk-mk-t6" maskUnits="userSpaceOnUse" x="-20" y="-20" width="130" height="940"><path class="bk-plum__twig" d="M42.0 576.0 Q55.2 566.1 63.0 552.0 Q68.5 552.3 80.0 556.0" pathLength="1" data-t="0.636"/></mask><mask id="bk-mk-t7" maskUnits="userSpaceOnUse" x="-20" y="-20" width="130" height="940"><path class="bk-plum__twig" d="M28.0 666.0 Q23.0 676.8 13.0 688.0" pathLength="1" data-t="0.736"/></mask><mask id="bk-mk-t8" maskUnits="userSpaceOnUse" x="-20" y="-20" width="130" height="940"><path class="bk-plum__twig" d="M46.0 756.0 Q58.9 746.4 66.0 738.0 Q69.4 741.8 78.0 744.0" pathLength="1" data-t="0.835"/></mask><mask id="bk-mk-t9" maskUnits="userSpaceOnUse" x="-20" y="-20" width="130" height="940"><path class="bk-plum__twig" d="M35.0 848.0 Q47.2 839.6 56.0 834.0 Q57.5 827.0 64.0 822.0" pathLength="1" data-t="0.937"/></mask></defs>
+<g filter="url(#bk-dry)">
+<g mask="url(#bk-mk-main)"><path class="bk-plum__wash" d="M1.5 -9.4 L1.4 -4.2 L3.1 0.7 L4.3 5.7 L3.9 10.9 L4.3 16.0 L6.2 20.8 L6.9 25.9 L6.5 31.0 L7.6 36.0 L9.4 40.8 L9.5 45.8 L9.4 50.9 L11.1 55.7 L12.5 60.3 L11.5 65.5 L11.1 71.0 L12.1 76.5 L12.1 82.0 L10.7 87.4 L10.5 92.9 L11.1 98.5 L10.2 104.0 L8.6 109.4 L8.6 115.0 L8.6 120.7 L6.8 126.1 L5.4 131.5 L5.3 138.1 L6.9 144.7 L7.2 150.9 L8.5 156.8 L10.9 162.5 L11.9 168.5 L12.2 174.6 L14.1 180.3 L16.2 186.0 L16.8 192.0 L17.4 197.9 L19.6 203.5 L21.3 209.2 L21.6 215.2 L22.7 220.0 L22.6 225.7 L21.3 232.0 L19.3 238.2 L18.7 244.6 L18.6 251.0 L17.1 257.3 L15.6 263.5 L15.7 269.9 L15.5 276.3 L14.0 282.5 L13.2 288.8 L13.7 295.2 L13.3 301.5 L12.0 308.4 L13.9 315.6 L16.4 322.0 L17.5 328.6 L18.3 335.3 L20.4 341.5 L22.5 347.8 L23.2 354.2 L24.3 360.6 L26.5 366.6 L28.0 372.7 L28.5 378.9 L29.9 384.9 L32.1 390.7 L33.0 395.9 L30.9 401.3 L30.0 407.7 L29.3 414.1 L27.5 420.3 L25.9 426.6 L25.6 433.2 L24.9 439.6 L23.2 446.0 L22.4 452.6 L22.5 459.2 L21.7 465.8 L20.4 472.4 L20.3 479.1 L20.6 486.1 L20.9 493.2 L21.4 500.1 L23.0 506.7 L24.4 513.4 L24.9 520.1 L26.0 526.7 L28.1 533.0 L29.5 539.5 L30.3 546.0 L32.1 552.3 L34.4 558.3 L35.8 564.6 L37.1 570.9 L39.5 576.2 L39.2 581.5 L37.8 587.4 L36.7 593.3 L36.6 599.5 L35.8 605.7 L34.2 611.9 L33.3 618.3 L33.0 624.9 L31.7 631.4 L30.0 638.0 L29.3 644.8 L28.6 651.7 L26.9 658.6 L25.4 666.1 L27.9 673.6 L29.9 680.5 L31.1 687.4 L32.8 694.2 L34.9 700.7 L36.2 707.2 L37.0 713.8 L38.6 720.1 L40.2 726.3 L40.8 732.5 L41.5 738.6 L42.8 744.5 L43.8 750.4 L43.9 756.0 L43.3 762.5 L43.2 769.3 L42.6 775.9 L41.4 782.5 L40.9 789.2 L40.6 795.8 L39.6 802.4 L38.5 808.9 L38.1 815.5 L37.5 822.0 L36.2 828.4 L35.2 834.9 L34.7 841.4 L33.7 847.9 L33.2 851.4 L33.3 855.0 L33.7 858.6 L33.7 862.4 L33.6 866.2 L34.1 870.2 L34.7 874.2 L34.8 878.3 L35.2 882.6 L36.0 886.9 L36.7 891.3 L37.1 895.9 L37.9 900.5 L39.1 905.2 L40.9 904.8 L40.4 900.1 L39.8 895.5 L38.8 891.0 L38.3 886.6 L38.1 882.2 L37.5 878.1 L36.9 874.0 L36.8 870.0 L36.8 866.0 L36.4 862.3 L36.1 858.6 L36.4 855.0 L36.6 851.5 L36.3 848.1 L37.3 841.8 L38.7 835.4 L39.5 828.9 L40.1 822.4 L41.2 815.9 L42.4 809.4 L42.9 802.8 L43.4 796.2 L44.6 789.6 L45.5 783.0 L45.8 776.3 L46.4 769.6 L47.5 762.9 L48.1 756.0 L46.9 750.0 L46.4 744.0 L46.1 737.9 L44.8 731.9 L43.4 725.7 L42.7 719.3 L41.8 712.8 L40.0 706.4 L38.4 699.9 L37.5 693.1 L35.8 686.3 L33.6 679.5 L31.9 672.5 L30.6 665.9 L31.6 659.4 L32.3 652.3 L34.0 645.6 L35.5 638.9 L36.1 632.1 L36.9 625.5 L38.6 619.1 L39.7 612.7 L40.0 606.4 L41.0 600.2 L42.6 594.1 L43.2 588.1 L43.4 582.1 L44.5 575.8 L43.1 569.1 L40.7 563.2 L38.7 557.2 L37.7 550.8 L36.4 544.5 L34.2 538.4 L32.8 532.0 L32.3 525.5 L30.9 519.0 L29.1 512.6 L28.4 505.9 L28.1 499.1 L26.7 492.5 L25.4 485.9 L26.5 479.5 L27.3 472.9 L27.1 466.3 L27.6 459.8 L29.2 453.4 L29.9 446.9 L30.0 440.4 L31.3 434.1 L33.1 427.9 L33.8 421.5 L34.4 415.1 L36.3 409.1 L38.2 403.0 L39.0 396.1 L37.4 389.5 L37.0 383.4 L35.8 377.3 L33.6 371.4 L32.4 365.3 L31.9 358.9 L30.1 352.7 L27.9 346.5 L27.0 340.0 L26.2 333.4 L23.9 327.1 L22.0 320.6 L21.3 313.8 L20.0 307.6 L19.5 301.9 L19.9 295.7 L21.4 289.5 L21.7 283.3 L21.5 276.9 L22.7 270.7 L24.2 264.6 L24.3 258.3 L24.6 251.9 L26.5 245.8 L27.9 239.6 L28.0 233.2 L29.0 226.9 L31.3 220.0 L29.8 213.3 L27.6 207.8 L26.7 201.9 L26.3 195.9 L24.5 190.3 L22.5 184.6 L22.0 178.6 L21.3 172.6 L19.0 166.9 L17.5 161.1 L17.2 154.9 L16.0 149.0 L13.7 143.2 L12.7 137.9 L14.7 133.2 L15.2 127.5 L15.3 121.7 L16.8 116.1 L18.3 110.6 L18.0 104.8 L18.1 99.1 L19.7 93.6 L20.2 88.0 L19.4 82.3 L19.7 76.7 L21.0 71.1 L20.6 65.5 L19.5 59.7 L19.4 54.4 L19.5 49.4 L17.9 44.6 L16.5 39.7 L16.8 34.6 L16.5 29.6 L14.6 24.7 L13.9 19.8 L14.4 14.6 L13.5 9.6 L11.7 4.7 L11.5 -0.4 L11.9 -5.6 L10.5 -10.6Z" transform="translate(1.5 0) scale(1.02 1)"/><path class="bk-plum__ink" d="M1.5 -9.4 L1.4 -4.2 L3.1 0.7 L4.3 5.7 L3.9 10.9 L4.3 16.0 L6.2 20.8 L6.9 25.9 L6.5 31.0 L7.6 36.0 L9.4 40.8 L9.5 45.8 L9.4 50.9 L11.1 55.7 L12.5 60.3 L11.5 65.5 L11.1 71.0 L12.1 76.5 L12.1 82.0 L10.7 87.4 L10.5 92.9 L11.1 98.5 L10.2 104.0 L8.6 109.4 L8.6 115.0 L8.6 120.7 L6.8 126.1 L5.4 131.5 L5.3 138.1 L6.9 144.7 L7.2 150.9 L8.5 156.8 L10.9 162.5 L11.9 168.5 L12.2 174.6 L14.1 180.3 L16.2 186.0 L16.8 192.0 L17.4 197.9 L19.6 203.5 L21.3 209.2 L21.6 215.2 L22.7 220.0 L22.6 225.7 L21.3 232.0 L19.3 238.2 L18.7 244.6 L18.6 251.0 L17.1 257.3 L15.6 263.5 L15.7 269.9 L15.5 276.3 L14.0 282.5 L13.2 288.8 L13.7 295.2 L13.3 301.5 L12.0 308.4 L13.9 315.6 L16.4 322.0 L17.5 328.6 L18.3 335.3 L20.4 341.5 L22.5 347.8 L23.2 354.2 L24.3 360.6 L26.5 366.6 L28.0 372.7 L28.5 378.9 L29.9 384.9 L32.1 390.7 L33.0 395.9 L30.9 401.3 L30.0 407.7 L29.3 414.1 L27.5 420.3 L25.9 426.6 L25.6 433.2 L24.9 439.6 L23.2 446.0 L22.4 452.6 L22.5 459.2 L21.7 465.8 L20.4 472.4 L20.3 479.1 L20.6 486.1 L20.9 493.2 L21.4 500.1 L23.0 506.7 L24.4 513.4 L24.9 520.1 L26.0 526.7 L28.1 533.0 L29.5 539.5 L30.3 546.0 L32.1 552.3 L34.4 558.3 L35.8 564.6 L37.1 570.9 L39.5 576.2 L39.2 581.5 L37.8 587.4 L36.7 593.3 L36.6 599.5 L35.8 605.7 L34.2 611.9 L33.3 618.3 L33.0 624.9 L31.7 631.4 L30.0 638.0 L29.3 644.8 L28.6 651.7 L26.9 658.6 L25.4 666.1 L27.9 673.6 L29.9 680.5 L31.1 687.4 L32.8 694.2 L34.9 700.7 L36.2 707.2 L37.0 713.8 L38.6 720.1 L40.2 726.3 L40.8 732.5 L41.5 738.6 L42.8 744.5 L43.8 750.4 L43.9 756.0 L43.3 762.5 L43.2 769.3 L42.6 775.9 L41.4 782.5 L40.9 789.2 L40.6 795.8 L39.6 802.4 L38.5 808.9 L38.1 815.5 L37.5 822.0 L36.2 828.4 L35.2 834.9 L34.7 841.4 L33.7 847.9 L33.2 851.4 L33.3 855.0 L33.7 858.6 L33.7 862.4 L33.6 866.2 L34.1 870.2 L34.7 874.2 L34.8 878.3 L35.2 882.6 L36.0 886.9 L36.7 891.3 L37.1 895.9 L37.9 900.5 L39.1 905.2 L40.9 904.8 L40.4 900.1 L39.8 895.5 L38.8 891.0 L38.3 886.6 L38.1 882.2 L37.5 878.1 L36.9 874.0 L36.8 870.0 L36.8 866.0 L36.4 862.3 L36.1 858.6 L36.4 855.0 L36.6 851.5 L36.3 848.1 L37.3 841.8 L38.7 835.4 L39.5 828.9 L40.1 822.4 L41.2 815.9 L42.4 809.4 L42.9 802.8 L43.4 796.2 L44.6 789.6 L45.5 783.0 L45.8 776.3 L46.4 769.6 L47.5 762.9 L48.1 756.0 L46.9 750.0 L46.4 744.0 L46.1 737.9 L44.8 731.9 L43.4 725.7 L42.7 719.3 L41.8 712.8 L40.0 706.4 L38.4 699.9 L37.5 693.1 L35.8 686.3 L33.6 679.5 L31.9 672.5 L30.6 665.9 L31.6 659.4 L32.3 652.3 L34.0 645.6 L35.5 638.9 L36.1 632.1 L36.9 625.5 L38.6 619.1 L39.7 612.7 L40.0 606.4 L41.0 600.2 L42.6 594.1 L43.2 588.1 L43.4 582.1 L44.5 575.8 L43.1 569.1 L40.7 563.2 L38.7 557.2 L37.7 550.8 L36.4 544.5 L34.2 538.4 L32.8 532.0 L32.3 525.5 L30.9 519.0 L29.1 512.6 L28.4 505.9 L28.1 499.1 L26.7 492.5 L25.4 485.9 L26.5 479.5 L27.3 472.9 L27.1 466.3 L27.6 459.8 L29.2 453.4 L29.9 446.9 L30.0 440.4 L31.3 434.1 L33.1 427.9 L33.8 421.5 L34.4 415.1 L36.3 409.1 L38.2 403.0 L39.0 396.1 L37.4 389.5 L37.0 383.4 L35.8 377.3 L33.6 371.4 L32.4 365.3 L31.9 358.9 L30.1 352.7 L27.9 346.5 L27.0 340.0 L26.2 333.4 L23.9 327.1 L22.0 320.6 L21.3 313.8 L20.0 307.6 L19.5 301.9 L19.9 295.7 L21.4 289.5 L21.7 283.3 L21.5 276.9 L22.7 270.7 L24.2 264.6 L24.3 258.3 L24.6 251.9 L26.5 245.8 L27.9 239.6 L28.0 233.2 L29.0 226.9 L31.3 220.0 L29.8 213.3 L27.6 207.8 L26.7 201.9 L26.3 195.9 L24.5 190.3 L22.5 184.6 L22.0 178.6 L21.3 172.6 L19.0 166.9 L17.5 161.1 L17.2 154.9 L16.0 149.0 L13.7 143.2 L12.7 137.9 L14.7 133.2 L15.2 127.5 L15.3 121.7 L16.8 116.1 L18.3 110.6 L18.0 104.8 L18.1 99.1 L19.7 93.6 L20.2 88.0 L19.4 82.3 L19.7 76.7 L21.0 71.1 L20.6 65.5 L19.5 59.7 L19.4 54.4 L19.5 49.4 L17.9 44.6 L16.5 39.7 L16.8 34.6 L16.5 29.6 L14.6 24.7 L13.9 19.8 L14.4 14.6 L13.5 9.6 L11.7 4.7 L11.5 -0.4 L11.9 -5.6 L10.5 -10.6Z"/><circle class="bk-plum__moss" cx="19.1" cy="52.4" r="1.02"/><circle class="bk-plum__moss" cx="11.2" cy="51.2" r="1.52"/><circle class="bk-plum__moss" cx="12.1" cy="61.2" r="1.20"/><circle class="bk-plum__moss" cx="14.8" cy="143.4" r="1.18"/><circle class="bk-plum__moss" cx="7.6" cy="135.9" r="1.69"/><circle class="bk-plum__moss" cx="24.2" cy="229.4" r="1.52"/><circle class="bk-plum__moss" cx="24.6" cy="227.7" r="0.99"/><circle class="bk-plum__moss" cx="22.0" cy="310.0" r="1.32"/><circle class="bk-plum__moss" cx="10.5" cy="300.9" r="1.20"/><circle class="bk-plum__moss" cx="10.1" cy="310.2" r="1.55"/><circle class="bk-plum__moss" cx="30.9" cy="387.8" r="1.32"/><circle class="bk-plum__moss" cx="32.9" cy="398.0" r="1.13"/><circle class="bk-plum__moss" cx="35.4" cy="405.2" r="1.24"/><circle class="bk-plum__moss" cx="18.6" cy="483.7" r="1.36"/><circle class="bk-plum__moss" cx="20.7" cy="480.6" r="1.35"/><circle class="bk-plum__moss" cx="25.7" cy="479.2" r="1.37"/><circle class="bk-plum__moss" cx="23.6" cy="489.7" r="1.15"/><circle class="bk-plum__moss" cx="43.2" cy="574.4" r="0.89"/><circle class="bk-plum__moss" cx="36.5" cy="585.3" r="1.01"/><circle class="bk-plum__moss" cx="44.5" cy="571.1" r="1.54"/><circle class="bk-plum__moss" cx="27.9" cy="666.4" r="1.64"/><circle class="bk-plum__moss" cx="33.7" cy="658.5" r="1.23"/><circle class="bk-plum__moss" cx="29.8" cy="668.3" r="0.87"/><circle class="bk-plum__moss" cx="24.5" cy="674.3" r="1.47"/><circle class="bk-plum__moss" cx="43.2" cy="754.9" r="0.85"/><circle class="bk-plum__moss" cx="42.1" cy="753.4" r="1.31"/><circle class="bk-plum__moss" cx="30.1" cy="840.8" r="1.21"/><circle class="bk-plum__moss" cx="33.0" cy="852.7" r="1.27"/></g>
+<path class="bk-plum__ink" mask="url(#bk-mk-t0)" d="M17.4 61.0 L18.8 59.3 L19.7 57.4 L20.8 55.6 L22.3 54.2 L23.5 52.7 L24.4 50.9 L25.6 49.5 L27.0 48.3 L28.1 46.9 L29.0 45.4 L30.3 44.3 L31.6 43.3 L32.6 41.9 L33.4 40.9 L33.8 41.3 L34.8 41.5 L35.9 41.3 L36.9 41.4 L38.0 41.9 L39.1 42.1 L40.4 42.0 L41.6 42.4 L42.8 42.9 L44.1 43.1 L45.5 43.3 L46.9 43.9 L48.2 44.4 L50.0 44.7 L50.8 43.6 L51.2 43.2 L51.5 42.6 L51.6 42.0 L52.1 41.4 L52.6 41.0 L53.1 40.4 L53.5 39.7 L54.2 39.2 L55.0 38.7 L55.6 38.1 L56.4 37.4 L57.3 37.0 L58.2 36.4 L57.8 35.6 L56.8 36.1 L55.9 36.7 L55.1 37.2 L54.2 37.7 L53.5 38.3 L52.9 38.9 L52.1 39.4 L51.5 39.9 L51.1 40.7 L50.6 41.3 L50.1 41.8 L49.7 42.4 L49.6 43.2 L50.0 43.3 L48.8 42.6 L47.4 42.2 L45.9 41.9 L44.6 41.3 L43.4 40.8 L42.0 40.6 L40.8 40.4 L39.6 39.8 L38.4 39.5 L37.3 39.6 L36.2 39.4 L35.1 38.9 L34.1 38.9 L32.6 39.1 L31.0 40.2 L29.6 41.2 L28.5 42.5 L27.4 43.9 L25.9 45.0 L24.6 46.2 L23.6 47.9 L22.4 49.3 L20.8 50.6 L19.6 52.2 L18.6 54.0 L17.2 55.6 L15.6 57.1 L14.6 59.0Z"/>
+<path class="bk-plum__ink" mask="url(#bk-mk-t1)" d="M28.3 221.1 L29.8 219.9 L30.8 218.1 L31.9 216.4 L33.6 215.0 L34.9 213.4 L35.9 211.5 L37.3 209.8 L38.9 208.2 L40.1 206.3 L41.2 204.3 L42.7 202.5 L44.2 200.7 L45.4 198.6 L46.4 196.7 L46.8 197.3 L48.0 197.8 L49.2 197.9 L50.4 198.2 L51.5 198.7 L52.7 198.9 L53.9 199.0 L55.1 199.3 L56.2 199.7 L57.4 199.8 L58.5 199.9 L59.6 200.2 L60.8 200.4 L61.9 200.4 L62.1 199.6 L61.0 199.3 L59.8 199.1 L58.7 199.0 L57.6 198.6 L56.5 198.2 L55.3 198.1 L54.2 197.8 L53.1 197.3 L52.0 196.9 L50.8 196.8 L49.7 196.4 L48.6 195.8 L47.5 195.5 L45.6 195.3 L43.8 197.4 L42.2 199.2 L40.9 201.2 L39.6 203.1 L38.0 204.7 L36.5 206.4 L35.4 208.3 L34.0 209.9 L32.3 211.3 L31.0 212.9 L30.0 214.7 L28.5 216.1 L26.9 217.3 L25.7 218.9Z"/>
+<path class="bk-plum__ink" mask="url(#bk-mk-t2)" d="M25.5 219.2 L24.3 221.1 L23.7 223.3 L22.9 225.3 L21.6 227.1 L20.6 229.0 L20.0 231.1 L19.0 232.9 L17.8 234.7 L16.9 236.6 L16.2 238.5 L15.1 240.3 L14.0 242.0 L13.2 243.8 L12.6 245.4 L12.7 244.8 L12.0 244.3 L11.1 244.1 L10.3 243.7 L9.7 243.2 L8.9 243.0 L8.1 242.8 L7.4 242.5 L6.7 242.2 L5.9 242.1 L5.2 242.0 L4.5 241.8 L3.8 241.6 L3.1 241.6 L2.9 242.4 L3.6 242.6 L4.3 242.7 L5.0 242.8 L5.6 243.1 L6.2 243.5 L7.0 243.6 L7.7 243.8 L8.3 244.3 L9.0 244.7 L9.8 244.9 L10.4 245.3 L11.1 245.9 L11.8 246.3 L13.4 246.6 L14.8 244.7 L16.0 243.1 L16.9 241.3 L17.8 239.4 L19.1 237.8 L20.2 236.0 L21.0 234.0 L22.0 232.2 L23.4 230.5 L24.4 228.6 L25.1 226.5 L26.3 224.6 L27.7 222.9 L28.5 220.8Z"/>
+<path class="bk-plum__ink" mask="url(#bk-mk-t3)" d="M16.9 309.4 L18.7 308.6 L20.1 307.1 L21.5 305.7 L23.2 304.7 L24.6 303.4 L25.7 301.7 L26.9 300.3 L28.4 299.0 L29.4 297.3 L30.2 295.5 L31.3 293.9 L32.4 292.2 L33.1 290.3 L33.7 288.5 L34.5 288.1 L35.5 287.4 L36.1 286.4 L36.9 285.6 L37.8 284.9 L38.5 284.0 L39.0 283.0 L39.7 282.1 L40.4 281.3 L40.8 280.2 L41.2 279.2 L41.7 278.2 L42.1 277.2 L42.3 276.1 L41.7 275.9 L41.1 276.8 L40.7 277.8 L40.3 278.8 L39.7 279.6 L39.1 280.5 L38.6 281.4 L38.0 282.3 L37.2 282.9 L36.5 283.7 L35.9 284.6 L35.1 285.3 L34.1 285.8 L33.3 286.5 L32.3 287.5 L31.3 289.4 L30.2 291.0 L29.4 292.7 L28.5 294.4 L27.2 295.7 L26.0 297.1 L25.1 298.7 L23.8 300.0 L22.3 301.0 L21.0 302.3 L19.8 303.7 L18.2 304.6 L16.5 305.4 L15.1 306.6Z"/>
+<path class="bk-plum__ink" mask="url(#bk-mk-t4)" d="M37.4 396.9 L38.9 395.0 L39.9 392.7 L41.0 390.6 L42.6 388.8 L44.0 386.9 L45.0 384.8 L46.4 382.9 L48.1 381.3 L49.4 379.4 L50.6 377.4 L52.2 375.8 L53.8 374.2 L55.2 372.3 L56.4 370.7 L57.1 370.9 L58.1 371.0 L59.2 370.8 L60.3 370.8 L61.3 371.2 L62.5 371.3 L63.7 371.3 L64.9 371.7 L66.1 372.1 L67.4 372.4 L68.8 372.7 L70.1 373.3 L71.4 373.9 L72.8 374.3 L73.2 373.7 L71.8 372.9 L70.5 372.3 L69.1 371.8 L67.8 371.2 L66.6 370.6 L65.3 370.4 L64.0 370.1 L62.8 369.6 L61.6 369.3 L60.4 369.4 L59.3 369.2 L58.1 368.9 L57.0 368.9 L55.6 369.3 L53.7 371.0 L51.9 372.5 L50.5 374.3 L49.1 376.1 L47.3 377.7 L45.7 379.4 L44.5 381.5 L43.1 383.3 L41.3 385.0 L39.9 387.0 L38.8 389.2 L37.3 391.1 L35.6 392.9 L34.6 395.1Z"/>
+<path class="bk-plum__ink" mask="url(#bk-mk-t5)" d="M24.5 485.2 L23.9 483.6 L22.7 482.3 L21.6 480.9 L21.0 479.2 L20.1 477.7 L18.8 476.5 L17.7 475.0 L16.9 473.4 L15.7 472.1 L14.4 470.9 L13.3 469.5 L12.2 468.0 L10.9 466.8 L9.4 465.5 L8.6 465.2 L8.3 465.2 L8.0 465.5 L7.7 465.7 L7.2 465.6 L6.8 465.8 L6.4 466.1 L5.8 466.2 L5.2 466.3 L4.7 466.6 L4.1 466.9 L3.4 467.0 L2.6 467.2 L1.9 467.6 L2.1 468.4 L2.9 468.3 L3.7 468.1 L4.3 467.8 L5.0 467.7 L5.7 467.7 L6.2 467.4 L6.7 467.2 L7.2 467.3 L7.7 467.2 L8.0 466.9 L8.4 466.9 L8.7 467.0 L9.0 466.9 L8.6 466.5 L9.6 467.9 L10.5 469.4 L11.8 470.7 L12.9 472.0 L13.7 473.6 L14.6 475.1 L15.9 476.4 L16.8 477.8 L17.4 479.5 L18.3 480.9 L19.4 482.2 L20.1 483.7 L20.5 485.4 L21.5 486.8Z"/>
+<path class="bk-plum__ink" mask="url(#bk-mk-t6)" d="M43.0 577.3 L45.1 576.1 L46.7 574.2 L48.3 572.5 L50.2 571.2 L51.9 569.6 L53.2 567.6 L54.8 565.8 L56.5 564.3 L57.8 562.3 L58.9 560.3 L60.3 558.5 L61.7 556.6 L62.7 554.5 L63.6 552.6 L63.7 553.1 L64.6 553.2 L65.5 553.1 L66.5 553.2 L67.5 553.6 L68.6 553.7 L69.9 553.8 L71.1 554.1 L72.3 554.6 L73.7 554.8 L75.2 555.0 L76.7 555.5 L78.2 556.0 L79.9 556.3 L80.1 555.7 L78.6 554.9 L77.0 554.5 L75.5 554.1 L74.1 553.5 L72.8 553.0 L71.4 552.8 L70.1 552.5 L69.0 552.0 L67.9 551.7 L66.8 551.7 L65.8 551.5 L64.8 551.1 L63.9 551.1 L62.4 551.4 L61.0 553.5 L59.6 555.3 L58.5 557.2 L57.3 559.1 L55.7 560.7 L54.2 562.4 L53.0 564.3 L51.5 565.9 L49.6 567.2 L48.0 568.8 L46.6 570.6 L44.7 571.9 L42.7 573.0 L41.0 574.7Z"/>
+<path class="bk-plum__ink" mask="url(#bk-mk-t7)" d="M26.5 665.3 L25.5 666.7 L25.1 668.4 L24.5 670.0 L23.4 671.4 L22.5 673.0 L21.9 674.7 L20.9 676.3 L19.6 677.8 L18.6 679.4 L17.7 681.2 L16.4 682.7 L15.1 684.3 L14.0 686.0 L12.8 687.8 L13.2 688.2 L14.8 686.8 L16.4 685.3 L17.7 683.7 L18.9 682.1 L20.4 680.7 L21.7 679.2 L22.6 677.5 L23.7 675.9 L25.1 674.6 L26.0 673.0 L26.7 671.3 L27.8 669.8 L29.0 668.4 L29.5 666.7Z"/>
+<path class="bk-plum__ink" mask="url(#bk-mk-t8)" d="M47.0 757.4 L49.0 756.2 L50.5 754.5 L52.1 752.9 L53.9 751.8 L55.5 750.5 L56.8 748.9 L58.2 747.6 L59.8 746.5 L61.1 745.1 L62.1 743.6 L63.5 742.4 L64.8 741.3 L65.7 739.9 L66.3 738.7 L65.8 739.2 L66.4 739.8 L67.2 740.2 L68.0 740.6 L68.6 741.3 L69.5 741.7 L70.4 741.9 L71.3 742.4 L72.2 742.9 L73.3 743.2 L74.4 743.4 L75.5 743.9 L76.6 744.2 L77.9 744.4 L78.1 743.6 L77.0 743.1 L75.8 742.8 L74.7 742.5 L73.7 742.0 L72.8 741.5 L71.9 741.2 L71.0 740.8 L70.3 740.2 L69.6 739.7 L68.8 739.4 L68.2 738.9 L67.8 738.3 L67.2 737.8 L65.7 737.3 L64.2 738.6 L62.9 739.6 L61.9 740.9 L60.8 742.2 L59.3 743.2 L57.9 744.4 L56.7 745.8 L55.2 747.1 L53.4 748.1 L51.9 749.4 L50.5 750.9 L48.6 752.1 L46.6 753.1 L45.0 754.6Z"/>
+<path class="bk-plum__ink" mask="url(#bk-mk-t9)" d="M36.0 849.4 L37.8 848.4 L39.3 846.9 L40.8 845.6 L42.6 844.8 L44.2 843.7 L45.5 842.3 L47.0 841.3 L48.6 840.6 L50.0 839.5 L51.2 838.3 L52.7 837.5 L54.1 836.7 L55.3 835.7 L56.6 834.5 L57.2 833.3 L57.5 832.4 L57.6 831.4 L57.9 830.5 L58.5 829.7 L59.0 828.8 L59.3 827.8 L59.9 827.1 L60.6 826.3 L61.2 825.4 L61.8 824.6 L62.6 823.9 L63.5 823.2 L64.2 822.3 L63.8 821.7 L62.7 822.3 L61.9 823.1 L61.1 823.9 L60.2 824.6 L59.4 825.3 L58.8 826.3 L58.2 827.2 L57.5 827.9 L56.9 828.8 L56.6 829.9 L56.1 830.8 L55.5 831.7 L55.3 832.7 L55.4 833.5 L54.2 834.0 L52.7 834.6 L51.5 835.6 L50.1 836.6 L48.5 837.3 L47.0 838.1 L45.7 839.3 L44.1 840.3 L42.4 841.0 L40.8 842.1 L39.3 843.5 L37.6 844.4 L35.6 845.2 L34.0 846.6Z"/>
+</g>
+<g class="bk-plum__b" data-t="0.086" transform="translate(58.0 36.0) rotate(58) scale(1.0)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.096" transform="translate(51.8 39.4) rotate(56) scale(0.72)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.263" transform="translate(62.0 200.0) rotate(59) scale(1.0)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.273" transform="translate(47.7 190.9) rotate(69) scale(0.72)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.263" transform="translate(3.0 242.0) rotate(10) scale(1.0)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.273" transform="translate(12.4 240.2) rotate(66) scale(0.72)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.360" transform="translate(42.0 276.0) rotate(65) scale(1.0)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.370" transform="translate(31.1 283.4) rotate(3) scale(0.72)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.458" transform="translate(73.0 374.0) rotate(39) scale(1.0)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.468" transform="translate(54.3 363.3) rotate(11) scale(0.72)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.557" transform="translate(2.0 468.0) rotate(61) scale(1.0)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.567" transform="translate(8.2 459.5) rotate(2) scale(0.72)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.656" transform="translate(80.0 556.0) rotate(29) scale(1.0)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.666" transform="translate(61.3 546.8) rotate(14) scale(0.72)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.756" transform="translate(13.0 688.0) rotate(63) scale(1.0)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.766" transform="translate(27.5 659.2) rotate(62) scale(0.72)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.855" transform="translate(78.0 744.0) rotate(32) scale(1.0)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.865" transform="translate(67.7 733.9) rotate(1) scale(0.72)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.957" transform="translate(64.0 822.0) rotate(47) scale(1.0)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.967" transform="translate(54.5 830.9) rotate(38) scale(0.72)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.172" transform="translate(14.4 134.7) rotate(18) scale(0.85)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.360" transform="translate(21.9 304.6) rotate(25) scale(0.85)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.557" transform="translate(30.4 489.6) rotate(66) scale(0.85)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.756" transform="translate(32.1 666.0) rotate(21) scale(0.85)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<g class="bk-plum__b" data-t="0.957" transform="translate(39.1 849.3) rotate(43) scale(0.85)"><use href="#bk-flower" x="-10" y="-10" width="20" height="20"/></g>
+<circle class="bk-plum__bud" cx="62.1" cy="29.2" r="2" data-t="0.101"/>
+<circle class="bk-plum__bud" cx="6.2" cy="236.3" r="2" data-t="0.278"/>
+<circle class="bk-plum__bud" cx="76.3" cy="370.6" r="2" data-t="0.473"/>
+<circle class="bk-plum__bud" cx="84.2" cy="553.6" r="2" data-t="0.671"/>
+<circle class="bk-plum__bud" cx="83.8" cy="746.7" r="2" data-t="0.870"/>
+</svg>
+</div>
+<div class="bk-cord" id="bk-cord" aria-hidden="true"></div>
+<div class="bk-pendant" id="bk-pendant" aria-hidden="true"><svg viewBox="0 0 30 96">
+  <defs>
+    <radialGradient id="bk-jade" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#f1f3ea"/><stop offset=".45" stop-color="#c9d3c0"/><stop offset="1" stop-color="#8f9d86"/></radialGradient>
+    <linearGradient id="bk-silk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d2f25"/><stop offset=".7" stop-color="#a5453a"/><stop offset="1" stop-color="#a5453a" stop-opacity="0"/></linearGradient>
+  </defs>
+  <g fill="none" stroke="#8d2f25" stroke-width="1.3" stroke-linejoin="round">
+    <path d="M15 0 V6"/><path d="M15 6 L21 12 L15 18 L9 12 Z"/><path d="M12 9 L18 15 M18 9 L12 15"/><path d="M15 18 V23"/>
+    <path d="M9 12 C5 10 5 14 9 12 M21 12 C25 10 25 14 21 12"/>
+  </g>
+  <circle cx="15" cy="30" r="6.2" fill="url(#bk-jade)"/><circle cx="13" cy="27.8" r="1.6" fill="#fff" opacity=".55"/>
+  <rect x="11.5" y="36.5" width="7" height="4.2" rx="1.2" fill="#7c2a21"/>
+  <g stroke="url(#bk-silk)" stroke-width=".7" stroke-linecap="round" id="bk-tassel"></g>
+</svg></div>
+
+  {{/* ---------- first screen: the painting, the name as a colophon ---------- */}}
+  <header class="bk-hero" id="top">
+    <div class="bk-title">
+      <h1 class="bk-name">{{ $author.Title }}</h1>
+      <p class="bk-role">{{ $author.Params.role }}</p>
+      <div class="bk-seal">{{ partial "art/seal.html" (dict "id" "hero-seal") }}</div>
+    </div>
+    <div class="bk-line">
+      {{- with $author.Resources.GetMatch "avatar*" -}}
+      {{- $img := .Fill "240x240 Center q86" -}}
+      <figure class="bk-avatar">
+        <img src="{{ $img.RelPermalink }}" width="120" height="120" alt="{{ $author.Title }}" loading="eager">
+        {{- with $author.Params.status.icon -}}<span class="bk-status" title="{{ cond $zh "近况" "Status" }}">{{ . }}</span>{{- end -}}
+      </figure>
+      {{- end -}}
+      <div class="bk-line__text">
+      {{- with $author.Params.interests -}}
+      <p class="bk-motto">{{ if $zh }}张量、超图，与推理的几何。{{ else }}Tensors, hypergraphs, and the geometry of reasoning.{{ end }}</p>
+      {{- end -}}
+      <ul class="bk-links">
+        {{- range $author.Params.profiles -}}
+          {{- $u := .url -}}{{- if strings.Contains $u "@" -}}{{- if not (hasPrefix $u "mailto:") -}}{{- $u = printf "mailto:%s" $u -}}{{- end -}}{{- end -}}
+          {{- $name := "" -}}
+          {{- if strings.Contains .icon "at-symbol" -}}{{- $name = .url | replaceRE "^mailto:" "" -}}
+          {{- else if strings.Contains .icon "github" -}}{{- $name = "GitHub" -}}
+          {{- else if strings.Contains .icon "linkedin" -}}{{- $name = "LinkedIn" -}}
+          {{- else if strings.Contains .icon "orcid" -}}{{- $name = "ORCID" -}}
+          {{- else -}}{{- $name = .label | default .url -}}{{- end -}}
+          {{- $ico := "" -}}
+          {{- if strings.Contains .icon "at-symbol" -}}{{- $ico = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="M3.6 6.4 12 13l8.4-6.6"/></svg>` -}}
+          {{- else if strings.Contains .icon "github" -}}{{- $ico = `<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>` -}}
+          {{- else if strings.Contains .icon "linkedin" -}}{{- $ico = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 3h15A1.5 1.5 0 0 1 21 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5v-15A1.5 1.5 0 0 1 4.5 3zm1.9 6.9v8h2.5v-8zm1.25-4a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9zM10.9 9.9v8h2.5v-4.2c0-1.1.4-1.9 1.5-1.9s1.4.8 1.4 1.9v4.2h2.5v-4.7c0-2.3-1.2-3.5-3-3.5-1.2 0-2 .6-2.4 1.2v-1z"/></svg>` -}}
+          {{- else if strings.Contains .icon "orcid" -}}{{- $ico = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8.3 7a.95.95 0 1 1 0 1.9.95.95 0 0 1 0-1.9zM7.6 9.9h1.4v7.3H7.6zm3.3 0h3.1c2.6 0 3.9 1.8 3.9 3.65 0 2-1.5 3.65-3.9 3.65h-3.1zm1.4 1.25v4.8h1.6c1.6 0 2.5-1 2.5-2.4 0-1.3-.8-2.4-2.5-2.4z"/></svg>` -}}{{- end -}}
+          <li><a href="{{ $u }}"{{ if hasPrefix $u "http" }} target="_blank" rel="noopener"{{ end }}{{ with $ico }} class="bk-ico" title="{{ $name }}" aria-label="{{ $name }}"{{ end }}>{{ with $ico }}{{ . | safeHTML }}{{ else }}{{ $name }}{{ end }}</a></li>
+        {{- end -}}
+        {{- with $cv -}}<li><a href="{{ . | relURL }}" class="bk-cv">{{ index $L "cv" }}</a></li>{{- end -}}
+      </ul>
+      </div>
+    </div>
+    <div class="bk-hint" aria-hidden="true"></div>
+  </header>
+
+  {{/* ---------- I. about ---------- */}}
+  <section class="bk-sheet" id="about">
+    <div class="bk-rail"><span class="bk-no">{{ index $nums 0 }}</span><h2>{{ index $L "about" }}</h2></div>
+    <div class="bk-col">
+      <div class="bk-lead bk-reveal">{{ $author.Content | replaceRE "<h2[^>]*>.*?</h2>" "" | safeHTML }}</div>
+      {{- with $author.Params.interests -}}
+      <ul class="bk-dirs bk-reveal">
+        {{- range . -}}<li>{{ . }}</li>{{- end -}}
+      </ul>
+      {{- end -}}
+      {{- with $research -}}
+      <div class="bk-prose bk-reveal">{{ . | replaceRE " ?😃" "" | $.Page.RenderString }}</div>
+      {{- end -}}
+    </div>
+  </section>
+
+  <div class="bk-gap" aria-hidden="true"><span class="bk-verse">{{ index $verses 0 }}</span>{{ partial "art/xianzhang.html" (dict "id" "xz1") }}</div>
+
+  {{/* ---------- II. research: one entry per research position ---------- */}}
+  <section class="bk-sheet" id="research">
+    {{- range $author.Params.education -}}{{- $es := time .date_start -}}{{- $ee := time .date_end -}}
+    <i class="bk-edu" hidden data-s="{{ add $es.Year (div (float $es.YearDay) 366.0) }}" data-e="{{ add $ee.Year (div (float $ee.YearDay) 366.0) }}" data-n="{{ .institution }}"></i>
+    {{- end }}
+    <div class="bk-rail"><span class="bk-no">{{ index $nums 1 }}</span><h2>{{ index $L "research" }}</h2></div>
+    <div class="bk-col">
+      {{- range $author.Params.work -}}
+        {{- if or (strings.Contains (lower .position) "research") (strings.Contains .position "研究") -}}
+        {{- $lines := split (strings.TrimSpace .summary) "\n" -}}
+        {{- $head := index $lines 0 -}}
+        {{- $rest := after 1 $lines -}}
+        {{- $ds := time .date_start -}}
+        <article class="bk-entry bk-reveal" data-s="{{ add $ds.Year (div (float $ds.YearDay) 366.0) }}"{{ with .date_end }}{{ $de := time . }} data-e="{{ add $de.Year (div (float $de.YearDay) 366.0) }}"{{ end }}>
+          <div class="bk-when">{{ (time .date_start).Year }} — {{ with .date_end }}{{ (time .).Year }}{{ else }}{{ index $L "now" }}{{ end }}</div>
+          <div class="bk-what">
+            <h3>{{ $head | replaceRE "[,，]\\s*(advised by|指导教授).*$" "" }}</h3>
+            <p class="bk-who">{{ .company_name }}{{ with findRE "(advised by|指导教授).*$" $head 1 }} · {{ index . 0 | replaceRE "^(advised by|指导教授)\\s*" "" }}{{ end }}</p>
+            {{- with $rest -}}<ul>{{ range . }}{{ with strings.TrimSpace (strings.TrimPrefix "- " (strings.TrimSpace .)) }}<li>{{ . | $.Page.RenderString }}</li>{{ end }}{{ end }}</ul>{{- end -}}
+          </div>
+        </article>
+        {{- end -}}
+      {{- end -}}
+    </div>
+  </section>
+
+  {{/* ---------- III. papers: year in the margin, numbered, every title a link ---------- */}}
+  {{- $papers := where site.RegularPages "Section" "in" (slice "published-papers" "submitted-papers") -}}
+  <section class="bk-sheet bk-hs" id="papers">
+    <div class="bk-hs-stage">
+    <div class="bk-rail"><span class="bk-no">{{ index $nums 2 }}</span><h2>{{ index $L "papers" }}</h2></div>
+    <div class="bk-col">
+      <ol class="bk-papers">
+        {{- $prev := 0 -}}
+        {{- range $i, $p := $papers.ByDate.Reverse -}}
+          {{- $y := $p.Date.Year -}}
+          {{- $url := $p.RelPermalink -}}{{- with $p.Params.links -}}{{- with index . 0 -}}{{- $url = .url -}}{{- end -}}{{- end -}}
+          {{- $venue := $p.Params.publication_short | default $p.Params.publication -}}
+          {{- if $zh -}}{{- with $p.Params.publication_short_zh -}}{{- $venue = . -}}{{- end -}}{{- end -}}
+          {{- if eq $p.Section "submitted-papers" -}}{{- $venue = printf "%s · %s" $venue (cond $zh "在审" "Under review") -}}{{- end -}}
+          <li class="bk-paper bk-reveal" data-y="{{ add $y (div (float $p.Date.YearDay) 366.0) }}" data-k="{{ cond (findRE "(?i)hypergraph|超图" $p.Title | len | lt 0) "h" (cond (findRE "(?i)tensor|t-product|multilinear|t-svd|compressible|张量" $p.Title | len | lt 0) "t" "o") }}">
+            <span class="bk-py">{{ if ne $y $prev }}{{ $y }}{{ end }}</span>
+            <span class="bk-pn">{{ printf "%02d" (add $i 1) }}</span>
+            <span class="bk-pt"><a href="{{ $url }}"{{ if hasPrefix $url "http" }} target="_blank" rel="noopener"{{ end }}>{{ $p.Title }}<i class="bk-arr" aria-hidden="true">↗</i></a>
+              <span class="bk-pa">{{ $p.Params.authors | replaceRE "Mei, Y\\.(\\*?)" "<b>Mei, Y.$1</b>" | safeHTML }}</span></span>
+            <span class="bk-pv">{{ $venue }}</span>
+          </li>
+          {{- $prev = $y -}}
+        {{- end -}}
+      </ol>
+    </div>
+    </div>
+  </section>
+
+  <div class="bk-gap" aria-hidden="true"><span class="bk-verse">{{ index $verses 1 }}</span>{{ partial "art/xianzhang.html" (dict "id" "xz2") }}</div>
+
+  {{/* ---------- IV. projects: folded slips; open one to read it ---------- */}}
+  {{- $projects := where site.RegularPages "Section" "project" -}}
+  <section class="bk-sheet" id="projects">
+    <div class="bk-hs-stage">
+    <div class="bk-rail"><span class="bk-no">{{ index $nums 3 }}</span><h2>{{ index $L "projects" }}</h2></div>
+    <div class="bk-col">
+      <div class="bk-projects">
+      {{- range $i, $pj := $projects.ByDate.Reverse -}}
+      <details class="bk-proj bk-reveal">
+        <summary>
+          <span class="bk-pjn">{{ printf "%02d" (add $i 1) }}</span>
+          <span class="bk-pjt">{{ $pj.Title }}</span>
+          <span class="bk-who">{{ $pj.Params.subtitle }}</span>
+          <span class="bk-pjf"><span class="bk-when">{{ $pj.Date.Year }}</span><span class="bk-tog" aria-hidden="true"></span></span>
+        </summary>
+        <div class="bk-pbody">{{ $pj.Content | replaceRE "<p><strong>[^<]*</strong></p>" "" | safeHTML }}</div>
+      </details>
+      {{- end -}}
+      </div>
+    </div>
+    </div>
+  </section>
+
+  {{/* ---------- V. teaching, education and honors ---------- */}}
+  <section class="bk-sheet" id="teaching">
+    <div class="bk-rail"><span class="bk-no">{{ index $nums 4 }}</span><h2>{{ index $L "teaching" }}</h2></div>
+    <div class="bk-col">
+      <h4 class="bk-sub">{{ index $L "education" }}</h4>
+      {{- range $author.Params.education -}}
+      <article class="bk-entry bk-entry--s bk-reveal">
+        <div class="bk-when">{{ (time .date_start).Year }} — {{ (time .date_end).Year }}</div>
+        <div class="bk-what"><h3>{{ .institution }}</h3><p class="bk-who">{{ .area }}</p>{{ with .summary }}<p>{{ . | $.Page.RenderString }}</p>{{ end }}</div>
+      </article>
+      {{- end -}}
+      <h4 class="bk-sub">{{ index $L "teach" }}</h4>
+      {{- range $author.Params.work -}}
+        {{- if or (strings.Contains (lower .position) "teaching") (strings.Contains .position "助教") -}}
+        <article class="bk-entry bk-entry--s bk-reveal">
+          <div class="bk-when">{{ (time .date_start).Year }} — {{ with .date_end }}{{ (time .).Year }}{{ else }}{{ index $L "now" }}{{ end }}</div>
+          <div class="bk-what"><h3>{{ .company_name }}</h3><p>{{ .summary | strings.TrimSpace }}</p></div>
+        </article>
+        {{- end -}}
+      {{- end -}}
+      <h4 class="bk-sub">{{ index $L "honors" }}</h4>
+      <ul class="bk-honors bk-reveal">
+        {{- range sort $author.Params.awards "date" "desc" -}}
+        <li><span class="bk-ht">{{ .title }}</span><span class="bk-who">{{ .awarder }} · {{ (time .date).Year }}</span></li>
+        {{- end -}}
+      </ul>
+    </div>
+  </section>
+
+  <div class="bk-end"><div class="bk-endseal">{{ partial "art/seal.html" (dict "id" "end-seal") }}</div></div>
+</div>
+<script>
+  (function () {
+    var root = document.documentElement;
+    root.classList.add("bk-js");
+    var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var items = document.querySelectorAll(".bk-reveal");
+    if (reduce || !("IntersectionObserver" in window)) { items.forEach(function (e) { e.classList.add("in"); }); }
+    else {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+      }, { rootMargin: "0px 0px -8% 0px" });
+      items.forEach(function (e) { io.observe(e); });
+    }
+    function onScroll() { root.classList.toggle("bk-scrolled", scrollY > innerHeight * 0.6); }
+    addEventListener("scroll", onScroll, { passive: true }); onScroll();
+    // 墨: a dry-brush stroke at the head of each chapter, drawn when it comes into view
+    var FB = '<svg viewBox="0 0 1000 34" preserveAspectRatio="none"><defs><filter id="bk-dry" x="-2%" y="-60%" width="104%" height="220%">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.004 0.55" numOctaves="3" seed="3" result="n"/>' +
+      '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.2 0 0 0 1.5" result="m"/>' +
+      '<feComposite in="SourceGraphic" in2="m" operator="in"/></filter></defs>' +
+      '<path pathLength="1" filter="url(#bk-dry)" d="M8 22 C 160 10, 380 6, 600 12 S 900 20, 992 14"/></svg>';
+    var fbs = [];
+    document.querySelectorAll(".bk-sheet").forEach(function (sec) { var d = document.createElement("div"); d.className = "bk-feibai"; d.setAttribute("aria-hidden", "true"); d.innerHTML = FB; sec.insertBefore(d, sec.firstChild); fbs.push(d); });
+    if ("IntersectionObserver" in window) {
+      var fio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); fio.unobserve(e.target); } }); }, { rootMargin: "0px 0px -20% 0px" });
+      fbs.forEach(function (d) { fio.observe(d); });
+    } else fbs.forEach(function (d) { d.classList.add("in"); });
+
+    /* ---------- 青绿 · Blue-green: the papers and projects are a handscroll ----------
+       The section pins and the scroll unrolls sideways as you read: right to
+       left on the Chinese pages, as a handscroll is read. A long blue-green
+       landscape is painted along it, its peaks rising in the spaces between
+       the entries, which are written on the silk above the mountains. */
+    var hs = [].slice.call(document.querySelectorAll(".bk-hs"));
+    var rtl = (root.lang || "").indexOf("zh") === 0;
+    function hsOn() { return root.dataset.art === "shanshui" && innerWidth > 900 && !reduce; }
+    function hsLayout() {
+      var on = hsOn();
+      hs.forEach(function (sec) {
+        var rail = sec.querySelector(".bk-rail"), col = sec.querySelector(".bk-col");
+        if (!on) { sec.style.height = ""; col.style.transform = rail.style.transform = ""; sec._dist = 0; if (col._land) { col._land.remove(); col._land = null; } return; }
+        var stage = sec.querySelector(".bk-hs-stage"), cs = getComputedStyle(stage);
+        var pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), gap = parseFloat(cs.columnGap) || 0;
+        var dist = Math.max(0, rail.offsetWidth + gap + col.scrollWidth + pad - innerWidth);
+        sec._dist = dist; sec.style.height = (innerHeight + dist) + "px";
+        paintScroll(sec, col);
+      });
+    }
+    function hsFrame() {
+      var on = hsOn();
+      if (on && hs.some(function (sec) { return sec._dist === undefined || (!sec._dist && !sec.style.height); })) hsLayout();
+      if (!on && hs.some(function (sec) { return sec.style.height; })) hsLayout();
+      hs.forEach(function (sec) {
+        if (!on || !sec._dist) return;
+        var r = sec.getBoundingClientRect(), k = Math.max(0, Math.min(1, -r.top / sec._dist));
+        var tx = "translate3d(" + ((rtl ? 1 : -1) * k * sec._dist).toFixed(1) + "px,0,0)";
+        sec.querySelector(".bk-col").style.transform = tx; sec.querySelector(".bk-rail").style.transform = tx;
+      });
+      requestAnimationFrame(hsFrame);
+    }
+    function rng(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+    function paintScroll(sec, col) {
+      if (col._land) col._land.remove();
+      var W = col.scrollWidth, H = col.clientHeight; if (!W || !H) return;
+      var items = [].slice.call(col.querySelectorAll(".bk-paper, .bk-proj")).map(function (el) { return [el.offsetLeft, el.offsetLeft + el.offsetWidth]; });
+      items.sort(function (a, b) { return a[0] - b[0]; });
+      var gaps = [];
+      for (var i = 1; i < items.length; i++) gaps.push((items[i - 1][1] + items[i][0]) / 2);
+      if (items.length) { gaps.unshift(items[0][0] - 60); gaps.push(items[items.length - 1][1] + 70); }
+      var r = rng(sec.id === "papers" ? 7 : 19), id = "ss-" + sec.id;
+      var svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "bk-land"); svg.setAttribute("width", W); svg.setAttribute("height", H);
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("aria-hidden", "true");
+      function el(tag, at, parent) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); (parent || svg).appendChild(e); return e; }
+      var defs = el("defs", {});
+      function dye(n, top, bottom, stops) { var g = el("linearGradient", { id: id + n, gradientUnits: "userSpaceOnUse", x1: 0, y1: top, x2: 0, y2: bottom }, defs);
+        stops.forEach(function (s) { el("stop", { offset: s[0], "stop-color": s[1], "stop-opacity": s[2] }, g); }); return "url(#" + id + n + ")"; }
+      var g3 = dye("g3", H * .3, H * .72, [[0, "#7fa9b8", .62], [.55, "#9fc1b5", .36], [1, "#e2d3a6", 0]]);
+      var g2 = dye("g2", H * .22, H * .86, [[0, "#1f5f7e", .95], [.3, "#2f7f86", .88], [.62, "#5c9f7c", .74], [.88, "#c2a062", .42], [1, "#d9bf82", .1]]);
+      var g1 = dye("g1", H * .62, H, [[0, "#164c69", .97], [.35, "#22766f", .93], [.7, "#4f8f5e", .84], [1, "#a8803f", .8]]);
+      var gw = dye("gw", H * .8, H, [[0, "#a9c9bd", 0], [.4, "#93bbb0", .3], [1, "#6f9f98", .42]]);
+      var f = el("filter", { id: id + "d", x: "-2%", y: "-20%", width: "104%", height: "140%" }, defs);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.012 0.05", numOctaves: 3, seed: 11, result: "n" }, f);
+      el("feDisplacementMap", { in: "SourceGraphic", in2: "n", scale: 10, xChannelSelector: "R", yChannelSelector: "G", result: "d" }, f);
+      el("feTurbulence", { type: "fractalNoise", baseFrequency: "0.006 0.03", numOctaves: 4, seed: 5, result: "m" }, f);
+      el("feColorMatrix", { in: "m", values: "0.5 0 0 0 0.62 0.5 0 0 0 0.62 0.5 0 0 0 0.62 0 0 0 0 1", result: "mm" }, f);
+      el("feComposite", { in: "d", in2: "mm", operator: "arithmetic", k1: 1, k2: 0, k3: 0, k4: 0 }, f);
+      var mf = el("filter", { id: id + "m", x: "-10%", y: "-200%", width: "120%", height: "500%" }, defs); el("feGaussianBlur", { stdDeviation: 14 }, mf);
+      function vn(x, sd) { var i = Math.floor(x), t = x - i, h = function (n) { var v = Math.sin(n * 127.1 + sd * 311.7) * 43758.5453; return v - Math.floor(v); };
+        t = t * t * (3 - 2 * t); return h(i) * (1 - t) + h(i + 1) * t; }
+      function ridge(base, peaks, rough, sd) {
+        var pts = [];
+        for (var x = -20; x <= W + 20; x += 4) {
+          var y = 0;
+          peaks.forEach(function (p) { var w = x < p.x ? p.wl : p.wr, d = Math.abs(x - p.x) / w; if (d < 1) y = Math.max(y, p.h * Math.pow(Math.cos(d * Math.PI / 2), 1.9)); });
+          var n = vn(x * .012, sd) + vn(x * .035, sd + 1) * .5 + vn(x * .09, sd + 2) * .28 + vn(x * .22, sd + 3) * .14;
+          pts.push([x, base - y - (n - .95) * rough * (0.4 + y / H)]);
+        }
+        return pts;
+      }
+      function massif(x, h, w) { // a main pinnacle with lesser peaks crowding it, lopsided
+        var ps = [{ x: x, h: h, wl: w * (.7 + r() * .5), wr: w * (.7 + r() * .5) }], k = 3 + Math.floor(r() * 4);
+        for (var j = 0; j < k; j++) { var side = r() < .5 ? -1 : 1, off = side * w * (.25 + r() * .75);
+          ps.push({ x: x + off, h: h * (.3 + r() * .5) * (1 - Math.abs(off) / (w * 1.6)), wl: w * (.18 + r() * .3), wr: w * (.18 + r() * .3) }); }
+        return ps;
+      }
+      function area(p) { return "M" + p.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join(" L") + " L" + (W + 20) + " " + (H + 5) + " L-20 " + (H + 5) + "Z"; }
+      function line(p) { return "M" + p.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join(" L"); }
+      var farP = [], midP = [], nearP = [];
+      gaps.forEach(function (x, i) {
+        farP = farP.concat(massif(x + (r() - .5) * 90, H * (.2 + r() * .16), 130 + r() * 90));
+        if (r() < .6) farP = farP.concat(massif(x + (r() < .5 ? -1 : 1) * (140 + r() * 60), H * (.1 + r() * .1), 90 + r() * 60));
+        var tall = r(); midP = midP.concat(massif(x + (r() - .5) * 30, H * (tall < .33 ? .56 : tall < .7 ? .44 : .34) * (.9 + r() * .2), 90 + r() * 70));
+        if (r() < .55) nearP = nearP.concat(massif(x + (r() - .5) * 60, H * (.12 + r() * .14), 70 + r() * 50));
+      });
+      var far = ridge(H * .7, farP, 16, 3), mid = ridge(H * .84, midP, 26, 7), near = ridge(H * 1.0, nearP, 12, 13);
+      el("path", { d: area(far), fill: g3 });
+      el("rect", { x: -20, y: H * .66, width: W + 40, height: H * .07, fill: "#f6efdc", opacity: .55, filter: "url(#" + id + "m)" });
+      // geese over some of the gaps
+      gaps.forEach(function (x, i) { if (i % 3 !== 1) return; var gx = x - 20, gy = H * (.5 + r() * .08);
+        for (var k = 0; k < 5; k++) { var s = .8 + (k % 3) * .12, px = gx + [0, 15, 29, -14, -27][k], py = gy + [0, 7, 12, 8, 15][k];
+          el("path", { d: "M" + px + " " + py + " q" + 4 * s + " " + -3 * s + " " + 7 * s + " 0 q" + 3 * s + " " + -3 * s + " " + 7 * s + " -1", fill: "none", stroke: "#2c3d3a", "stroke-width": 1.2, "stroke-linecap": "round", opacity: .5 }); } });
+      var lm = el("g", {});
+      el("path", { d: area(mid), fill: g2, filter: "url(#" + id + "d)" }, lm);
+      el("path", { d: line(mid), fill: "none", stroke: "#1d3a3c", "stroke-width": 1.1, opacity: .35 }, lm);
+      el("path", { d: line(mid), fill: "none", stroke: "#b8924a", "stroke-width": .8, opacity: .55, transform: "translate(0 1.5)" }, lm);
+      // texture strokes (皴) running down the slopes, and moss dots on the ridges
+      var cun = "";
+      mid.forEach(function (q, j) { if (j % 3 || q[1] > H * .7) return; var len = 14 + r() * 26, bend = (r() - .5) * 8;
+        cun += "M" + q[0].toFixed(1) + " " + (q[1] + 4 + r() * 10).toFixed(1) + " q" + bend.toFixed(1) + " " + (len / 2).toFixed(1) + " " + (bend * .4).toFixed(1) + " " + len.toFixed(1); });
+      el("path", { d: cun, fill: "none", stroke: "#173f4a", "stroke-width": .8, "stroke-linecap": "round", opacity: .32 }, lm);
+      mid.forEach(function (q, j) { if (j % 4 || q[1] > H * .66 || r() < .4) return; el("circle", { cx: q[0] + (r() - .5) * 6, cy: q[1] + 1 + r() * 3, r: .9 + r() * 1.3, fill: "#123a34", opacity: .75 }, lm); });
+      el("rect", { x: -20, y: H * .8, width: W + 40, height: H * .06, fill: "#f6efdc", opacity: .6, filter: "url(#" + id + "m)" });
+      var wt = el("g", {});
+      el("rect", { x: -20, y: H * .82, width: W + 40, height: H * .2, fill: gw }, wt);
+      for (var i2 = 0; i2 < W / 90; i2++) { var y = H * .86 + r() * H * .12, x0 = r() * W, len = 60 + r() * 200;
+        el("path", { d: "M" + x0.toFixed(0) + " " + y.toFixed(1) + " q" + (len / 2).toFixed(0) + " " + ((r() * 2 - 1) * 3).toFixed(1) + " " + len.toFixed(0) + " 0", fill: "none", stroke: "#b8892f", "stroke-width": .9, opacity: (.25 + r() * .3).toFixed(2) }, wt); }
+      gaps.forEach(function (x, i) { if (i % 2 === 0 || r() < .4) return; var bx = x + (r() - .5) * 40, by = H * (.9 + r() * .05);
+        el("path", { d: "M" + bx + " " + by + " l0 -20 l9 18 z", fill: "#f3ead2", stroke: "#3a3a30", "stroke-width": .7, opacity: .9 }, wt);
+        el("path", { d: "M" + (bx - 10) + " " + (by + 1) + " q12 4 24 0", fill: "none", stroke: "#2e2b24", "stroke-width": 1.8, "stroke-linecap": "round" }, wt); });
+      var ln = el("g", {});
+      el("path", { d: area(near), fill: g1, filter: "url(#" + id + "d)" }, ln);
+      el("path", { d: line(near), fill: "none", stroke: "#b8924a", "stroke-width": 1, opacity: .7 }, ln);
+      col.insertBefore(svg, col.firstChild); col._land = svg;
+    }
+    addEventListener("resize", hsLayout); addEventListener("load", hsLayout);
+    if (document.fonts) document.fonts.ready.then(hsLayout);
+    document.querySelectorAll(".bk-proj").forEach(function (d) { d.addEventListener("toggle", function () { requestAnimationFrame(hsLayout); }); });
+    new MutationObserver(function () { hs.forEach(function (sec) { sec._dist = undefined; }); hsLayout(); }).observe(root, { attributes: true, attributeFilter: ["data-art"] });
+    requestAnimationFrame(hsFrame);
+
+
+    /* ---------- 青绿 · Blue-green: projects are found inside the painting (画中寻景) ----------
+       The section is one full view of the blue-green landscape, with each
+       project a gold-edged slip pinned on it. Clicking one moves the camera
+       in: far ranges grow slowly, near ones quickly, so the view opens up,
+       and the project is written as a colophon in the empty sky. */
+    var seekSec = document.getElementById("projects"), seek = null;
+    function seekPlaces() { return [[330, 520, 1.6], [1040, 800, 1.55], [800, 330, 1.6], [1380, 560, 1.6], [560, 700, 1.6], [1200, 380, 1.6]]; }
+    function buildSeek() {
+      if (seek || !seekSec) return;
+      var src = document.querySelector("#art-mountains .m-qing"); if (!src) return;
+      var projs = [].slice.call(seekSec.querySelectorAll(".bk-proj"));
+      var box = document.createElement("div"); box.className = "bk-seek"; box.setAttribute("role", "region");
+      box.innerHTML = '<div class="bk-seek__sky"></div><div class="bk-seek__world"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>' +
+        '<div class="bk-seek__ti"></div><div class="bk-seek__pins"></div><div class="bk-seek__ba" aria-live="polite"></div>' +
+        '<button type="button" class="bk-seek__back">' + (rtl ? "← 退回全景" : "← Back to the view") + '</button>';
+      var g = src.cloneNode(true); g.removeAttribute("style"); g.style.opacity = 1;
+      box.querySelector("svg").appendChild(g);
+      box.querySelector(".bk-seek__ti").innerHTML = seekSec.querySelector(".bk-rail").innerHTML +
+        '<p>' + (rtl ? "画中寻景 · 点一处走进去" : "Find them in the painting · click a slip to walk in") + '</p>';
+      var pins = box.querySelector(".bk-seek__pins"), places = seekPlaces();
+      var seal = document.querySelector(".bk-seal svg"), sealHTML = seal ? seal.outerHTML.replace(/<filter id="/g, '<filter data-dup="') : "";
+      var P = projs.map(function (d, i) {
+        var pl = places[i % places.length], t = d.querySelector(".bk-pjt").textContent.trim().split(/[:：]/)[0].trim();
+        var b = document.createElement("button"); b.type = "button"; b.className = "bk-seek__pin";
+        b.innerHTML = '<span class="bk-seek__slip' + (/^[\x00-\x7f]+$/.test(t) ? " la" : "") + '">' + t + '</span><i></i>';
+        pins.appendChild(b);
+        var p = { x: pl[0], y: pl[1], z: pl[2], el: b, d: d };
+        b.addEventListener("click", function (e) { e.stopPropagation(); enter(p); });
+        return p;
+      });
+      seekSec.appendChild(box);
+      var world = box.querySelector(".bk-seek__world"), layers = [].slice.call(g.querySelectorAll(".layer"));
+      var ba = box.querySelector(".bk-seek__ba"), back = box.querySelector(".bk-seek__back");
+      var VW, VH, S, OX, OY, cam = { z: 1, x: 0, y: 0 }, cur = null, tw = null;
+      function measure() { VW = box.clientWidth; VH = box.clientHeight; S = Math.max(VW / 1600, VH / 900); OX = (VW - 1600 * S) / 2; OY = VH - 900 * S;
+        P.forEach(function (p) { p.el.style.left = (OX + p.x * S) + "px"; p.el.style.top = (OY + p.y * S - 16) + "px"; }); }
+      function apply() {
+        world.style.transform = "translate(" + cam.x + "px," + cam.y + "px) scale(" + cam.z + ")";
+        var dz = cam.z - 1;
+        layers.forEach(function (l, i) { var k = [-0.18, 0, 0.22][i] || 0; l.style.transformOrigin = "800px 900px"; l.style.transform = "scale(" + (1 + dz * k) + ")"; });
+      }
+      function tween(to, dur) {
+        if (tw) cancelAnimationFrame(tw);
+        var from = { z: cam.z, x: cam.x, y: cam.y }, t0 = performance.now();
+        (function f(now) { var k = Math.min(1, (now - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+          cam.z = from.z + (to.z - from.z) * e; cam.x = from.x + (to.x - from.x) * e; cam.y = from.y + (to.y - from.y) * e; apply();
+          if (k < 1) tw = requestAnimationFrame(f); })(t0);
+      }
+      function enter(p) {
+        measure(); var qx = OX + p.x * S, qy = OY + p.y * S, left = qx > VW / 2, tx = left ? VW * .36 : VW * .64, ty = VH * .74;
+        cur = p; box.classList.add("is-focus");
+        tween({ z: p.z, x: tx - qx * p.z, y: ty - qy * p.z }, reduce ? 0 : 1600);
+        var d = p.d, t = d.querySelector(".bk-pjt").textContent.trim();
+        ba.style.left = left ? "auto" : "8%"; ba.style.right = left ? "8%" : "auto";
+        // Latin words lie on their side in vertical text, so a colophon that has them is written across
+        ba.classList.toggle("is-h", /[A-Za-z]{2,}/.test(d.querySelector(".bk-pbody").textContent + t));
+        ba.innerHTML = '<h3 class="' + (/^[\x00-\x7f]+$/.test(t) ? "la" : "") + '">' + t + '</h3>' +
+          '<div class="m">' + d.querySelector(".bk-who").textContent + ' · ' + d.querySelector(".bk-when").textContent + '</div>' +
+          '<div class="b">' + d.querySelector(".bk-pbody").innerHTML + '</div><div class="s">' + sealHTML + '</div>';
+        requestAnimationFrame(function () { ba.classList.add("on"); back.classList.add("on"); });
+      }
+      function leave() {
+        if (!cur) return; cur = null; ba.classList.remove("on"); back.classList.remove("on");
+        tween({ z: 1, x: 0, y: 0 }, reduce ? 0 : 1300); setTimeout(function () { box.classList.remove("is-focus"); }, 700);
+      }
+      back.addEventListener("click", function (e) { e.stopPropagation(); leave(); });
+      box.addEventListener("click", function (e) { if (cur && !e.target.closest(".bk-seek__ba")) leave(); });
+      addEventListener("keydown", function (e) { if (e.key === "Escape") leave(); });
+      new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting) leave(); }); }).observe(box);
+      addEventListener("resize", measure); measure();
+      seek = { measure: measure, leave: leave };
+    }
+    function seekSync() { if (root.dataset.art === "shanshui" && innerWidth > 900) { buildSeek(); if (seek) seek.measure(); } else if (seek) seek.leave(); }
+    addEventListener("load", seekSync); setTimeout(seekSync, 400);
+    new MutationObserver(function () { setTimeout(seekSync, 60); }).observe(root, { attributes: true, attributeFilter: ["data-art"] });
+
+
+    /* ---------- 雪 · 寻梅: the research timeline is a plum branch growing upward ----------
+       Scrolling through the section grows one ink plum from the bottom of the
+       page to the top: the trunk is the years (UNC from 2021, Yale from 2025),
+       each research line puts out a side branch in the year it began, and each
+       paper opens as a red blossom on its branch. Lines still going end in a bud.
+       Strokes are painted with a bristle brush: several hairs per stroke, each
+       dropping out here and there (飞白), heavier where the brush is pressed. */
+    var mei = document.getElementById("research");
+    if (mei && mei.querySelector(".bk-edu")) (function () {
+      var stage = null, cv, g, labels, W = 0, H = 0, DPR = Math.min(2, devicePixelRatio || 1), built = false, lastY = -1;
+      var Y0 = 2020.9, Y1 = 2027.05, model = null;
+      function hash(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+      function vnoise(x, sd) { var i = Math.floor(x), t = x - i; t = t * t * (3 - 2 * t); return hash(i + sd * 57.3) * (1 - t) + hash(i + 1 + sd * 57.3) * t; }
+      function yr(y) { // the quiet early years take less height than the busy recent ones
+        var K = [[2020.9, .97], [2024.0, .66], [2025.6, .44], [2027.05, .1]];
+        for (var i = 1; i < K.length; i++) if (y <= K[i][0] || i === K.length - 1) { var t = (y - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); return H * (K[i - 1][1] + (K[i][1] - K[i - 1][1]) * t); }
+      }
+      function poly(pts) { // cumulative lengths
+        var L = [0]; for (var i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+        return { p: pts, L: L, len: L[L.length - 1] };
+      }
+      function resample(pts, step, passes) { // a few control points made dense; old wood keeps its elbows
+        var out = [];
+        for (var i = 0; i < pts.length - 1; i++) {
+          var a = pts[i], b = pts[i + 1], n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
+          for (var k = 0; k < n; k++) { var t = k / n; out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+        }
+        out.push(pts[pts.length - 1]);
+        for (var r = 0; r < (passes === undefined ? 2 : passes); r++) for (var j = 1; j < out.length - 1; j++) { out[j] = [(out[j - 1][0] + out[j][0] * 2 + out[j + 1][0]) / 4, (out[j - 1][1] + out[j][1] * 2 + out[j + 1][1]) / 4]; }
+        return out;
+      }
+      function at(st, d) { // point and tangent at distance d
+        var L = st.L, p = st.p, i = 1; while (i < L.length - 1 && L[i] < d) i++;
+        var t = (d - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]), a = p[i - 1], b = p[i];
+        var dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1;
+        return [a[0] + dx * t, a[1] + dy * t, dx / n, dy / n];
+      }
+      // a brush stroke, w0 → w1 wide, frac of its length shown. The body is a tapered shape with
+      // ragged edges and a darker core; dry streaks are then wiped out of it along the stroke (飞白).
+      var lay = document.createElement("canvas"), lg = lay.getContext("2d"), grain = null;
+      (function () { var c = document.createElement("canvas"); c.width = c.height = 192; var x = c.getContext("2d"), id = x.createImageData(192, 192);
+        for (var i = 0; i < id.data.length; i += 4) { var r = Math.random(); id.data[i + 3] = r < .08 ? 50 + r * 1200 : 0; }
+        x.putImageData(id, 0, 0); grain = lg.createPattern(c, "repeat"); })();
+      function brush(st, w0, w1, ink, seed, frac, dry) {
+        if (frac <= 0) return;
+        var D = st.len * Math.min(1, frac), step = 2, L = [], R = [], C = [];
+        for (var d = 0; d <= D; d += step) {
+          var q = at(st, d), s = d / st.len, w = (w1 + (w0 - w1) * Math.pow(1 - s, .8)) * (1 + .22 * (vnoise(d / 40, seed) - .5)) * (frac < 1 ? Math.pow(Math.min(1, (D - d) / (w0 * 1.6) + .08), .55) : 1);
+          var wl = w / 2 * (1 + .3 * (vnoise(d / 7, seed + 1) - .5)), wr = w / 2 * (1 + .3 * (vnoise(d / 7, seed + 2) - .5));
+          L.push([q[0] - q[3] * wl, q[1] + q[2] * wl]); R.push([q[0] + q[3] * wr, q[1] - q[2] * wr]); C.push([q[0], q[1], q[2], q[3], w]);
+        }
+        if (C.length < 2) return;
+        lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, lay.width, lay.height); lg.setTransform(DPR, 0, 0, DPR, 0, 0);
+        lg.globalCompositeOperation = "source-over";
+        function shape(k, alpha) {
+          lg.fillStyle = "rgba(24,21,19," + alpha + ")"; lg.beginPath();
+          for (var i = 0; i < C.length; i++) { var c = C[i], x = c[0] + (L[i][0] - c[0]) * k, y = c[1] + (L[i][1] - c[1]) * k; i ? lg.lineTo(x, y) : lg.moveTo(x, y); }
+          for (var j = C.length - 1; j >= 0; j--) { var c2 = C[j]; lg.lineTo(c2[0] + (R[j][0] - c2[0]) * k, c2[1] + (R[j][1] - c2[1]) * k); }
+          lg.closePath(); lg.fill();
+        }
+        // the body in short pieces, each a slightly different depth of ink, darker toward the middle
+        var n = C.length, piece = 14;
+        for (var i0 = 0; i0 < n - 1; i0 += piece) {
+          var i1 = Math.min(n - 1, i0 + piece), tone = ink * (.66 + .3 * vnoise(i0 * step / 90, seed + 5));
+          [[1, tone], [.5, tone * .28]].forEach(function (kk) {
+            var k = kk[0]; lg.fillStyle = "rgba(22,19,17," + kk[1].toFixed(3) + ")"; lg.beginPath();
+            for (var i = i0; i <= i1; i++) { var c = C[i], x = c[0] + (L[i][0] - c[0]) * k, y = c[1] + (L[i][1] - c[1]) * k; i === i0 ? lg.moveTo(x, y) : lg.lineTo(x, y); }
+            for (var j = i1; j >= i0; j--) { var c2 = C[j]; lg.lineTo(c2[0] + (R[j][0] - c2[0]) * k, c2[1] + (R[j][1] - c2[1]) * k); }
+            lg.closePath(); lg.fill();
+          });
+        }
+        // pressed start of the stroke
+        var c0 = C[0]; lg.fillStyle = "rgba(20,17,15," + (.45 * ink) + ")"; lg.beginPath(); lg.ellipse(c0[0], c0[1], c0[4] * .6, c0[4] * .5, Math.atan2(c0[3], c0[2]), 0, 6.283); lg.fill();
+        // dry brush: long thin streaks wiped out along the edges and toward the tail, then paper grain
+        lg.globalCompositeOperation = "destination-out"; lg.lineCap = "round";
+        for (var h = 0; h < 9; h++) {
+          var off = (hash(seed * 5 + h) * 2 - 1) * .92, edge = Math.abs(off), down = false;
+          lg.lineWidth = .5 + 1.1 * hash(seed + h * 7); lg.strokeStyle = "rgba(0,0,0," + (.35 + .5 * hash(h + seed)) + ")"; lg.beginPath();
+          for (var i2 = 0; i2 < n; i2++) {
+            var c3 = C[i2], s3 = (i2 * step) / st.len, th = dry * (Math.max(0, s3 - .45) * 1.3 + edge * .45);
+            var cut = vnoise(i2 * step / (60 + 50 * hash(h)), seed * 11 + h) < th;
+            var px = c3[0] - c3[3] * off * c3[4] / 2, py = c3[1] + c3[2] * off * c3[4] / 2;
+            if (!cut) { if (down) { lg.stroke(); lg.beginPath(); down = false; } continue; }
+            if (!down) { lg.moveTo(px, py); down = true; } else lg.lineTo(px, py);
+          }
+          if (down) lg.stroke();
+        }
+        if (grain) { lg.save(); lg.setTransform(1, 0, 0, 1, 0, 0); lg.fillStyle = grain; lg.fillRect(0, 0, lay.width, lay.height); lg.restore(); }
+        lg.globalCompositeOperation = "source-over";
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(lay, 0, 0); g.restore();
+      }
+      function snowOn(st, frac, thick, seed) { // snow lying along the upper edge of a stroke
+        var D = st.len * Math.min(1, frac);
+        g.save(); g.lineCap = "round"; g.shadowColor = "rgba(90,110,130,.35)"; g.shadowBlur = 2; g.shadowOffsetY = 1;
+        g.strokeStyle = "rgba(255,255,255,.96)";
+        var down = false; g.beginPath();
+        for (var d = 0; d <= D; d += 3) {
+          var q = at(st, d), flat = Math.abs(q[2]), nx = q[3], ny = -q[2]; if (ny > 0) { nx = -nx; ny = -ny; }
+          var on = flat > .35 && vnoise(d / 22, seed) > .32;
+          if (!on) { if (down) { g.stroke(); g.beginPath(); down = false; } continue; }
+          var x = q[0] + nx * (st.w(d) / 2), y = q[1] + ny * (st.w(d) / 2) + 0.5;
+          if (!down) { g.moveTo(x, y); down = true; } else g.lineTo(x, y);
+        }
+        g.lineWidth = thick; if (down) g.stroke(); g.restore();
+      }
+      function blossom(x, y, r, open, rot, seed) { // 红梅 as agreed: five rouge petals (没骨, no outline), a paler heart,
+        // ink filaments tipped with pale-gold anthers, a dark calyx behind a side-on flower
+        if (open <= 0) return;
+        var k = Math.min(1, open), e = 1 - Math.pow(1 - k, 3), Z = r / 9 * (.35 + .65 * e), tilt = .55 + .45 * hash(seed + 3);
+        var tier = hash(seed + 17), PC = tier < .18 ? [236, 150, 148, .55] : tier < .45 ? [222, 70, 68, .8] : [198, 24, 42, .86]; // 有浓有淡
+        if (tilt < .75) { g.fillStyle = "rgba(40,28,24," + (.85 * e) + ")"; for (var c = 0; c < 3; c++) { var ca = rot + 1.9 + c * .6; g.beginPath(); g.ellipse(x + Math.cos(ca) * 4.6 * Z, y + Math.sin(ca) * 4.6 * Z * tilt, 1.6 * Z, 1.1 * Z, ca, 0, 6.283); g.fill(); } }
+        for (var i = 0; i < 5; i++) {
+          var a = rot + i * 1.2566 + (hash(seed + i) - .5) * .15, cx = x + Math.cos(a) * 4.2 * Z, cy = y + Math.sin(a) * 4.2 * Z * tilt;
+          g.fillStyle = "rgba(" + PC[0] + "," + PC[1] + "," + PC[2] + "," + ((PC[3] + .1 * hash(seed * 7 + i)) * e).toFixed(3) + ")";
+          g.beginPath(); g.ellipse(cx, cy, 4.7 * Z, 4.3 * Z * (.75 + .25 * tilt), a, 0, 6.283); g.fill();
+        }
+        g.fillStyle = "rgba(246,214,196," + (.55 * e) + ")"; g.beginPath(); g.ellipse(x, y, 2.4 * Z, 2.4 * Z * tilt, 0, 0, 6.283); g.fill();
+        if (k < .6) return;
+        g.strokeStyle = "rgba(70,24,20,.9)"; g.lineWidth = .6;
+        for (var j = 0; j < 9; j++) {
+          var b = rot + j * .7, l = (3.2 + (j % 3) * .9) * Z, tx = x + Math.cos(b) * l, ty = y + Math.sin(b) * l * (.6 + .4 * tilt) - .8 * Z;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke();
+          g.fillStyle = "rgba(244,206,104,.98)"; g.beginPath(); g.arc(tx, ty, .95 * Math.max(.8, Z * .8), 0, 6.283); g.fill();
+        }
+      }
+      function bud(x, y, r, open) {
+        if (open <= 0) return;
+        var k = Math.min(1, open);
+        g.fillStyle = "rgba(170,30,28," + (.85 * k) + ")"; g.beginPath(); g.ellipse(x, y, r * k, r * 1.2 * k, 0, 0, 6.283); g.fill();
+        g.fillStyle = "rgba(24,20,18," + (.8 * k) + ")"; g.beginPath(); g.ellipse(x, y + r * .9, r * .7 * k, r * .45 * k, 0, 0, 6.283); g.fill();
+      }
+      function moss(x, y, n, seed) {
+        g.fillStyle = "rgba(14,12,10,.85)";
+        for (var i = 0; i < n; i++) { var a = hash(seed + i) * 6.283, d = 2 + hash(seed * 2 + i) * 7; // 点苔: short flat dabs, lying mostly level
+          g.beginPath(); g.ellipse(x + Math.cos(a) * d, y + Math.sin(a) * d * .5, 1.6 + hash(seed + i * 3) * 1.8, .8 + .7 * hash(seed + i * 5), (hash(seed + i * 7) - .5) * .8, 0, 6.283); g.fill(); }
+      }
+      function mk(pts, w0, w1, passes) { var st = poly(resample(pts, 6, passes)); st.w = function (d) { var s = d / st.len; return w1 + (w0 - w1) * Math.pow(1 - s, .85); }; return st; }
+
+      function build() {
+        var rail = mei.querySelector(".bk-rail");
+        stage = document.createElement("div"); stage.className = "bk-mei";
+        stage.innerHTML = '<div class="bk-mei__pin"><canvas></canvas><div class="bk-mei__labels"></div><div class="bk-mei__ti">' + rail.innerHTML + '</div><div class="bk-mei__ba"></div></div>';
+        mei.appendChild(stage);
+        cv = stage.querySelector("canvas"); g = cv.getContext("2d"); labels = stage.querySelector(".bk-mei__labels");
+        built = true; layout();
+      }
+      function layout() {
+        if (!built) return;
+        var pin = stage.querySelector(".bk-mei__pin"); W = pin.clientWidth; H = pin.clientHeight;
+        cv.width = lay.width = W * DPR; cv.height = lay.height = H * DPR; cv.style.width = W + "px"; cv.style.height = H + "px"; g.setTransform(DPR, 0, 0, DPR, 0, 0);
+        var edu = [].slice.call(mei.querySelectorAll(".bk-edu")).map(function (e) { return { s: +e.dataset.s, e: +e.dataset.e, n: e.dataset.n }; }).sort(function (a, b) { return a.s - b.s; });
+        var res = [].slice.call(mei.querySelectorAll(".bk-entry")).map(function (a) { return { s: +a.dataset.s, e: a.dataset.e ? +a.dataset.e : null, el: a, t: a.querySelector("h3").textContent.trim() }; }).sort(function (a, b) { return a.s - b.s; });
+        var papers = [].slice.call(document.querySelectorAll("#papers .bk-paper")).map(function (p) { var a = p.querySelector(".bk-pt a"); return { y: +p.dataset.y, k: p.dataset.k, t: a ? a.firstChild.textContent.trim() : "", u: a ? a.getAttribute("href") : "" }; });
+        // trunk: angular, the way plum wood turns ("女"字 bends), from below the bottom edge to near the top
+        var bx = W * .4, tr = [[bx - W * .03, H + 40]], yrs = [2021.5, 2022.9, 2023.9, 2024.6, 2025.25, 2025.75, 2026.3, 2026.75, Y1 - .02];
+        var dxs = [.03, -.012, .022, -.02, .006, .03, .012, .026, .018];
+        yrs.forEach(function (y, i) { tr.push([bx + W * dxs[i], yr(y)]); });
+        var trunk = mk(tr, 54, 7, 1);
+        function trunkAt(y) { // point on the trunk at a given year
+          var best = 0, bd = 1e9; for (var d = 0; d <= trunk.len; d += 4) { var q = at(trunk, d), dd = Math.abs(q[1] - yr(y)); if (dd < bd) { bd = dd; best = d; } }
+          return [at(trunk, best), best];
+        }
+        var branches = [];
+        res.forEach(function (r, i) {
+          var side = i % 2 ? 1 : -1, base = trunkAt(r.s + .05 + i * .12), p0 = base[0];
+          var end = r.e || Y1, dur = Math.max(.6, end - r.s), len = Math.min(W * .38, H * (.24 + .08 * dur)) * [1.35, .72, 1.1, .62, 1, .85][i % 6];
+          var ang = -Math.PI / 2 + side * [1.02, .5, .82, .4, .7, .6][i % 6]; // up and out, each at its own angle
+          var pts = [[p0[0], p0[1]]], x = p0[0], y = p0[1], seg = 4;
+          for (var k = 0; k < seg; k++) { // plum wood turns sharply at each joint
+            var a = ang + (k % 2 ? -1 : 1) * (.32 + .16 * hash(i * 5 + k)) - side * k * .1, sl = len / seg * (.7 + .6 * hash(i * 9 + k));
+            x += Math.cos(a) * sl; y += Math.sin(a) * sl; x = Math.max(W * .2, Math.min(W * .7, x)); pts.push([x, Math.max(H * .19, Math.min(y, pts[pts.length - 1][1] - 6))]); }
+          var st = mk(pts, 24, 3.2, 0), twigs = [];
+          branches.push({ r: r, st: st, twigs: twigs, side: side, end: end, ongoing: !r.e });
+        });
+        // papers bloom on the branch whose line they belong to (tensor papers on the tensor line), else on the trunk
+        var blooms = [];
+        papers.forEach(function (p, i) {
+          var host = null;
+          branches.forEach(function (b) { var tt = b.r.t.toLowerCase(); if (p.k === "t" && /tensor|张量|动力/.test(tt)) host = b; if (p.k === "h" && /hypergraph|超图/.test(tt)) host = b; });
+          var x, y, f;
+          if (host) { f = Math.max(.12, Math.min(.98, (p.y - host.r.s) / (host.end - host.r.s))); var q = at(host.st, host.st.len * f), off = (i % 2 ? 1 : -1) * (5 + 4 * hash(i)); x = q[0] - q[3] * off; y = q[1] + q[2] * off; }
+          else { var tq = trunkAt(p.y)[0]; x = tq[0] + (i % 2 ? 10 : -10); y = tq[1]; }
+          blooms.push({ x: x, y: y, y0: p.y, p: p, r: 6 + 8 * hash(i * 7), rot: hash(i) * 6.28, loose: !host });
+        });
+        // new shoots (梅条): long, nearly straight whips springing upward from the old wood,
+        // with flowers and buds strung along them — this is what makes it read as plum
+        var shoots = [], flowers = [], sN = 0;
+        function shoot(x, y, t0, side, scale, pd) {
+          // a new shoot leaves its parent at an easy angle, halfway between the parent's way and straight up, never back like a thorn
+          var n = sN++, up = pd ? upAng((Math.atan2(pd[1], pd[0]) + -Math.PI / 2) / 2 + side * .12 * hash(n * 3 + 1)) : -Math.PI / 2 + side * (.12 + .4 * hash(n * 3 + 1)), l = (50 + 120 * hash(n * 7 + 2)) * scale;
+          if (y - l * .9 < H * .12) l = Math.max(30, (y - H * .12) / .95);
+          var bend = (hash(n * 11) - .5) * .25, mid = [x + Math.cos(up) * l * .55, y + Math.sin(up) * l * .55], tip = [mid[0] + Math.cos(up + bend) * l * .45, mid[1] + Math.sin(up + bend) * l * .45];
+          var st = mk([[x, y], mid, tip], 4.6 * scale + .8, 1.2, 0);
+          shoots.push({ st: st, t0: t0, w0: 4.6 * scale + .8, n: n });
+          // flowers gather at a few uneven joints (节) with bare stretches between, never a regular ladder:
+          // one joint may hold a big open flower with a half-open one and a bud tucked against it, the next only a bud
+          var k = 1 + Math.floor(hash(n * 5) * 3), fr = .18 + .3 * hash(n * 9);
+          for (var j = 0; j < k; j++) {
+            var q = at(st, st.len * Math.min(.96, fr)), sd = hash(n * 13 + j) > .5 ? 1 : -1;
+            var kind = hash(n * 17 + j), big = kind > .38, hz = hash(n * 19 + j);
+            var r0 = big ? (hz > .62 ? 14 + 7 * hash(n * 89 + j) : 4.5 + 5 * hz) : 1.8 + 1.8 * hash(n + j * 3);
+            var m = big ? 1 + Math.floor(hash(n * 37 + j) * 2) : 1, ca = hash(n * 41 + j) * 6.28;
+            for (var c = 0; c < m; c++) {
+              var rr = c ? r0 * (.35 + .35 * hash(n * 47 + j * 5 + c)) : r0, o = sd * (c ? r0 * (.6 + .5 * hash(n * 43 + j + c)) : 1 + r0 * .45 * hash(n + j));
+              var aa = ca + c * (1.6 + hash(n * 49 + c));
+              var fx = q[0] - q[3] * o + (c ? Math.cos(aa) * r0 * .5 : 0), fy = q[1] + q[2] * o + (c ? Math.sin(aa) * r0 * .4 : 0);
+              flowers.push({ x: fx, y: fy, t: t0 + .12 + fr * .3 + c * .04, r: rr, bud: !big || (c && rr < 3.2), rot: hash(n * 23 + j * 3 + c) * 6.28, seed: n * 31 + j * 7 + c });
+            }
+            fr += .2 + .42 * hash(n * 51 + j); if (fr > .97) break;
+          }
+          // fine twiglets (小枝) off the shoot, leaning forward and up, each ending in a bud
+          for (var tj = 0; tj < 2; tj++) { if (hash(n * 61 + tj) < .35) continue;
+            var tq = at(st, st.len * (.3 + .4 * tj + .1 * hash(n * 67 + tj))), ta = upAng(Math.atan2(tq[3], tq[2]) + (tj ? 1 : -1) * (.55 + .25 * hash(n * 71 + tj))), tl = 10 + 14 * hash(n * 73 + tj);
+            var tend = [tq[0] + Math.cos(ta) * tl, tq[1] + Math.sin(ta) * tl];
+            shoots.push({ st: mk([[tq[0], tq[1]], [tq[0] + Math.cos(ta) * tl * .5, tq[1] + Math.sin(ta) * tl * .5 - 1], tend], 2.2, .9, 0), t0: t0 + .15 + .1 * tj, w0: 2.2, w1: .9, n: 500 + n * 3 + tj });
+            flowers.push({ x: tend[0], y: tend[1], t: t0 + .35, r: 1.6 + .6 * hash(n * 79 + tj), bud: true, rot: 0, seed: n * 83 + tj });
+          }
+          if (hash(n * 29) > .4) flowers.push({ x: tip[0], y: tip[1], t: t0 + .4, r: 1.8, bud: true, rot: 0, seed: n });
+        }
+        // side limbs (旁枝): plum wood forks again and again, so every limb puts out smaller limbs,
+        // always up and outward, never hanging down
+        var limbs = [], lN = 0;
+        function upAng(a) { var lo = -Math.PI + .22, hi = -.22; return Math.max(lo, Math.min(hi, a)); }
+        function limb(p0, ang, len, w0, w1, t0, dur, depth, side) {
+          var n = lN++, pts = [[p0[0], p0[1]]], x = p0[0], y = p0[1], seg = depth ? 2 : 3;
+          for (var k = 0; k < seg; k++) {
+            var a = upAng(ang + (k % 2 ? -1 : 1) * (.28 + .2 * hash(n * 7 + k + 300))), sl = len / seg * (.75 + .5 * hash(n * 13 + k + 301));
+            x += Math.cos(a) * sl; y += Math.sin(a) * sl;
+            x = Math.max(W * .04, Math.min(W * .9, x)); pts.push([x, Math.max(H * .14, Math.min(y, pts[pts.length - 1][1] - 4))]);
+          }
+          var st = mk(pts, w0, w1, 0); limbs.push({ st: st, t0: t0, dur: dur, w0: w0, w1: w1, n: n });
+          return st;
+        }
+        // limbs off the trunk between the research branches, alternating sides
+        [[2021.05, 1, .36, 1.15], [2021.35, -1, .3, 1.08], [2022.7, -1, .2, 1.0], [2023.7, 1, .13, .6]].forEach(function (L, i) {
+          var q = trunkAt(L[0])[0], a = -Math.PI / 2 + L[1] * L[3];
+          var st = limb(q, a, W * L[2] * (.85 + .3 * hash(i + 311)), i < 2 ? 18 : 13, 1.8, L[0] + .05, i < 2 ? 1 : .5, 0, L[1]);
+          for (var j = 0; j < 2; j++) { var sq = at(st, st.len * (.4 + .4 * j)); shoot(sq[0], sq[1], L[0] + .2 + .15 * j, j % 2 ? -L[1] : L[1], .7, [sq[2], sq[3]]); }
+        });
+        // off the trunk, in the years before the research lines
+        [2021.9, 2022.6, 2023.3, 2023.8, 2025.4, 2026.6].forEach(function (y, i) { var q = trunkAt(y)[0]; shoot(q[0], q[1], y, i % 2 ? 1 : -1, i < 4 ? .8 : 1); });
+        branches.forEach(function (b, i) {
+          for (var j = 0; j < 4; j++) { var fr = .2 + .2 * j + .08 * hash(i * 7 + j), q = at(b.st, b.st.len * fr); shoot(q[0], q[1], b.r.s + fr * (b.end - b.r.s), j % 2 ? 1 : -1, .9, [q[2], q[3]]); }
+        });
+        // papers with no research line of their own would stack up the trunk in a column; instead each opens
+        // out on a nearby shoot or limb, well apart from the others, like flowers scattered through the crown
+        var spots = [];
+        shoots.concat(limbs).forEach(function (o) { if (o.w1) return; for (var u = .35; u < 1; u += .2) { var q = at(o.st, o.st.len * u); spots.push([q[0], q[1]]); } });
+        blooms.forEach(function (bl, i) { if (!bl.loose || !spots.length) return;
+          var best = null, bs = 1e9;
+          spots.forEach(function (sp) { var d = Math.hypot(sp[0] - bl.x, sp[1] - bl.y), near = 0;
+            blooms.forEach(function (o) { if (o !== bl && Math.hypot(o.x - sp[0], o.y - sp[1]) < 60) near++; });
+            var sc = d + near * 400 + (d < 25 ? 200 : 0); if (sc < bs) { bs = sc; best = sp; } });
+          if (best) { bl.x = best[0] + (hash(i * 13) - .5) * 8; bl.y = best[1] - 3; }
+        });
+        blooms.forEach(function (bl) { flowers = flowers.filter(function (f) { return Math.hypot(f.x - bl.x, f.y - bl.y) > bl.r + f.r + 4; }); });
+        // keep the blossom 疏朗: drop a flower that would crowd a spot already holding flowers, so no patch reads as a heap
+        flowers = flowers.filter(function (f, i, A) { var c = 0;
+          for (var q = 0; q < i; q++) { var g = A[q]; if (g.gone) continue; var d = Math.hypot(g.x - f.x, g.y - f.y);
+            if (d < (f.r + g.r) * .55) { f.gone = 1; return false; } if (!g.bud && d < 34) c++; }
+          if (!f.bud && c >= 2) { f.gone = 1; return false; } return true; });
+        model = { trunk: trunk, limbs: limbs, branches: branches, blooms: blooms, edu: edu, trunkAt: trunkAt, shoots: shoots, flowers: flowers };
+        // labels: years and places by the trunk, research lines at their branch tips, papers on hover
+        labels.innerHTML = "";
+        edu.forEach(function (e) { var q = trunkAt(e.s + .1)[0]; addLabel("bk-mei__edu", q[0] - 26, q[1], '<b>' + Math.floor(e.s) + '</b> ' + e.n, e.s + .1, "r"); });
+        branches.forEach(function (b, i) {
+          var tip = at(b.st, b.st.len), el = addLabel("bk-mei__res", tip[0] + b.side * 14, tip[1] - 6, '<span>' + Math.floor(b.r.s) + ' — ' + (b.r.e ? Math.floor(b.r.e) : (rtl ? "今" : "now")) + '</span>' + b.r.t, b.end - .02, b.side > 0 ? "l" : "r");
+          el.tabIndex = 0; el.setAttribute("role", "button");
+          el.addEventListener("click", function () { showBa(b); });
+          el.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); showBa(b); } });
+        });
+        blooms.forEach(function (bl) {
+          var a = document.createElement("a"); a.className = "bk-mei__hit"; a.href = bl.p.u || "#papers"; if (/^http/.test(a.href)) { a.target = "_blank"; a.rel = "noopener"; }
+          a.style.left = bl.x + "px"; a.style.top = bl.y + "px"; a.dataset.y = bl.y0 + .25; a.setAttribute("aria-label", bl.p.t);
+          a.innerHTML = '<span>' + bl.p.t + '</span>'; labels.appendChild(a);
+        });
+        ["is-l", "is-r"].forEach(function (side) { // keep labels on one side from sitting on each other
+          var ls = [].slice.call(labels.querySelectorAll(".bk-mei__lab." + side)).sort(function (a, b) { return parseFloat(a.style.top) - parseFloat(b.style.top); });
+          for (var i = 1; i < ls.length; i++) { var p = ls[i - 1], c = ls[i], need = parseFloat(p.style.top) + (p.offsetHeight + c.offsetHeight) / 2 + 10;
+            if (parseFloat(c.style.top) < need) c.style.top = need + "px"; }
+        });
+        lastY = -1;
+      }
+      function addLabel(cls, x, y, html, when, align) {
+        var d = document.createElement("div"); d.className = cls + " bk-mei__lab " + (align === "r" ? "is-r" : "is-l"); d.innerHTML = html;
+        d.style.left = x + "px"; d.style.top = y + "px"; d.dataset.y = when; labels.appendChild(d); return d;
+      }
+      var baFor = null;
+      function showBa(b) {
+        var ba = stage.querySelector(".bk-mei__ba");
+        if (baFor === b) { ba.classList.remove("on"); baFor = null; return; }
+        baFor = b; ba.innerHTML = '<div class="bk-mei__baw">' + b.r.el.querySelector(".bk-when").outerHTML + b.r.el.querySelector(".bk-what").innerHTML + '</div>';
+        ba.classList.toggle("is-left", b.side < 0); ba.classList.add("on");
+      }
+      function draw(Y) {
+        var m = model; g.clearRect(0, 0, W, H);
+        var trunkF = Math.max(0, Math.min(1, (H + 30 - yr(Y)) / (H + 30 - yr(Y1)))); // how far up the trunk has grown
+        // the trunk's length grows by height: find the distance along it that reaches yr(Y)
+        var dT = 0; for (var d = 0; d <= m.trunk.len; d += 4) { if (at(m.trunk, d)[1] >= yr(Y)) dT = d; }
+        brush(m.trunk, 54, 7, 1, 1, dT / m.trunk.len, .5);
+        m.branches.forEach(function (b, i) {
+          var f = (Y - b.r.s) / Math.max(.5, b.end - b.r.s); if (f <= 0) return;
+          brush(b.st, 24, 3.2, .92, 10 + i, f, .6);
+        });
+        m.limbs.forEach(function (l) { var f = (Y - l.t0) / l.dur; if (f > 0) brush(l.st, l.w0, l.w1, .9, 40 + l.n, f, .55); });
+        m.shoots.forEach(function (sh) { var f = (Y - sh.t0) / .3; if (f > 0) brush(sh.st, sh.w0, sh.w1 || 1.2, .85, 60 + sh.n, f, .45); });
+        // moss dots where the wood is oldest
+        [2021.3, 2021.9, 2022.5, 2023.0, 2023.6, 2024.4, 2025.0, 2025.6, 2026.2].forEach(function (y, i) { if (Y > y + .15) { var q = m.trunkAt(y)[0]; moss(q[0] + (i % 2 ? 1 : -1) * (12 + 8 * hash(i + 80)), q[1], 4 + Math.floor(4 * hash(i + 81)), 70 + i); } });
+        m.branches.forEach(function (b, i) { [.08, .45].forEach(function (u, j) { if ((Y - b.r.s) / Math.max(.5, b.end - b.r.s) > u + .1) { var q = at(b.st, b.st.len * u); moss(q[0] - q[3] * 6, q[1] + q[2] * 6 - 4, 3 + j, 120 + i * 3 + j); } }); });
+        m.flowers.forEach(function (fl) { var o = (Y - fl.t) / .25; if (fl.bud) bud(fl.x, fl.y, fl.r, o); else blossom(fl.x, fl.y, fl.r, o, fl.rot, fl.seed); });
+        m.blooms.forEach(function (bl, i) { blossom(bl.x, bl.y, bl.r, (Y - bl.y0) / .35, bl.rot, i * 11); });
+        m.branches.forEach(function (b) { if (!b.ongoing) return; var tip = at(b.st, b.st.len); bud(tip[0] + 3, tip[1] - 4, 3.6, (Y - (b.end - .25)) / .2); bud(tip[0] - 6, tip[1] + 6, 2.8, (Y - (b.end - .15)) / .2); });
+        [].forEach.call(labels.children, function (el) { el.classList.toggle("on", Y >= +el.dataset.y); });
+      }
+      function frame() {
+        var on = root.dataset.art === "snow" && innerWidth > 900;
+        if (on && !built) build();
+        if (built) {
+          stage.style.display = on ? "" : "none"; mei.classList.toggle("bk-mei-on", on);
+          if (on) {
+            var r = mei.getBoundingClientRect(), span = Math.max(1, mei.offsetHeight - innerHeight), p = Math.max(0, Math.min(1, -r.top / span));
+            var Y = Y0 + .2 + p * (Y1 - Y0 - .1); if (reduce) Y = Y1;
+            if (Math.abs(Y - lastY) > .002) { lastY = Y; draw(Y); }
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+      var rt; addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(layout, 200); });
+      (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { requestAnimationFrame(frame); });
+    })();
+
+    // a list settles line by line
+    items.forEach(function (el) { var i = [].indexOf.call(el.parentNode.children, el); el.style.transitionDelay = Math.min(i, 6) * 60 + "ms"; });
+
+    // reading progress: a silk cord hangs from the top edge and lengthens as you read;
+    // a change of speed sets the tassel swinging and a damped spring brings it back.
+    var cord = document.getElementById("bk-cord"), pend = document.getElementById("bk-pendant"), tg = document.getElementById("bk-tassel");
+    var NS = "http://www.w3.org/2000/svg";
+    for (var i = 0; i < 26; i++) {
+      var t = i / 25, ln = document.createElementNS(NS, "path");
+      var x0 = 12 + t * 6, x1 = 15 + (t - .5) * 16 + Math.sin(i * 7.3) * 1.2, y1 = 88 + Math.sin(i * 3.1) * 4;
+      ln.setAttribute("d", "M" + x0 + " 40.5 Q" + (x0 + (x1 - x0) * .3) + " 64 " + x1 + " " + y1); tg.appendChild(ln);
+    }
+    var ang = 0, vel = 0, lastY = scrollY, settled = 0;
+    function frame() {
+      var y = scrollY, h = innerHeight, max = Math.max(1, document.documentElement.scrollHeight - h);
+      var len = 60 + (y / max) * (h - 200);
+      var dy = reduce ? 0 : y - lastY; lastY = y;
+      vel += -0.012 * ang - 0.06 * vel - dy * 0.0016;
+      ang += vel; ang = Math.max(-0.5, Math.min(0.5, ang));
+      cord.style.height = len + "px";
+      pend.style.transform = "translateY(" + len + "px) rotate(" + ang + "rad)";
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+
+    /* ---------- 星 · Night: the 28 mansions as a meridian ----------
+       The moon travels down the meridian as you read; mansions it has passed
+       stay lit, and the one it is in shows its name. */
+    var xiu = document.querySelector(".bk-xiu");
+    if (xiu) (function () {
+      var ms = [].slice.call(xiu.querySelectorAll(".bk-xiu__m")), moon = xiu.querySelector(".bk-xiu__moon"), last = -1;
+      (function tick() {
+        if (root.dataset.art === "night") {
+          var max = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = Math.min(1, scrollY / max) * 30 / 31;
+          if (Math.abs(p - last) > 1e-4) {
+            last = p; moon.style.top = (p * 100) + "%";
+            var cur = null;
+            ms.forEach(function (m) { var t = +m.dataset.t, on = t <= p + 1e-3; m.classList.toggle("on", on); if (on) cur = m; });
+            ms.forEach(function (m) { m.classList.toggle("cur", m === cur); });
+          }
+        } else last = -1;
+        requestAnimationFrame(tick);
+      })();
+    })();
+
+    /* ---------- 星 · Night: headings gather out of stars ----------
+       Each character is drawn off-screen and a few points are picked on its
+       strokes (farthest-point sampling). Stars appear at those points, a
+       minimal spanning tree joins them into a constellation, then the
+       character itself brightens out of the lines. */
+    var starHeads = [].slice.call(document.querySelectorAll(".bk-rail h2, .bk-name"));
+    function starPoints(el, nz, nl, top) {
+      var pr = el.parentNode.getBoundingClientRect(), cs = getComputedStyle(el), out = [], er = el.getBoundingClientRect(), vert = /vertical/.test(cs.writingMode), fsz = parseFloat(cs.fontSize);
+      var tn = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node, rg = document.createRange();
+      var cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+      while ((node = tn.nextNode())) {
+        var str = node.nodeValue;
+        for (var i = 0; i < str.length; i++) {
+          var ch = str[i]; if (!ch.trim()) continue;
+          rg.setStart(node, i); rg.setEnd(node, i + 1);
+          var b = rg.getBoundingClientRect(); if (!b.width || !b.height) continue;
+          var S = 2, w = Math.ceil(b.width * S), h = Math.ceil(b.height * S);
+          cv.width = w; cv.height = h; cx.clearRect(0, 0, w, h);
+          cx.font = cs.fontStyle + " " + cs.fontWeight + " " + (parseFloat(cs.fontSize) * S) + "px " + cs.fontFamily;
+          cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#000"; cx.fillText(ch, w / 2, h / 2);
+          var data = cx.getImageData(0, 0, w, h).data, ink = [], step = (nz > 20 ? 1 : 2) * S;
+          for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) if (data[(y * w + x) * 4 + 3] > 140 && (!top || y < 3 * S || data[((y - 3 * S) * w + x) * 4 + 3] < 40)) ink.push([x / S, y / S]); // top: only the upper edges of strokes, where snow would lie
+          if (!ink.length) continue;
+          var n = /[\u3400-\u9fff]/.test(ch) ? (nz || 7) : (nl || 3), pick = [ink[Math.floor(ink.length / 2)]];
+          while (pick.length < Math.min(n, ink.length)) { // farthest point
+            var best = null, bd = -1;
+            ink.forEach(function (q) { var dmin = 1e9; pick.forEach(function (p) { var dd = (p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]); if (dd < dmin) dmin = dd; }); if (dmin > bd) { bd = dmin; best = q; } });
+            pick.push(best);
+          }
+          // vertical text: the range box is padded by letter-spacing and line gaps, so place the glyph by its column and em box instead
+          var ox = b.left, oy = b.top;
+          if (vert) { ox = er.left + er.width / 2 - w / S / 2 - fsz * .1; oy = b.top + fsz / 2 - h / S / 2; } // this face sits a tenth of an em left in vertical columns
+          out.push(pick.map(function (p) { return [p[0] + ox - pr.left, p[1] + oy - pr.top]; }));
+        }
+      }
+      return out;
+    }
+    function mst(pts) { // Prim, returns index pairs
+      var inT = [0], edges = [];
+      while (inT.length < pts.length) {
+        var best = null, bd = 1e12;
+        inT.forEach(function (a) { pts.forEach(function (q, b) { if (inT.indexOf(b) >= 0) return; var dd = Math.pow(pts[a][0] - q[0], 2) + Math.pow(pts[a][1] - q[1], 2); if (dd < bd) { bd = dd; best = [a, b]; } }); });
+        edges.push(best); inT.push(best[1]);
+      }
+      return edges;
+    }
+    function buildStars(el) {
+      if (el._stars) el._stars.remove();
+      var glyphs = starPoints(el); if (!glyphs.length) return;
+      var pr = el.parentNode.getBoundingClientRect();
+      var svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "bk-stars");
+      svg.setAttribute("width", pr.width); svg.setAttribute("height", pr.height);
+      var gl = document.createElementNS(NS, "g"), gs = document.createElementNS(NS, "g"); gl.setAttribute("class", "bk-stars__l");
+      svg.appendChild(gl); svg.appendChild(gs);
+      var k = 0, prevEnd = null;
+      glyphs.forEach(function (pts, gi) {
+        mst(pts).forEach(function (e) {
+          var ln = document.createElementNS(NS, "line"), a = pts[e[0]], b = pts[e[1]];
+          ln.setAttribute("x1", a[0].toFixed(1)); ln.setAttribute("y1", a[1].toFixed(1)); ln.setAttribute("x2", b[0].toFixed(1)); ln.setAttribute("y2", b[1].toFixed(1));
+          ln.setAttribute("pathLength", 1); ln.style.transitionDelay = (1300 + gi * 140 + k++ * 45) + "ms"; gl.appendChild(ln);
+        });
+        pts.forEach(function (p, i) {
+          var c = document.createElementNS(NS, "circle"), big = i === 0 || i === 3;
+          c.setAttribute("cx", p[0].toFixed(1)); c.setAttribute("cy", p[1].toFixed(1)); c.setAttribute("r", big ? 2.1 : 1.4);
+          c.style.transitionDelay = (gi * 120 + i * 50) + "ms"; var ang = Math.sin(gi * 12.9 + i * 78.2) * 6.283, rr = 40 + 50 * Math.abs(Math.sin(gi * 4.1 + i * 9.7)); c.style.setProperty("--dx", (Math.cos(ang) * rr).toFixed(0) + "px"); c.style.setProperty("--dy", (Math.sin(ang) * rr).toFixed(0) + "px"); c.style.animationDelay = (-(gi * 1.7 + i * .9) % 5) + "s"; gs.appendChild(c);
+        });
+      });
+      el.parentNode.appendChild(svg); el._stars = svg;
+      el.parentNode.classList.add("bk-starred");
+      starIO.observe(el.parentNode);
+    }
+
+    /* ---------- 雪 · Snow: a plum branch grows down the margin ----------
+       The branch is drawn as far as you have read; twigs put out from it as
+       it passes them, and their blossoms open a moment later. */
+    var plum = document.querySelector(".bk-plum");
+    if (plum) (function () {
+      var main = plum.querySelectorAll(".bk-plum__main, .bk-plum__wash"), twigs = [].slice.call(plum.querySelectorAll(".bk-plum__twig")),
+          flw = [].slice.call(plum.querySelectorAll(".bk-plum__b, .bk-plum__bud")), last = -1;
+      (function tick() {
+        if (root.dataset.art === "snow") {
+          var max = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = .04 + .96 * Math.min(1, scrollY / max);
+          if (Math.abs(p - last) > 1e-4) {
+            last = p;
+            for (var i = 0; i < main.length; i++) main[i].style.strokeDashoffset = (1 - p).toFixed(4);
+            twigs.forEach(function (t) { t.style.strokeDashoffset = (1 - Math.max(0, Math.min(1, (p - t.dataset.t) / .05))).toFixed(4); });
+            flw.forEach(function (b) { b.classList.toggle("open", p > +b.dataset.t + .015); });
+          }
+        } else last = -1;
+        requestAnimationFrame(tick);
+      })();
+    })();
+
+    /* ---------- 雪 · Snow: headings are written in fallen snow ----------
+       Flakes drift down and settle on points of each character's strokes;
+       the ink character then shows through, and a little snow stays on it. */
+    function buildSnow(el) {
+      if (el._snow) el._snow.remove();
+      var glyphs = starPoints(el, 46, 14, true); if (!glyphs.length) return; // snow lies on the tops of the strokes
+      var fz = Math.max(1, Math.min(2.2, parseFloat(getComputedStyle(el).fontSize) / 40));
+      var pr = el.parentNode.getBoundingClientRect();
+      var svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "bk-snowtx");
+      svg.setAttribute("width", pr.width); svg.setAttribute("height", pr.height);
+      glyphs.forEach(function (pts, gi) {
+        pts.forEach(function (p, i) {
+          var c = document.createElementNS(NS, "ellipse"), h = Math.abs(Math.sin(gi * 31.7 + i * 12.3)), rx = (1.1 + h * 1.1) * fz;
+          c.setAttribute("cx", p[0].toFixed(1)); c.setAttribute("cy", (p[1] - rx * .2).toFixed(1)); c.setAttribute("rx", rx.toFixed(2)); c.setAttribute("ry", (rx * .58).toFixed(2));
+          c.style.setProperty("--dx", (Math.sin(i * 5.1 + gi) * 26).toFixed(0) + "px");
+          c.style.setProperty("--dy", (-90 - h * 140).toFixed(0) + "px");
+          c.style.animationDelay = (gi * 110 + (i * 37) % 1200) + "ms";
+          if (h < .8) c.classList.add("stay");
+          svg.appendChild(c);
+        });
+      });
+      el.parentNode.appendChild(svg); el._snow = svg;
+      el.parentNode.classList.add("bk-snowed");
+      starIO.observe(el.parentNode);
+    }
+
+    /* ---------- 融 · Fusion: headings traced by a gold pen ----------
+       Each character is set again as SVG text over itself; its outline is
+       drawn in gold first, then the ink fills in and the gold settles. */
+    function buildGold(el) {
+      var pr = el.parentNode.getBoundingClientRect(), cs = getComputedStyle(el), fs = parseFloat(cs.fontSize);
+      var svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "bk-goldtx");
+      svg.setAttribute("width", pr.width); svg.setAttribute("height", pr.height);
+      svg.style.setProperty("--gl", Math.round(fs * 10));
+      var tn = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node, rg = document.createRange(), k = 0;
+      while ((node = tn.nextNode())) {
+        for (var i = 0; i < node.nodeValue.length; i++) {
+          var ch = node.nodeValue[i]; if (!ch.trim()) continue;
+          rg.setStart(node, i); rg.setEnd(node, i + 1); var bx = rg.getBoundingClientRect(); if (!bx.width) continue;
+          var t = document.createElementNS(NS, "text");
+          t.setAttribute("x", (bx.left - pr.left + bx.width / 2).toFixed(1)); t.setAttribute("y", (bx.top - pr.top + bx.height / 2).toFixed(1));
+          t.setAttribute("text-anchor", "middle"); t.setAttribute("dominant-baseline", "central");
+          t.style.font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+          t.style.animationDelay = (k++ * 140) + "ms, " + (1100 + k * 140) + "ms";
+          t.textContent = ch; svg.appendChild(t);
+        }
+      }
+      el.parentNode.appendChild(svg); el._gold = svg;
+      el.parentNode.classList.add("bk-golded");
+      starIO.observe(el.parentNode);
+    }
+    var starIO = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("bk-lit"); starIO.unobserve(e.target); } });
+    }, { threshold: 0.4 });
+    function starAll() {
+      starHeads.forEach(function (el) { if (el._stars) { el._stars.remove(); el._stars = null; } if (el._snow) { el._snow.remove(); el._snow = null; } if (el._gold) { el._gold.remove(); el._gold = null; } el.parentNode.classList.remove("bk-lit", "bk-starred", "bk-snowed", "bk-golded"); });
+      if (!reduce && root.dataset.art === "night") starHeads.forEach(function (el) { try { buildStars(el); } catch (e) {} });
+      if (!reduce && root.dataset.art === "snow") starHeads.forEach(function (el) { try { buildSnow(el); } catch (e) {} });
+      if (!reduce && root.dataset.art === "fusion") starHeads.forEach(function (el) { try { buildGold(el); } catch (e) {} });
+      root.classList.add("bk-stars-ready");
+    }
+    setTimeout(function () { root.classList.add("bk-stars-ready"); }, 3000);
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(starAll, 60); });
+    new MutationObserver(function () { setTimeout(starAll, 120); }).observe(root, { attributes: true, attributeFilter: ["data-art"] });
+    var starRT; addEventListener("resize", function () { clearTimeout(starRT); starRT = setTimeout(starAll, 250); });
+
+    /* ---------- 融 · Fusion: geodesic progress in a Poincaré disc ---------- */
+    // Möbius map of the unit disc: rotate by a, then move 0 to c. Geodesics are images of the real axis.
+    function mob(x, y, cx, cy, a) {
+      var ca = Math.cos(a), sa = Math.sin(a), zx = x * ca - y * sa, zy = x * sa + y * ca;
+      var nx = zx + cx, ny = zy + cy;                       // z + c
+      var dx = 1 + cx * zx + cy * zy, dy = cx * zy - cy * zx; // 1 + conj(c) z
+      var d = dx * dx + dy * dy;
+      return [(nx * dx + ny * dy) / d, (ny * dx - nx * dy) / d];
+    }
+    function geo(cx, cy, a, s0, s1, n) { // points along a geodesic, hyperbolic arclength s0..s1
+      var pts = [];
+      for (var k = 0; k <= n; k++) { var t = Math.tanh((s0 + (s1 - s0) * k / n) / 2); pts.push(mob(t, 0, cx, cy, a)); }
+      return pts;
+    }
+    function d(pts) { return pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(4) + " " + p[1].toFixed(4); }).join(""); }
+    var disc = document.querySelector(".bk-disc");
+    if (disc) {
+      var grid = disc.querySelector(".bk-disc__grid"), gpath = disc.querySelector(".bk-disc__path"), dot = disc.querySelector(".bk-disc__dot");
+      [[.55, .2, .4], [-.3, .5, 1.9], [.1, -.62, 2.6], [-.6, -.25, 1.1], [.38, .58, 2.2], [-.12, .1, 2.9], [.7, -.3, .9]].forEach(function (g) {
+        var pth = document.createElementNS(NS, "path"); pth.setAttribute("d", d(geo(g[0], g[1], g[2], -9, 9, 60))); grid.appendChild(pth);
+      });
+      var C = [.18, -.12, -.5], S = 7;
+      var lastP = -1;
+      (function tick() {
+        var max = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = Math.min(1, scrollY / max);
+        if (Math.abs(p - lastP) > 1e-4) {
+          lastP = p;
+          var s1 = -S + p * 2 * S, pts = geo(C[0], C[1], C[2], -S, s1, 80), e = pts[pts.length - 1];
+          gpath.setAttribute("d", d(pts)); dot.setAttribute("cx", e[0]); dot.setAttribute("cy", e[1]);
+        }
+        requestAnimationFrame(tick);
+      })();
+    }
+
+
+    /* ---------- 融 · Fusion: gold-line geometry drawn on the painting ----------
+       The ridges of whichever mountains are showing get a gold contour and two
+       fainter topographic lines above it, drawn in from left to right; the sky
+       gathers stars into a hypergraph, one hyperedge more for each stretch read. */
+    var gc = document.querySelector(".bk-gold"), svgM = null;
+    if (gc && gc.getContext) (function () {
+      var g = gc.getContext("2d"), DPR = Math.min(2, devicePixelRatio || 1), W = 0, H = 0;
+      function size() { W = innerWidth; H = innerHeight; gc.width = W * DPR; gc.height = H * DPR; }
+      size(); addEventListener("resize", size);
+      var BINS = 170, groups = null;
+      function ridgeOf(el) { // top edge of a filled shape, in the 1600×900 viewBox
+        var paths = el.tagName.toLowerCase() === "path" ? [el] : [].slice.call(el.querySelectorAll("path"));
+        var top = new Array(BINS).fill(Infinity);
+        paths.forEach(function (pth) {
+          var L = 0; try { L = pth.getTotalLength(); } catch (e) { return; }
+          var n = Math.min(1400, Math.max(200, L / 4));
+          for (var i = 0; i <= n; i++) {
+            var pt = pth.getPointAtLength(L * i / n), b = Math.round((pt.x + 50) / 1700 * (BINS - 1));
+            if (b >= 0 && b < BINS && pt.y < top[b] && pt.y < 895) top[b] = pt.y;
+          }
+        });
+        for (var b = 1; b < BINS; b++) if (!isFinite(top[b])) top[b] = top[b - 1];
+        for (b = BINS - 2; b >= 0; b--) if (!isFinite(top[b])) top[b] = top[b + 1];
+        return top;
+      }
+      function build() {
+        svgM = document.getElementById("art-mountains");
+        if (!svgM || !svgM.querySelector(".layer")) return;
+        groups = ["m-night", "m-ink", "m-qing"].map(function (cls) {
+          var grp = svgM.querySelector("." + cls);
+          if (!grp) return null;
+          var layers = [].slice.call(grp.querySelectorAll(":scope > .layer")).map(function (l) { return { el: l, top: ridgeOf(l) }; });
+          return { el: grp, layers: layers, reveal: 0, t0: 0 };
+        }).filter(Boolean);
+      }
+      // the sky: stars and hyperedges, seeded so every visit draws the same constellations
+      var seed = 11; function R() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+      // four small constellations, each a handful of stars joined by overlapping hyperedges
+      var stars = [], edges = [];
+      [[.78, .2, 6], [.9, .38, 5], [.12, .14, 5], [.62, .1, 4]].forEach(function (cl) {
+        var base = stars.length;
+        for (var i = 0; i < cl[2]; i++) { var a = R() * 6.283, r = .02 + R() * .055; stars.push([cl[0] + Math.cos(a) * r, cl[1] + Math.sin(a) * r * 1.5, .5 + R() * .9]); }
+        for (var e = 0; e < cl[2] - 2; e++) {
+          var k = 3 + (e % 2), ids = [];
+          for (var t = 0; t < k; t++) ids.push(base + (e + t * (t + 1)) % cl[2]);
+          edges.push(ids.filter(function (v, i, arr) { return arr.indexOf(v) === i; }));
+        }
+      });
+      // interleave so every constellation starts early
+      edges.sort(function (x, y) { return (x[0] * 7 % 5) - (y[0] * 7 % 5); });
+      var mx = -1e4, my = -1e4; addEventListener("pointermove", function (e) { mx = e.clientX; my = e.clientY; }, { passive: true });
+      var shown = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (root.dataset.art !== "fusion") { if (W) g.clearRect(0, 0, gc.width, gc.height); return; }
+        if (!groups) build();
+        if (!groups) return;
+        g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+        var s = Math.max(W / 1600, H / 900), ox = (W - 1600 * s) / 2, oy = H - 900 * s;
+        var max = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = scrollY / max;
+        // ridges
+        groups.forEach(function (G) {
+          var op = parseFloat(getComputedStyle(G.el).opacity) || 0;
+          if (op < .04) { G.reveal = 0; G.t0 = 0; return; }
+          if (!G.t0) G.t0 = now;
+          G.reveal = reduce ? 1 : Math.min(1, (now - G.t0) / 2600);
+          var rv = G.reveal < .5 ? 2 * G.reveal * G.reveal : 1 - Math.pow(-2 * G.reveal + 2, 2) / 2;
+          G.layers.forEach(function (L, li) {
+            var m = new DOMMatrix(getComputedStyle(L.el).transform === "none" ? undefined : getComputedStyle(L.el).transform);
+            var upto = Math.max(2, Math.round(BINS * rv));
+            for (var c = 0; c < 3; c++) {
+              var off = c * (7 + li * 3);
+              g.beginPath();
+              for (var b = 0; b < upto; b++) {
+                var x = ox + (b / (BINS - 1) * 1700 - 50) * s, y = oy + (L.top[b] + m.f) * s - off;
+                b ? g.lineTo(x, y) : g.moveTo(x, y);
+              }
+              var al = Math.min(1, op * 1.6) * (c === 0 ? .9 : c === 1 ? .42 : .22) * (.65 + .35 * li / Math.max(1, G.layers.length - 1));
+              g.strokeStyle = "rgba(226,190,104," + al.toFixed(3) + ")"; g.lineWidth = c === 0 ? 1.2 : .8; g.shadowColor = "rgba(226,190,104,.8)"; g.shadowBlur = c === 0 ? 6 : 0;
+              if (c) g.setLineDash([2, 5]); else g.setLineDash([]);
+              g.stroke();
+            }
+            // the pen tip while it draws
+            if (rv < 1) {
+              var bt = upto - 1, tx = ox + (bt / (BINS - 1) * 1700 - 50) * s, ty = oy + (L.top[bt] + m.f) * s;
+              g.fillStyle = "rgba(255,236,190," + (op * .9).toFixed(3) + ")"; g.beginPath(); g.arc(tx, ty, 1.8, 0, 7); g.fill();
+            }
+          });
+        });
+        g.setLineDash([]); g.shadowBlur = 0;
+        // constellations: one more hyperedge every stretch of reading
+        var want = Math.min(edges.length, 2 + Math.floor(p * (edges.length - 1) * 1.15));
+        shown += (want - shown) * .04;
+        var skyFade = Math.max(.25, 1 - p * .9);
+        var hot = -1, hd = 46;
+        stars.forEach(function (st, j) { var d = Math.hypot(st[0] * W - mx, st[1] * H - my); if (d < hd) { hd = d; hot = j; } });
+        edges.forEach(function (e, ei) {
+          var vis = Math.max(0, Math.min(1, shown - ei)); if (vis <= 0) return;
+          var pts = e.map(function (j) { return [stars[j][0] * W, stars[j][1] * H]; });
+          var cx = 0, cy = 0; pts.forEach(function (q) { cx += q[0]; cy += q[1]; }); cx /= pts.length; cy /= pts.length;
+          pts.sort(function (A, B) { return Math.atan2(A[1] - cy, A[0] - cx) - Math.atan2(B[1] - cy, B[0] - cx); });
+          var lit = hot >= 0 && e.indexOf(hot) >= 0 ? 1 : 0;
+          g.beginPath(); pts.forEach(function (q, t) { var x = cx + (q[0] - cx) * vis, y = cy + (q[1] - cy) * vis; t ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath();
+          g.shadowBlur = 0; g.fillStyle = "rgba(226,190,104," + ((.06 + .08 * lit) * vis * skyFade).toFixed(3) + ")"; g.fill();
+          g.strokeStyle = "rgba(226,190,104," + ((.55 + .4 * lit) * vis * skyFade).toFixed(3) + ")"; g.lineWidth = .9 + .5 * lit; g.shadowColor = "rgba(226,190,104,.7)"; g.shadowBlur = 4; g.stroke(); g.shadowBlur = 0;
+        });
+        stars.forEach(function (st, j) {
+          var x = st[0] * W, y = st[1] * H, tw = .75 + .25 * Math.sin(now / 900 + j * 1.7), r = st[2] * (j === hot ? 2.2 : 1.3);
+          g.fillStyle = "rgba(255,240,205," + (.85 * tw * skyFade).toFixed(3) + ")";
+          g.beginPath(); g.moveTo(x, y - r * 2.4); g.lineTo(x + r * .5, y - r * .5); g.lineTo(x + r * 2.4, y); g.lineTo(x + r * .5, y + r * .5);
+          g.lineTo(x, y + r * 2.4); g.lineTo(x - r * .5, y + r * .5); g.lineTo(x - r * 2.4, y); g.lineTo(x - r * .5, y - r * .5); g.closePath(); g.fill();
+        });
+      }
+      requestAnimationFrame(frame);
+    })();
+
+  })();
+</script>
+{{- end -}}

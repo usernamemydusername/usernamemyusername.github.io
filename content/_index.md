@@ -19,24 +19,19 @@ sections:
         text: Download CV
         url: uploads/resume.pdf
     design:
-      css_class: dark
-      background:
-        color: black
-        image:
-          # Add your image background to `assets/media/`.
-          filename: stacked-peaks.svg
-          filters:
-            brightness: 1.0
-          size: cover
-          position: center
-          parallax: false
+      # Background artwork comes from the art themes (assets/js/art-themes.js),
+      # so the hero stays transparent and shows the current style.
+      css_class: ''
   - block: markdown
     content:
       title: 'My Research'
       subtitle: ''
       text: |-
-        My previous and ongoing research focused mainly on efficiently managing high-dimensional (and two-dimensional) systems, hypergraph networks, and healthcare operations. Our group has developed several efficient frameworks for assessing tensor-based system properties. In addition to theoretical research, I actively develop professional skills to work with large-scale real-world data. Upon graduating from UNC, I plan to further explore the practical applications of these theoretical approaches in real-world data during my master's program. 
-        I am also open to collaboration, especially in interdisciplinary projects that connect theory with practical impact. 😃
+        My research asks how high-dimensional objects are connected and how they evolve. At UNC, in an NSF Focused Research Group with Prof. Can Chen, I built tensor-based frameworks for the analysis, control and model reduction of multilinear dynamical systems, published in IEEE TAC, Automatica and the SIAM, ECC and ACC proceedings. With Prof. Harlin Lee I modeled scientific trends as a paper–concept hypergraph, and with Prof. Serhan Ziya, Prof. Nilay Tanık Argon and Prof. Yufeng Liu I studied emergency department triage before and after the COVID-19 lockdown.
+
+        At Yale, with Prof. Rex Ying, I study whether hyperbolic geometry can better capture the tree-like structure of reasoning in large language models, and how a model can decide where to spend its reasoning budget.
+
+        I am always happy to talk about collaborations, especially ones that connect theory with practical impact. 😃
     design:
       columns: '1'
   - block: collection

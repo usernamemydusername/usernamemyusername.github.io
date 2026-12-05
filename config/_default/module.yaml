@@ -19,6 +19,16 @@ mounts:
   - source: hugo-blox/blox
     target: assets/dist/community/blox/
     includeFiles: '**.css'
+  # Content: English from content/; Chinese from content_zh/, falling back to content/.
+  - source: content
+    target: content
+    lang: en
+  - source: content_zh
+    target: content
+    lang: zh
+  - source: content
+    target: content
+    lang: zh
   - source: layouts
     target: layouts
   - source: assets
