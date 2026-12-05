@@ -694,8 +694,8 @@
       }
       [0.5, 0.78, 0.97].forEach(function (u, i) { var p = main.pts[Math.floor(u * (main.pts.length - 1))]; plumFlower(p[0] + (r() - 0.5) * 8, p[1] - 4 - r() * 3, old, i === 2, r); });
     }
-    branch(-12, H * 0.8, -0.5, reach, 14, 3);              // rising in from the lower left
-    branch(W + 12, H * 0.42, Math.PI - 0.38, reach * 0.75, 10, 2); // hanging in from the upper right
+    branch(-12, H * 0.8, -0.5, reach, 20, 3);              // rising in from the lower left
+    branch(W + 12, H * 0.42, Math.PI - 0.38, reach * 0.75, 15, 2); // hanging in from the upper right
   }
   function growPlum(x, y) {
     // like a painter adding a stroke: start from somewhere along an existing limb (not
@@ -734,6 +734,66 @@
     var grown = plum.limbs.filter(function (z) { return z.born > 0; });
     while (grown.length > 16) { var o = grown.shift(); plum.limbs.splice(plum.limbs.indexOf(o), 1); plum.flowers = plum.flowers.filter(function (f) { return f.born < 0 || Math.abs(f.born - o.born) > o.dur + 400; }); }
   }
+  function pHash(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+  function pNoise(x, sd) { var i = Math.floor(x), t = x - i; t = t * t * (3 - 2 * t); return pHash(i + sd * 57.3) * (1 - t) + pHash(i + 1 + sd * 57.3) * t; }
+  var pGrain = null;
+  function inkLimb(lb, frac) {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (lb.cv && lb.cvDone && frac >= 1) { fx.drawImage(lb.cv, lb.bx, lb.by, lb.bw, lb.bh); return; }
+    if (!lb.st) {
+      var P = lb.pts, Ls = [0];
+      for (var i = 1; i < P.length; i++) Ls.push(Ls[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      P.forEach(function (q) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); });
+      var pad = lb.w0 * 1.2 + 6;
+      lb.st = { p: P, L: Ls, len: Ls[Ls.length - 1] }; lb.bx = Math.floor(x0 - pad); lb.by = Math.floor(y0 - pad); lb.bw = Math.ceil(x1 - x0 + pad * 2); lb.bh = Math.ceil(y1 - y0 + pad * 2);
+      lb.cv = document.createElement("canvas"); lb.cv.width = lb.bw * dpr; lb.cv.height = lb.bh * dpr;
+    }
+    if (!pGrain) { var gc = document.createElement("canvas"); gc.width = gc.height = 192; var gx = gc.getContext("2d"), id = gx.createImageData(192, 192);
+      for (var gi = 0; gi < id.data.length; gi += 4) { var rr = Math.random(); id.data[gi + 3] = rr < .08 ? 50 + rr * 1200 : 0; }
+      gx.putImageData(id, 0, 0); pGrain = gx.createPattern(gc, "repeat"); }
+    var st = lb.st, lg = lb.cv.getContext("2d"), seed = Math.floor(lb.seed * 13) + 1, w0 = lb.w0, w1 = lb.w1, ink = .95, dry = lb.w0 > 6 ? .5 : .4;
+    function at(d) { var Lz = st.L, p = st.p, i = 1; while (i < Lz.length - 1 && Lz[i] < d) i++;
+      var t = (d - Lz[i - 1]) / Math.max(1e-6, Lz[i] - Lz[i - 1]), a = p[i - 1], b = p[i], dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy) || 1;
+      return [a[0] + dx * t, a[1] + dy * t, dx / n, dy / n]; }
+    var D = st.len * Math.min(1, frac), step = 2, L = [], R = [], C = [];
+    for (var d = 0; d <= D; d += step) {
+      var q = at(d), s = d / st.len, w = (w1 + (w0 - w1) * Math.pow(1 - s, .8)) * (1 + .22 * (pNoise(d / 40, seed) - .5)) * (frac < 1 ? Math.pow(Math.min(1, (D - d) / (w0 * 1.6) + .08), .55) : 1);
+      var wl = w / 2 * (1 + .3 * (pNoise(d / 7, seed + 1) - .5)), wr = w / 2 * (1 + .3 * (pNoise(d / 7, seed + 2) - .5));
+      L.push([q[0] - q[3] * wl, q[1] + q[2] * wl]); R.push([q[0] + q[3] * wr, q[1] - q[2] * wr]); C.push([q[0], q[1], q[2], q[3], w]);
+    }
+    if (C.length < 2) return;
+    lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, lb.cv.width, lb.cv.height); lg.setTransform(dpr, 0, 0, dpr, -lb.bx * dpr, -lb.by * dpr);
+    lg.globalCompositeOperation = "source-over";
+    var n = C.length, piece = 14;
+    for (var i0 = 0; i0 < n - 1; i0 += piece) {
+      var i1 = Math.min(n - 1, i0 + piece), tone = ink * (.66 + .3 * pNoise(i0 * step / 90, seed + 5));
+      [[1, tone], [.5, tone * .28]].forEach(function (kk) {
+        var k = kk[0]; lg.fillStyle = "rgba(22,19,17," + kk[1].toFixed(3) + ")"; lg.beginPath();
+        for (var i = i0; i <= i1; i++) { var c = C[i], x = c[0] + (L[i][0] - c[0]) * k, y = c[1] + (L[i][1] - c[1]) * k; i === i0 ? lg.moveTo(x, y) : lg.lineTo(x, y); }
+        for (var j = i1; j >= i0; j--) { var c2 = C[j]; lg.lineTo(c2[0] + (R[j][0] - c2[0]) * k, c2[1] + (R[j][1] - c2[1]) * k); }
+        lg.closePath(); lg.fill();
+      });
+    }
+    var c0 = C[0]; lg.fillStyle = "rgba(20,17,15," + (.45 * ink) + ")"; lg.beginPath(); lg.ellipse(c0[0], c0[1], c0[4] * .6, c0[4] * .5, Math.atan2(c0[3], c0[2]), 0, 6.283); lg.fill();
+    lg.globalCompositeOperation = "destination-out"; lg.lineCap = "round";
+    for (var h = 0; h < 9; h++) {
+      var off = (pHash(seed * 5 + h) * 2 - 1) * .92, edge = Math.abs(off), down = false;
+      lg.lineWidth = .5 + 1.1 * pHash(seed + h * 7); lg.strokeStyle = "rgba(0,0,0," + (.35 + .5 * pHash(h + seed)) + ")"; lg.beginPath();
+      for (var i2 = 0; i2 < n; i2++) {
+        var c3 = C[i2], s3 = (i2 * step) / st.len, th = dry * (Math.max(0, s3 - .45) * 1.3 + edge * .45);
+        var cut = pNoise(i2 * step / (60 + 50 * pHash(h)), seed * 11 + h) < th;
+        var px = c3[0] - c3[3] * off * c3[4] / 2, py = c3[1] + c3[2] * off * c3[4] / 2;
+        if (!cut) { if (down) { lg.stroke(); lg.beginPath(); down = false; } continue; }
+        if (!down) { lg.moveTo(px, py); down = true; } else lg.lineTo(px, py);
+      }
+      if (down) lg.stroke();
+    }
+    lg.save(); lg.setTransform(1, 0, 0, 1, 0, 0); lg.fillStyle = pGrain; lg.fillRect(0, 0, lb.cv.width, lb.cv.height); lg.restore();
+    lg.globalCompositeOperation = "source-over";
+    lb.cvDone = frac >= 1;
+    fx.drawImage(lb.cv, lb.bx, lb.by, lb.bw, lb.bh);
+  }
   function drawPlum(t) {
     plum.limbs.forEach(function (lb) {
       var g0 = Math.max(0, Math.min(1, (t - lb.born) / lb.dur)); if (g0 <= 0) return;
@@ -744,28 +804,10 @@
         var w = lb.w0 + (lb.w1 - lb.w0) * (i / (P.length - 1)), j = 1 + 0.22 * Math.sin(i * 2.7 + lb.seed) + 0.12 * Math.sin(i * 7.1 + lb.seed * 2);
         L.push([P[i][0] - ty / tl * w * j / 2, P[i][1] + tx / tl * w * j / 2]); R.push([P[i][0] + ty / tl * w / 2, P[i][1] - tx / tl * w / 2]);
       }
-      // flat ink, as in a 墨梅 painting: one tone of ink, ragged edges, dry-brush streaks
-      // (飞白) scraped through it, and dark dots (点苔) where the wood turns
-      fx.fillStyle = "rgba(28,24,22,0.86)"; fx.beginPath(); fx.moveTo(L[0][0], L[0][1]);
-      L.forEach(function (p) { fx.lineTo(p[0], p[1]); }); for (var q = R.length - 1; q >= 0; q--) fx.lineTo(R[q][0], R[q][1]); fx.closePath(); fx.fill();
-      if (lb.w0 > 2.5) {
-        fx.save(); fx.globalCompositeOperation = "destination-out"; fx.lineCap = "butt";
-        for (var hs = 0; hs < 4; hs++) {
-          var offh = -0.32 + hs * 0.21, run = false; fx.lineWidth = 0.5 + (hs % 2) * 0.4; fx.strokeStyle = "rgba(0,0,0,0.55)"; fx.beginPath();
-          for (var hi = 1; hi < nn; hi++) {
-            var hv = Math.sin(hi * 0.53 + lb.seed * 3 + hs * 1.7); if (hv < 0.35) { run = false; continue; }
-            var hp = [L[hi][0] * (0.5 + offh) + R[hi][0] * (0.5 - offh), L[hi][1] * (0.5 + offh) + R[hi][1] * (0.5 - offh)];
-            run ? fx.lineTo(hp[0], hp[1]) : fx.moveTo(hp[0], hp[1]); run = true;
-          }
-          fx.stroke();
-        }
-        fx.restore();
-      }
-      fx.fillStyle = "rgba(12,10,10,0.9)";
-      for (var kn = 6; kn < nn - 3; kn += 6) {
-        var kw = lb.w0 + (lb.w1 - lb.w0) * (kn / (P.length - 1));
-        fx.beginPath(); fx.ellipse(P[kn][0] + Math.sin(kn + lb.seed) * kw * 0.3, P[kn][1] - kw * 0.45, 1 + kw * 0.18, 0.7 + kw * 0.1, 0, 0, 6.283); fx.fill();
-      }
+      // 墨梅 brushwork, the same brush as the research plum: tapered body in pieces of varying ink,
+      // a pressed start, dry streaks (飞白) wiped out of it and paper grain. A finished limb is
+      // painted once into its own small canvas and reused every frame.
+      inkLimb(lb, g0);
       if (snowT > 0 && nn > 3) {
         var top = [], hgt = [];
         for (var s3 = 0; s3 < nn; s3++) {

@@ -719,19 +719,10 @@
           return st;
         }
         // limbs off the trunk between the research branches, alternating sides
-        [[2021.7, -1, .27], [2022.4, 1, .25], [2023.1, -1, .22], [2023.6, 1, .24], [2024.8, -1, .18], [2025.5, 1, .17], [2026.2, -1, .12]].forEach(function (L, i) {
+        [[2021.0, -1, .25], [2021.4, 1, .26], [2022.6, -1, .22], [2023.6, 1, .2]].forEach(function (L, i) {
           var q = trunkAt(L[0])[0], a = -Math.PI / 2 + L[1] * (1.0 + .2 * hash(i + 310));
-          var st = limb(q, a, W * L[2] * (.85 + .3 * hash(i + 311)), 13, 1.8, L[0], .45, 0, L[1]);
-          for (var j = 0; j < 3; j++) { var sq = at(st, st.len * (.3 + .3 * j)); shoot(sq[0], sq[1], L[0] + .2 + .12 * j, j % 2 ? -L[1] * .5 : L[1], .7); }
-        });
-        // forks off each research branch
-        branches.forEach(function (b, i) {
-          var dir = Math.atan2(at(b.st, b.st.len)[1] - at(b.st, 0)[1], at(b.st, b.st.len)[0] - at(b.st, 0)[0]);
-          [.3, .62].forEach(function (fr, j) {
-            var q = at(b.st, b.st.len * fr), sd = j ? -b.side : b.side, t0 = b.r.s + fr * (b.end - b.r.s);
-            var st = limb(q, upAng(dir + sd * (.5 + .25 * hash(i * 3 + j + 320)) * (j ? 1 : -1)), b.st.len * (.32 + .12 * hash(i + j + 321)), 11, 1.5, t0, Math.max(.35, (b.end - t0) * .6), 0, sd);
-            var sq = at(st, st.len * .6); shoot(sq[0], sq[1], t0 + .25, sd, .65);
-          });
+          var st = limb(q, a, W * L[2] * (.85 + .3 * hash(i + 311)), i < 2 ? 18 : 13, 1.8, L[0] + .05, i < 2 ? 1 : .5, 0, L[1]);
+          for (var j = 0; j < 2; j++) { var sq = at(st, st.len * (.4 + .4 * j)); shoot(sq[0], sq[1], L[0] + .2 + .15 * j, j % 2 ? -L[1] * .5 : L[1], .7); }
         });
         // off the trunk, in the years before the research lines
         [2021.9, 2022.6, 2023.3, 2023.8, 2024.9, 2025.4, 2026.0, 2026.6].forEach(function (y, i) { var q = trunkAt(y)[0]; shoot(q[0], q[1], y, i % 2 ? 1 : -1, i < 4 ? .8 : 1); });
