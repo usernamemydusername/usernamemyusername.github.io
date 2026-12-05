@@ -818,18 +818,3 @@ html.bk-js[data-art="fusion"] .bk-reveal { filter: blur(3px); }
 html.bk-js[data-art="fusion"] .bk-reveal.in { filter: none; }
 html[data-art="fusion"]:has(.book) .nav-link { font-family: "JetBrains Mono", ui-monospace, monospace !important; font-size: .72rem !important; letter-spacing: .18em !important; }
 html[data-art="fusion"]:has(.book) .navbar-brand { font-family: "Space Grotesk", "Noto Sans SC", sans-serif !important; font-weight: 400; letter-spacing: 0; }
-
-/* Fusion, fused: on the homepage the painted night scene steps back and the landscape
-   is drawn by the point cloud instead; titles return to the brush, numbers stay mono */
-html:has(.book)[data-art="fusion"] #art-mountains,
-html:has(.book)[data-art="fusion"] .art-moon,
-html:has(.book)[data-art="fusion"] .art-milkyway { display: none; }
-html[data-art="fusion"] .bk-name, html[data-art="fusion"] .bk-rail h2 { font-family: "Cormorant Garamond", "EB Garamond", serif !important; font-weight: 400 !important; letter-spacing: 0 !important; }
-html[lang^="zh"][data-art="fusion"] .bk-name, html[lang^="zh"][data-art="fusion"] .bk-rail h2 { font-family: "ArtZh", "Noto Serif SC", serif !important; letter-spacing: .12em !important; }
-html[data-art="fusion"] .bk-what h3, html[data-art="fusion"] .bk-pjt, html[data-art="fusion"] .bk-ht, html[data-art="fusion"] .bk-lead p { font-family: "Cormorant Garamond", "EB Garamond", serif !important; }
-html[data-art="fusion"] .bk-what h3, html[data-art="fusion"] .bk-pjt, html[data-art="fusion"] .bk-ht { font-size: 21px !important; font-weight: 500 !important; }
-html[data-art="fusion"] .bk-lead p { font-size: 23px !important; font-weight: 400 !important; }
-html[lang^="zh"][data-art="fusion"] .bk-what h3, html[lang^="zh"][data-art="fusion"] .bk-pjt, html[lang^="zh"][data-art="fusion"] .bk-ht, html[lang^="zh"][data-art="fusion"] .bk-lead p { font-family: "ArtZh", "Noto Serif SC", serif !important; font-weight: 400 !important; }
-html[lang^="zh"][data-art="fusion"] .bk-lead p { font-size: 20px !important; }
-html[data-art="fusion"] .bk-hero .bk-title { top: 20vh; }
-html[data-art="fusion"] .bk-hero .bk-line { top: 50vh; bottom: auto; }
