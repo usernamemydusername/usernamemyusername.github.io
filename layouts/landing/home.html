@@ -34,6 +34,17 @@
 <div class="book" data-book>
 <canvas class="bk-gold" aria-hidden="true"></canvas>
 <div class="bk-disc" aria-hidden="true"><svg viewBox="-1.08 -1.08 2.16 2.16"><g class="bk-disc__grid"></g><circle r="1" class="bk-disc__rim"/><path class="bk-disc__path"/><circle r=".045" class="bk-disc__dot"/></svg></div>
+<div class="bk-xiu" aria-hidden="true">
+  {{- $xiu := slice "角亢氐房心尾箕" "斗牛女虚危室壁" "奎娄胃昴毕觜参" "井鬼柳星张翼轸" -}}
+  {{- $sym := slice "青龙" "玄武" "白虎" "朱雀" -}}
+  {{- range $g, $grp := $xiu -}}
+  <b class="bk-xiu__q" style="top:{{ div (mul (mul $g 8) 100.0) 31 }}%">{{ index $sym $g }}</b>
+  {{- range $k, $c := split $grp "" -}}
+  <i class="bk-xiu__m" style="top:{{ div (mul (add (mul $g 8) $k) 100.0) 31 }}%" data-t="{{ div (add (mul $g 8) $k) 31.0 }}"><span>{{ $c }}</span></i>
+  {{- end -}}
+  {{- end -}}
+  <em class="bk-xiu__moon"></em>
+</div>
 <div class="bk-cord" id="bk-cord" aria-hidden="true"></div>
 <div class="bk-pendant" id="bk-pendant" aria-hidden="true"><svg viewBox="0 0 30 96">
   <defs>
@@ -295,6 +306,106 @@
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
+
+    /* ---------- 星 · Night: the 28 mansions as a meridian ----------
+       The moon travels down the meridian as you read; mansions it has passed
+       stay lit, and the one it is in shows its name. */
+    var xiu = document.querySelector(".bk-xiu");
+    if (xiu) (function () {
+      var ms = [].slice.call(xiu.querySelectorAll(".bk-xiu__m")), moon = xiu.querySelector(".bk-xiu__moon"), last = -1;
+      (function tick() {
+        if (root.dataset.art === "night") {
+          var max = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = Math.min(1, scrollY / max) * 30 / 31;
+          if (Math.abs(p - last) > 1e-4) {
+            last = p; moon.style.top = (p * 100) + "%";
+            var cur = null;
+            ms.forEach(function (m) { var t = +m.dataset.t, on = t <= p + 1e-3; m.classList.toggle("on", on); if (on) cur = m; });
+            ms.forEach(function (m) { m.classList.toggle("cur", m === cur); });
+          }
+        } else last = -1;
+        requestAnimationFrame(tick);
+      })();
+    })();
+
+    /* ---------- 星 · Night: headings gather out of stars ----------
+       Each character is drawn off-screen and a few points are picked on its
+       strokes (farthest-point sampling). Stars appear at those points, a
+       minimal spanning tree joins them into a constellation, then the
+       character itself brightens out of the lines. */
+    var starHeads = [].slice.call(document.querySelectorAll(".bk-rail h2, .bk-name"));
+    function starPoints(el) {
+      var pr = el.parentNode.getBoundingClientRect(), cs = getComputedStyle(el), out = [];
+      var tn = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node, rg = document.createRange();
+      var cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+      while ((node = tn.nextNode())) {
+        var str = node.nodeValue;
+        for (var i = 0; i < str.length; i++) {
+          var ch = str[i]; if (!ch.trim()) continue;
+          rg.setStart(node, i); rg.setEnd(node, i + 1);
+          var b = rg.getBoundingClientRect(); if (!b.width || !b.height) continue;
+          var S = 2, w = Math.ceil(b.width * S), h = Math.ceil(b.height * S);
+          cv.width = w; cv.height = h; cx.clearRect(0, 0, w, h);
+          cx.font = cs.fontStyle + " " + cs.fontWeight + " " + (parseFloat(cs.fontSize) * S) + "px " + cs.fontFamily;
+          cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#000"; cx.fillText(ch, w / 2, h / 2);
+          var data = cx.getImageData(0, 0, w, h).data, ink = [], step = 2 * S;
+          for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) if (data[(y * w + x) * 4 + 3] > 140) ink.push([x / S, y / S]);
+          if (!ink.length) continue;
+          var n = /[㐀-鿿]/.test(ch) ? 6 : 3, pick = [ink[Math.floor(ink.length / 2)]];
+          while (pick.length < Math.min(n, ink.length)) { // farthest point
+            var best = null, bd = -1;
+            ink.forEach(function (q) { var dmin = 1e9; pick.forEach(function (p) { var dd = (p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]); if (dd < dmin) dmin = dd; }); if (dmin > bd) { bd = dmin; best = q; } });
+            pick.push(best);
+          }
+          out.push(pick.map(function (p) { return [p[0] + b.left - pr.left, p[1] + b.top - pr.top]; }));
+        }
+      }
+      return out;
+    }
+    function mst(pts) { // Prim, returns index pairs
+      var inT = [0], edges = [];
+      while (inT.length < pts.length) {
+        var best = null, bd = 1e12;
+        inT.forEach(function (a) { pts.forEach(function (q, b) { if (inT.indexOf(b) >= 0) return; var dd = Math.pow(pts[a][0] - q[0], 2) + Math.pow(pts[a][1] - q[1], 2); if (dd < bd) { bd = dd; best = [a, b]; } }); });
+        edges.push(best); inT.push(best[1]);
+      }
+      return edges;
+    }
+    function buildStars(el) {
+      if (el._stars) el._stars.remove();
+      var glyphs = starPoints(el); if (!glyphs.length) return;
+      var pr = el.parentNode.getBoundingClientRect();
+      var svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "bk-stars");
+      svg.setAttribute("width", pr.width); svg.setAttribute("height", pr.height);
+      var gl = document.createElementNS(NS, "g"), gs = document.createElementNS(NS, "g"); gl.setAttribute("class", "bk-stars__l");
+      svg.appendChild(gl); svg.appendChild(gs);
+      var k = 0, prevEnd = null;
+      glyphs.forEach(function (pts, gi) {
+        mst(pts).forEach(function (e) {
+          var ln = document.createElementNS(NS, "line"), a = pts[e[0]], b = pts[e[1]];
+          ln.setAttribute("x1", a[0].toFixed(1)); ln.setAttribute("y1", a[1].toFixed(1)); ln.setAttribute("x2", b[0].toFixed(1)); ln.setAttribute("y2", b[1].toFixed(1));
+          ln.setAttribute("pathLength", 1); ln.style.transitionDelay = (1300 + gi * 140 + k++ * 45) + "ms"; gl.appendChild(ln);
+        });
+        pts.forEach(function (p, i) {
+          var c = document.createElementNS(NS, "circle"), big = i === 0 || i === 3;
+          c.setAttribute("cx", p[0].toFixed(1)); c.setAttribute("cy", p[1].toFixed(1)); c.setAttribute("r", big ? 2.1 : 1.4);
+          c.style.transitionDelay = (gi * 120 + i * 50) + "ms"; var ang = Math.sin(gi * 12.9 + i * 78.2) * 6.283, rr = 40 + 50 * Math.abs(Math.sin(gi * 4.1 + i * 9.7)); c.style.setProperty("--dx", (Math.cos(ang) * rr).toFixed(0) + "px"); c.style.setProperty("--dy", (Math.sin(ang) * rr).toFixed(0) + "px"); c.style.animationDelay = (-(gi * 1.7 + i * .9) % 5) + "s"; gs.appendChild(c);
+        });
+      });
+      el.parentNode.appendChild(svg); el._stars = svg;
+      el.parentNode.classList.add("bk-starred");
+      starIO.observe(el.parentNode);
+    }
+    var starIO = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("bk-lit"); starIO.unobserve(e.target); } });
+    }, { threshold: 0.4 });
+    function starAll() {
+      if (root.dataset.art === "night" && !reduce) starHeads.forEach(function (el) { el.parentNode.classList.remove("bk-lit"); try { buildStars(el); } catch (e) {} });
+      root.classList.add("bk-stars-ready");
+    }
+    setTimeout(function () { root.classList.add("bk-stars-ready"); }, 3000);
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(starAll, 60); });
+    new MutationObserver(function () { setTimeout(starAll, 120); }).observe(root, { attributes: true, attributeFilter: ["data-art"] });
+    var starRT; addEventListener("resize", function () { clearTimeout(starRT); starRT = setTimeout(starAll, 250); });
 
     /* ---------- 融 · Fusion: geodesic progress in a Poincaré disc ---------- */
     // Möbius map of the unit disc: rotate by a, then move 0 to c. Geodesics are images of the real axis.
