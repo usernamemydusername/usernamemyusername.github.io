@@ -862,8 +862,8 @@
        minimal spanning tree joins them into a constellation, then the
        character itself brightens out of the lines. */
     var starHeads = [].slice.call(document.querySelectorAll(".bk-rail h2, .bk-name"));
-    function starPoints(el, nz, nl) {
-      var pr = el.parentNode.getBoundingClientRect(), cs = getComputedStyle(el), out = [];
+    function starPoints(el, nz, nl, top) {
+      var pr = el.parentNode.getBoundingClientRect(), cs = getComputedStyle(el), out = [], er = el.getBoundingClientRect(), vert = /vertical/.test(cs.writingMode), fsz = parseFloat(cs.fontSize);
       var tn = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node, rg = document.createRange();
       var cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
       while ((node = tn.nextNode())) {
@@ -877,7 +877,7 @@
           cx.font = cs.fontStyle + " " + cs.fontWeight + " " + (parseFloat(cs.fontSize) * S) + "px " + cs.fontFamily;
           cx.textAlign = "center"; cx.textBaseline = "middle"; cx.fillStyle = "#000"; cx.fillText(ch, w / 2, h / 2);
           var data = cx.getImageData(0, 0, w, h).data, ink = [], step = (nz > 20 ? 1 : 2) * S;
-          for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) if (data[(y * w + x) * 4 + 3] > 140) ink.push([x / S, y / S]);
+          for (var y = 0; y < h; y += step) for (var x = 0; x < w; x += step) if (data[(y * w + x) * 4 + 3] > 140 && (!top || y < 3 * S || data[((y - 3 * S) * w + x) * 4 + 3] < 40)) ink.push([x / S, y / S]); // top: only the upper edges of strokes, where snow would lie
           if (!ink.length) continue;
           var n = /[\u3400-\u9fff]/.test(ch) ? (nz || 7) : (nl || 3), pick = [ink[Math.floor(ink.length / 2)]];
           while (pick.length < Math.min(n, ink.length)) { // farthest point
@@ -885,7 +885,10 @@
             ink.forEach(function (q) { var dmin = 1e9; pick.forEach(function (p) { var dd = (p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]); if (dd < dmin) dmin = dd; }); if (dmin > bd) { bd = dmin; best = q; } });
             pick.push(best);
           }
-          out.push(pick.map(function (p) { return [p[0] + b.left - pr.left, p[1] + b.top - pr.top]; }));
+          // vertical text: the range box is padded by letter-spacing and line gaps, so place the glyph by its column and em box instead
+          var ox = b.left, oy = b.top;
+          if (vert) { ox = er.left + er.width / 2 - w / S / 2 - fsz * .1; oy = b.top + fsz / 2 - h / S / 2; } // this face sits a tenth of an em left in vertical columns
+          out.push(pick.map(function (p) { return [p[0] + ox - pr.left, p[1] + oy - pr.top]; }));
         }
       }
       return out;
@@ -951,19 +954,19 @@
        the ink character then shows through, and a little snow stays on it. */
     function buildSnow(el) {
       if (el._snow) el._snow.remove();
-      var glyphs = starPoints(el, 64, 18); if (!glyphs.length) return;
+      var glyphs = starPoints(el, 46, 14, true); if (!glyphs.length) return; // snow lies on the tops of the strokes
       var fz = Math.max(1, Math.min(2.2, parseFloat(getComputedStyle(el).fontSize) / 40));
       var pr = el.parentNode.getBoundingClientRect();
       var svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "bk-snowtx");
       svg.setAttribute("width", pr.width); svg.setAttribute("height", pr.height);
       glyphs.forEach(function (pts, gi) {
         pts.forEach(function (p, i) {
-          var c = document.createElementNS(NS, "circle"), h = Math.abs(Math.sin(gi * 31.7 + i * 12.3));
-          c.setAttribute("cx", p[0].toFixed(1)); c.setAttribute("cy", p[1].toFixed(1)); c.setAttribute("r", ((.9 + h * 1.3) * fz).toFixed(2));
+          var c = document.createElementNS(NS, "ellipse"), h = Math.abs(Math.sin(gi * 31.7 + i * 12.3)), rx = (1.1 + h * 1.1) * fz;
+          c.setAttribute("cx", p[0].toFixed(1)); c.setAttribute("cy", (p[1] - rx * .2).toFixed(1)); c.setAttribute("rx", rx.toFixed(2)); c.setAttribute("ry", (rx * .58).toFixed(2));
           c.style.setProperty("--dx", (Math.sin(i * 5.1 + gi) * 26).toFixed(0) + "px");
           c.style.setProperty("--dy", (-90 - h * 140).toFixed(0) + "px");
           c.style.animationDelay = (gi * 110 + (i * 37) % 1200) + "ms";
-          if (h < .5) c.classList.add("stay");
+          if (h < .8) c.classList.add("stay");
           svg.appendChild(c);
         });
       });
