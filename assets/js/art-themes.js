@@ -1,14 +1,14 @@
 /*
  * Art styles for the personal site. Every picture here is drawn in code.
  *
- *   ink      墨  ink wash on rice paper (default)
+ *   ink      墨  ink wash on rice paper
  *   night    星  starry night, composed like Ma Yuan's "one corner": a cliff and an old pine
  *               in the lower left, the rest of the picture left to the sky
  *   shanshui 青  blue-green landscape built from grains of mineral pigment: azurite on
  *               the peaks, malachite on the slopes, a glint of gold, on silk
  *   snow     雪  snow, drawn only with particles: far ridges stippled out of settled snow,
  *               flakes falling at three depths, a few plum petals in the wind
- *   fusion   融  one hand-scroll that unrolls as you scroll: night -> moonlit ink -> blue-green
+ *   fusion   融  one hand-scroll that unrolls as you scroll: night -> moonlit ink -> blue-green (default)
  */
 (function () {
   "use strict";
@@ -285,7 +285,7 @@
   var canvas = document.getElementById("art-particles");
   var ctx = canvas && canvas.getContext("2d");
   var W = 0, H = 0, parts = [], effects = [], shooting = null, nextShoot = 0;
-  var scrollP = 0, theme = root.dataset.art || "ink", running = false;
+  var scrollP = 0, theme = root.dataset.art || "fusion", running = false;
 
   function resize() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1218,7 +1218,7 @@
     buildNight(svg, defs); buildInk(svg, defs); buildShanshui(svg, defs);
   }
   addSeal();
-  apply(THEMES.indexOf(theme) >= 0 ? theme : "ink");
+  apply(THEMES.indexOf(theme) >= 0 ? theme : "fusion");
   if (canvas && ctx) {
     resize();
     window.addEventListener("resize", resize);
