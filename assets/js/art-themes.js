@@ -808,7 +808,7 @@
   // where in the picture it lands, and the sign then turns into the thing it names, which
   // stays in the painting: a vermilion sun, a drift of cloud, a pine, a peak, a boat.
   var painted = [];
-  var REGIONS = [["ri", "yun", "niao", "yue", "yu"], ["shan", "mu", "yun", "niao"], ["shui", "zhou", "mu", "shan"]];
+  var REGIONS = [["ri", "yun", "niao", "yu"], ["shan", "mu", "yun", "niao"], ["shui", "zhou", "mu", "shan"]];
   function pickSign(x, y) {
     // boats and ripples only where there is water: the river opens low in the middle
     var onWater = y > H * 0.78 && x > W * 0.3 && x < W * 0.7;
@@ -851,17 +851,17 @@
         fx.beginPath(); fx.arc(x, y, r, Math.PI * 0.5, Math.PI * 1.5, false);
         fx.arc(x + c, y, R, Math.atan2(-r, -c), Math.atan2(r, -c), true); fx.closePath(); fx.fill();
       } else if (p.g === "yun") {
-        
-        var f0 = fx.filter; fx.filter = "blur(4px)"; fx.fillStyle = "rgba(255,252,244,0.85)";
-        fx.beginPath(); fx.ellipse(x - 4, y + 3, 66, 11, 0, 0, 6.283); fx.fill();
-        fx.beginPath(); fx.ellipse(x - 8, y - 3, 34, 11, 0, 0, 6.283); fx.fill();
+        // a band of cloud-mist left as bare silk (留白): long, soft, a little brighter than the
+        // ground, with only the faintest warm edge along the top
+        var f0 = fx.filter, rc = rng(Math.floor(p.seed * 1000) + 7);
+        fx.filter = "blur(7px)";
+        for (var cb = 0; cb < 5; cb++) {
+          fx.fillStyle = "rgba(255,251,240," + (0.35 + rc() * 0.25).toFixed(2) + ")";
+          fx.beginPath(); fx.ellipse(x + (cb - 2) * 26 + (rc() - 0.5) * 10, y + (rc() - 0.5) * 6, 34 + rc() * 22, 6 + rc() * 5, 0, 0, 6.283); fx.fill();
+        }
+        fx.filter = "blur(1.2px)"; fx.strokeStyle = "rgba(196,156,80,0.22)"; fx.lineWidth = 1;
+        fx.beginPath(); for (var ce = 0; ce <= 30; ce++) { var cx5 = x - 70 + ce * 4.6, cy5 = y - 7 - Math.sin(ce * 0.45 + p.seed) * 2.5; ce ? fx.lineTo(cx5, cy5) : fx.moveTo(cx5, cy5); } fx.stroke();
         fx.filter = f0;
-        fx.strokeStyle = "rgba(184,137,47,0.75)"; fx.lineWidth = 1;
-        fx.beginPath(); fx.ellipse(x - 34, y + 4, 30, 9, 0, Math.PI * 1.05, Math.PI * 1.95); fx.stroke();
-        fx.beginPath(); fx.ellipse(x - 6, y - 2, 34, 12, 0, Math.PI * 1.08, Math.PI * 1.92); fx.stroke();
-        fx.beginPath(); fx.ellipse(x + 26, y + 4, 28, 9, 0, Math.PI * 1.05, Math.PI * 1.95); fx.stroke();
-        // the classic curl at the cloud's head
-        fx.beginPath(); for (var k = 0; k <= 24; k++) { var an = Math.PI + k / 24 * 5.2, rr = 2 + k / 24 * 7; k ? fx.lineTo(x - 60 + Math.cos(an) * rr, y + 4 + Math.sin(an) * rr) : fx.moveTo(x - 60 + Math.cos(an) * rr, y + 4 + Math.sin(an) * rr); } fx.stroke();
       } else if (p.g === "niao") {
         fx.strokeStyle = "rgba(40,52,50,0.75)"; fx.lineWidth = 1.4; fx.lineCap = "round";
         for (var b = 0; b < 3; b++) {
@@ -886,23 +886,27 @@
         ridge.forEach(function (q, j) { if (q[1] > 58) return; (j && ridge[j - 1][1] <= 58) ? fx.lineTo(x + q[0], y + q[1]) : fx.moveTo(x + q[0], y + q[1]); }); fx.stroke();
         fx.fillStyle = "rgba(26,60,54,0.7)"; ridge.forEach(function (q, j) { if (j % 3 || q[1] > 50) return; fx.beginPath(); fx.ellipse(x + q[0] + 1, y + q[1] + 2.5, 2.2, 1.1, 0, 0, 6.283); fx.fill(); });
       } else if (p.g === "mu") {
-        // a blue-green pine: ochre trunk outlined in ink, level boughs, and needles drawn
-        // as fans of fine strokes over a malachite wash (车轮松针)
-        var rn = rng(Math.floor(p.seed * 1000));
-        fx.fillStyle = "rgba(150,96,62,0.9)"; fx.strokeStyle = "rgba(40,30,24,0.85)"; fx.lineWidth = 0.8;
-        fx.beginPath(); fx.moveTo(x - 3.2, y + 44); fx.quadraticCurveTo(x - 8, y + 12, x + 1, y - 22); fx.lineTo(x + 3.4, y - 21); fx.quadraticCurveTo(x - 3, y + 12, x + 3.2, y + 44); fx.closePath(); fx.fill(); fx.stroke();
-        [[1, -20, 1, 22], [-2, -6, -1, 20], [0, 7, 1, 24], [-2, 19, -1, 16]].forEach(function (n) {
-          var ex2 = x + n[0] + n[2] * n[3] * 0.8, ey2 = y + n[1] - 3;
-          fx.strokeStyle = "rgba(44,32,26,0.85)"; fx.lineWidth = 1.3; fx.beginPath(); fx.moveTo(x + n[0], y + n[1] + 4); fx.quadraticCurveTo((x + n[0] + ex2) / 2, ey2 + 4, ex2, ey2 + 2); fx.stroke();
-          fx.fillStyle = "rgba(86,158,122,0.55)"; fx.beginPath(); fx.ellipse(ex2, ey2, n[3] * 0.85, 7, 0, 0, 6.283); fx.fill();
-          fx.strokeStyle = "rgba(22,52,42,0.85)"; fx.lineWidth = 0.55;
-          for (var fan = 0; fan < 3; fan++) {
-            var fx0 = ex2 + (fan - 1) * n[3] * 0.5 + (rn() - 0.5) * 4, fy0 = ey2 + 3 + (rn() - 0.5) * 2, fr = 7 + rn() * 3;
-            fx.beginPath();
-            for (var nd = 0; nd <= 10; nd++) { var na = Math.PI + 0.15 + nd / 10 * (Math.PI - 0.3); fx.moveTo(fx0, fy0); fx.lineTo(fx0 + Math.cos(na) * fr, fy0 + Math.sin(na) * fr * 0.75); }
-            fx.stroke();
+        // a stand of distant trees in the 点叶 manner: a thin ink trunk each, foliage built
+        // only from soft dabs of malachite and azurite (no outlines), the roots lost in mist
+        var rn = rng(Math.floor(p.seed * 1000)), trees = 2 + Math.floor(rn() * 2), f1 = fx.filter;
+        for (var tr = 0; tr < trees; tr++) {
+          var tx = x + (tr - (trees - 1) / 2) * 16 + (rn() - 0.5) * 6, th = 30 + rn() * 22, lean = (rn() - 0.5) * 6, base = y + 28;
+          fx.filter = "none"; fx.strokeStyle = "rgba(52,40,32,0.75)"; fx.lineWidth = 1.2; fx.lineCap = "round";
+          fx.beginPath(); fx.moveTo(tx, base); fx.quadraticCurveTo(tx - lean, base - th * 0.5, tx + lean, base - th); fx.stroke();
+          fx.filter = "blur(0.8px)";
+          for (var dab = 0; dab < 46; dab++) {
+            var hgt = rn(), wdt = (1 - hgt * 0.6) * 11;
+            var dx3 = tx + lean * hgt * 2 - lean + (rn() - 0.5) * wdt * 2, dy3 = base - th * (0.35 + hgt * 0.7);
+            var blue = rn() < 0.35;
+            fx.fillStyle = blue ? "rgba(38,98,122," + (0.25 + rn() * 0.3).toFixed(2) + ")" : "rgba(58,128,100," + (0.25 + rn() * 0.35).toFixed(2) + ")";
+            fx.beginPath(); fx.ellipse(dx3, dy3, 2.4 + rn() * 2.6, 1.4 + rn() * 1.4, (rn() - 0.5) * 0.6, 0, 6.283); fx.fill();
           }
-        });
+        }
+        fx.filter = f1;
+        // mist swallows the foot of the trees
+        fx.save(); fx.globalCompositeOperation = "destination-out";
+        var mg = fx.createLinearGradient(0, y + 8, 0, y + 34); mg.addColorStop(0, "rgba(0,0,0,0)"); mg.addColorStop(1, "rgba(0,0,0,1)");
+        fx.fillStyle = mg; fx.fillRect(x - 80, y + 8, 160, 60); fx.restore();
       } else if (p.g === "zhou") {
                 fx.fillStyle = "rgba(243,234,210,0.95)"; fx.strokeStyle = "rgba(58,58,48,0.8)"; fx.lineWidth = 0.8;
         fx.beginPath(); fx.moveTo(x, y - 2); fx.lineTo(x, y - 36); fx.lineTo(x + 16, y - 4); fx.closePath(); fx.fill(); fx.stroke();
