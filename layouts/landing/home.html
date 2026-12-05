@@ -542,7 +542,7 @@
       // ragged edges and a darker core; dry streaks are then wiped out of it along the stroke (飞白).
       var lay = document.createElement("canvas"), lg = lay.getContext("2d"), grain = null;
       (function () { var c = document.createElement("canvas"); c.width = c.height = 192; var x = c.getContext("2d"), id = x.createImageData(192, 192);
-        for (var i = 0; i < id.data.length; i += 4) { var r = Math.random(); id.data[i + 3] = r < .03 ? 25 + r * 1500 : 0; }
+        for (var i = 0; i < id.data.length; i += 4) { var r = Math.random(); id.data[i + 3] = r < .08 ? 50 + r * 1200 : 0; }
         x.putImageData(id, 0, 0); grain = lg.createPattern(c, "repeat"); })();
       function brush(st, w0, w1, ink, seed, frac, dry) {
         if (frac <= 0) return;
@@ -570,20 +570,6 @@
             for (var i = i0; i <= i1; i++) { var c = C[i], x = c[0] + (L[i][0] - c[0]) * k, y = c[1] + (L[i][1] - c[1]) * k; i === i0 ? lg.moveTo(x, y) : lg.lineTo(x, y); }
             for (var j = i1; j >= i0; j--) { var c2 = C[j]; lg.lineTo(c2[0] + (R[j][0] - c2[0]) * k, c2[1] + (R[j][1] - c2[1]) * k); }
             lg.closePath(); lg.fill();
-          });
-        }
-        // old wood: the pale body's edges are gone over with broken strokes of dark ink (淡墨破以浓墨)
-        if (w0 > 9) {
-          lg.lineCap = "round"; lg.lineJoin = "round";
-          [[L, seed + 41], [R, seed + 43]].forEach(function (E) {
-            var P = E[0], down = false;
-            for (var i = 0; i < P.length; i++) {
-              var on = vnoise(i * step / 26, E[1]) > .3, wv = .8 + C[i][4] * (.05 + .1 * vnoise(i * step / 13, E[1] + 3));
-              if (!on) { if (down) { lg.stroke(); down = false; } continue; }
-              if (!down) { lg.strokeStyle = "rgba(16,13,12," + (.62 + .3 * vnoise(i, E[1] + 5)).toFixed(3) + ")"; lg.lineWidth = wv; lg.beginPath(); lg.moveTo(P[i][0], P[i][1]); down = true; }
-              else lg.lineTo(P[i][0], P[i][1]);
-            }
-            if (down) lg.stroke();
           });
         }
         // pressed start of the stroke
@@ -624,10 +610,11 @@
         // ink filaments tipped with pale-gold anthers, a dark calyx behind a side-on flower
         if (open <= 0) return;
         var k = Math.min(1, open), e = 1 - Math.pow(1 - k, 3), Z = r / 9 * (.35 + .65 * e), tilt = .55 + .45 * hash(seed + 3);
+        var tier = hash(seed + 17), PC = tier < .18 ? [236, 150, 148, .55] : tier < .45 ? [222, 70, 68, .8] : [198, 24, 42, .86]; // 有浓有淡
         if (tilt < .75) { g.fillStyle = "rgba(40,28,24," + (.85 * e) + ")"; for (var c = 0; c < 3; c++) { var ca = rot + 1.9 + c * .6; g.beginPath(); g.ellipse(x + Math.cos(ca) * 4.6 * Z, y + Math.sin(ca) * 4.6 * Z * tilt, 1.6 * Z, 1.1 * Z, ca, 0, 6.283); g.fill(); } }
         for (var i = 0; i < 5; i++) {
           var a = rot + i * 1.2566 + (hash(seed + i) - .5) * .15, cx = x + Math.cos(a) * 4.2 * Z, cy = y + Math.sin(a) * 4.2 * Z * tilt;
-          g.fillStyle = "rgba(204,30,46," + ((.78 + .14 * hash(seed * 7 + i)) * e).toFixed(3) + ")";
+          g.fillStyle = "rgba(" + PC[0] + "," + PC[1] + "," + PC[2] + "," + ((PC[3] + .1 * hash(seed * 7 + i)) * e).toFixed(3) + ")";
           g.beginPath(); g.ellipse(cx, cy, 4.7 * Z, 4.3 * Z * (.75 + .25 * tilt), a, 0, 6.283); g.fill();
         }
         g.fillStyle = "rgba(246,214,196," + (.55 * e) + ")"; g.beginPath(); g.ellipse(x, y, 2.4 * Z, 2.4 * Z * tilt, 0, 0, 6.283); g.fill();
@@ -706,13 +693,23 @@
           var n = sN++, up = pd ? upAng((Math.atan2(pd[1], pd[0]) + -Math.PI / 2) / 2 + side * .12 * hash(n * 3 + 1)) : -Math.PI / 2 + side * (.12 + .4 * hash(n * 3 + 1)), l = (50 + 120 * hash(n * 7 + 2)) * scale;
           if (y - l * .9 < H * .12) l = Math.max(30, (y - H * .12) / .95);
           var bend = (hash(n * 11) - .5) * .25, mid = [x + Math.cos(up) * l * .55, y + Math.sin(up) * l * .55], tip = [mid[0] + Math.cos(up + bend) * l * .45, mid[1] + Math.sin(up + bend) * l * .45];
-          var st = mk([[x, y], mid, tip], 3.8 * scale + .8, 1.1, 0);
-          shoots.push({ st: st, t0: t0, w0: 3.8 * scale + .8, n: n });
-          var k = 1 + Math.floor(hash(n * 5) * 2.6);
+          var st = mk([[x, y], mid, tip], 4.6 * scale + .8, 1.2, 0);
+          shoots.push({ st: st, t0: t0, w0: 4.6 * scale + .8, n: n });
+          var k = 2 + Math.floor(hash(n * 5) * 3);
           for (var j = 0; j < k; j++) { // flowers sit at the joints, a little to either side of the shoot
             var fr = .25 + .7 * (j + hash(n * 13 + j) * .6) / k, q = at(st, st.len * Math.min(.97, fr)), o = (j % 2 ? 1 : -1) * (2 + 3 * hash(n + j));
-            var kind = hash(n * 17 + j), big = kind > .5;
-            flowers.push({ x: q[0] - q[3] * o, y: q[1] + q[2] * o, t: t0 + .12 + fr * .3, r: big ? 5.5 + 3 * hash(n * 19 + j) : 2 + hash(n + j * 3), bud: !big, rot: hash(n * 23 + j) * 6.28, seed: n * 31 + j });
+            var kind = hash(n * 17 + j), big = kind > .42;
+            var fx0 = q[0] - q[3] * o, fy0 = q[1] + q[2] * o, fr0 = big ? 4 + 7 * Math.pow(hash(n * 19 + j), 1.4) : 2 + hash(n + j * 3);
+            flowers.push({ x: fx0, y: fy0, t: t0 + .12 + fr * .3, r: fr0, bud: !big, rot: hash(n * 23 + j) * 6.28, seed: n * 31 + j });
+            if (big && hash(n * 37 + j) > .55) { var ca = hash(n * 41 + j) * 6.28, cd = fr0 * (.9 + .4 * hash(n * 43 + j)); // flowers come in little clusters, one larger, one smaller
+              flowers.push({ x: fx0 + Math.cos(ca) * cd, y: fy0 + Math.sin(ca) * cd * .8, t: t0 + .16 + fr * .3, r: fr0 * (.5 + .3 * hash(n * 47 + j)), bud: false, rot: hash(n * 53 + j) * 6.28, seed: n * 59 + j }); }
+          }
+          // fine twiglets (小枝) off the shoot, leaning forward and up, each ending in a bud
+          for (var tj = 0; tj < 2; tj++) { if (hash(n * 61 + tj) < .35) continue;
+            var tq = at(st, st.len * (.3 + .4 * tj + .1 * hash(n * 67 + tj))), ta = upAng(Math.atan2(tq[3], tq[2]) + (tj ? 1 : -1) * (.55 + .25 * hash(n * 71 + tj))), tl = 10 + 14 * hash(n * 73 + tj);
+            var tend = [tq[0] + Math.cos(ta) * tl, tq[1] + Math.sin(ta) * tl];
+            shoots.push({ st: mk([[tq[0], tq[1]], [tq[0] + Math.cos(ta) * tl * .5, tq[1] + Math.sin(ta) * tl * .5 - 1], tend], 2.2, .9, 0), t0: t0 + .15 + .1 * tj, w0: 2.2, w1: .9, n: 500 + n * 3 + tj });
+            flowers.push({ x: tend[0], y: tend[1], t: t0 + .35, r: 1.6 + .6 * hash(n * 79 + tj), bud: true, rot: 0, seed: n * 83 + tj });
           }
           if (hash(n * 29) > .4) flowers.push({ x: tip[0], y: tip[1], t: t0 + .4, r: 1.8, bud: true, rot: 0, seed: n });
         }
@@ -779,13 +776,13 @@
         var trunkF = Math.max(0, Math.min(1, (H + 30 - yr(Y)) / (H + 30 - yr(Y1)))); // how far up the trunk has grown
         // the trunk's length grows by height: find the distance along it that reaches yr(Y)
         var dT = 0; for (var d = 0; d <= m.trunk.len; d += 4) { if (at(m.trunk, d)[1] >= yr(Y)) dT = d; }
-        brush(m.trunk, 54, 7, .55, 1, dT / m.trunk.len, .6);
+        brush(m.trunk, 54, 7, 1, 1, dT / m.trunk.len, .5);
         m.branches.forEach(function (b, i) {
           var f = (Y - b.r.s) / Math.max(.5, b.end - b.r.s); if (f <= 0) return;
-          brush(b.st, 24, 3.2, .7, 10 + i, f, .6);
+          brush(b.st, 24, 3.2, .92, 10 + i, f, .6);
         });
-        m.limbs.forEach(function (l) { var f = (Y - l.t0) / l.dur; if (f > 0) brush(l.st, l.w0, l.w1, .68, 40 + l.n, f, .6); });
-        m.shoots.forEach(function (sh) { var f = (Y - sh.t0) / .3; if (f > 0) brush(sh.st, sh.w0, 1.1, .95, 60 + sh.n, f, .35); });
+        m.limbs.forEach(function (l) { var f = (Y - l.t0) / l.dur; if (f > 0) brush(l.st, l.w0, l.w1, .9, 40 + l.n, f, .55); });
+        m.shoots.forEach(function (sh) { var f = (Y - sh.t0) / .3; if (f > 0) brush(sh.st, sh.w0, sh.w1 || 1.2, .85, 60 + sh.n, f, .45); });
         // moss dots where the wood is oldest
         [2021.3, 2021.9, 2022.5, 2023.0, 2023.6, 2024.4, 2025.0, 2025.6, 2026.2].forEach(function (y, i) { if (Y > y + .15) { var q = m.trunkAt(y)[0]; moss(q[0] + (i % 2 ? 1 : -1) * (12 + 8 * hash(i + 80)), q[1], 4 + Math.floor(4 * hash(i + 81)), 70 + i); } });
         m.branches.forEach(function (b, i) { [.08, .45].forEach(function (u, j) { if ((Y - b.r.s) / Math.max(.5, b.end - b.r.s) > u + .1) { var q = at(b.st, b.st.len * u); moss(q[0] - q[3] * 6, q[1] + q[2] * 6 - 4, 3 + j, 120 + i * 3 + j); } }); });
