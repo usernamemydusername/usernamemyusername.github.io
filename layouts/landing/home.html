@@ -490,13 +490,40 @@
       el.parentNode.classList.add("bk-snowed");
       starIO.observe(el.parentNode);
     }
+
+    /* ---------- 融 · Fusion: headings traced by a gold pen ----------
+       Each character is set again as SVG text over itself; its outline is
+       drawn in gold first, then the ink fills in and the gold settles. */
+    function buildGold(el) {
+      var pr = el.parentNode.getBoundingClientRect(), cs = getComputedStyle(el), fs = parseFloat(cs.fontSize);
+      var svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "bk-goldtx");
+      svg.setAttribute("width", pr.width); svg.setAttribute("height", pr.height);
+      svg.style.setProperty("--gl", Math.round(fs * 10));
+      var tn = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), node, rg = document.createRange(), k = 0;
+      while ((node = tn.nextNode())) {
+        for (var i = 0; i < node.nodeValue.length; i++) {
+          var ch = node.nodeValue[i]; if (!ch.trim()) continue;
+          rg.setStart(node, i); rg.setEnd(node, i + 1); var bx = rg.getBoundingClientRect(); if (!bx.width) continue;
+          var t = document.createElementNS(NS, "text");
+          t.setAttribute("x", (bx.left - pr.left + bx.width / 2).toFixed(1)); t.setAttribute("y", (bx.top - pr.top + bx.height / 2).toFixed(1));
+          t.setAttribute("text-anchor", "middle"); t.setAttribute("dominant-baseline", "central");
+          t.style.font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+          t.style.animationDelay = (k++ * 140) + "ms, " + (1100 + k * 140) + "ms";
+          t.textContent = ch; svg.appendChild(t);
+        }
+      }
+      el.parentNode.appendChild(svg); el._gold = svg;
+      el.parentNode.classList.add("bk-golded");
+      starIO.observe(el.parentNode);
+    }
     var starIO = new IntersectionObserver(function (es) {
       es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("bk-lit"); starIO.unobserve(e.target); } });
     }, { threshold: 0.4 });
     function starAll() {
-      starHeads.forEach(function (el) { if (el._stars) { el._stars.remove(); el._stars = null; } if (el._snow) { el._snow.remove(); el._snow = null; } el.parentNode.classList.remove("bk-lit", "bk-starred", "bk-snowed"); });
+      starHeads.forEach(function (el) { if (el._stars) { el._stars.remove(); el._stars = null; } if (el._snow) { el._snow.remove(); el._snow = null; } if (el._gold) { el._gold.remove(); el._gold = null; } el.parentNode.classList.remove("bk-lit", "bk-starred", "bk-snowed", "bk-golded"); });
       if (!reduce && root.dataset.art === "night") starHeads.forEach(function (el) { try { buildStars(el); } catch (e) {} });
       if (!reduce && root.dataset.art === "snow") starHeads.forEach(function (el) { try { buildSnow(el); } catch (e) {} });
+      if (!reduce && root.dataset.art === "fusion") starHeads.forEach(function (el) { try { buildGold(el); } catch (e) {} });
       root.classList.add("bk-stars-ready");
     }
     setTimeout(function () { root.classList.add("bk-stars-ready"); }, 3000);
@@ -655,34 +682,6 @@
       requestAnimationFrame(frame);
     })();
 
-    /* ---------- 融 · Fusion: headings decode out of symbols ---------- */
-    var GLY = (document.documentElement.lang.indexOf("zh") === 0 ? "格物觀象張量超圖曲率∑∂⊗∇∫λΩπ∞⊕" : "∑∂⊗∇∫λΩπ∞⊕αβγΔΛΣΦΨ01").split("");
-    function decode(el) {
-      if (el.dataset.dec === "1" || reduce) return;
-      var txt = el.dataset.txt || (el.dataset.txt = el.textContent), n = txt.length, t0 = performance.now(), dur = 520 + n * 45;
-      el.dataset.dec = "1";
-      (function step(now) {
-        var k = Math.min(1, (now - t0) / dur), lock = Math.floor(k * n * 1.15), out = "";
-        for (var i = 0; i < n; i++) out += (i < lock || txt[i] === " ") ? txt[i] : GLY[(Math.random() * GLY.length) | 0];
-        el.textContent = out;
-        if (k < 1) requestAnimationFrame(step); else { el.textContent = txt; }
-      })(t0);
-    }
-    var heads = document.querySelectorAll(".bk-rail h2, .bk-name");
-    if ("IntersectionObserver" in window) {
-      var hio = new IntersectionObserver(function (es) {
-        es.forEach(function (e) {
-          if (!e.isIntersecting) return;
-          if (root.dataset.art === "fusion") decode(e.target);
-        });
-      }, { threshold: .6 });
-      heads.forEach(function (h) { hio.observe(h); });
-    }
-    // switching into Fusion replays the decode on what is on screen
-    new MutationObserver(function () {
-      if (root.dataset.art !== "fusion") return;
-      heads.forEach(function (h) { h.dataset.dec = ""; var r = h.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) decode(h); });
-    }).observe(root, { attributes: true, attributeFilter: ["data-art"] });
   })();
 </script>
 {{- end -}}

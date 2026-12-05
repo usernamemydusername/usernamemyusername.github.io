@@ -869,3 +869,17 @@ html[data-art="snow"] .bk-lit .bk-snowtx circle.stay { animation: bk-fall 2.2s c
 html[data-art="snow"] .bk-snowed > h2, html[data-art="snow"] .bk-snowed > .bk-name { opacity: 0; filter: blur(4px); transition: opacity 2s ease 2.8s, filter 2s ease 2.8s; }
 html[data-art="snow"] .bk-lit > h2, html[data-art="snow"] .bk-lit > .bk-name { opacity: 1; filter: none; }
 html.bk-js[data-art="snow"]:not(.bk-stars-ready) .bk-rail h2, html.bk-js[data-art="snow"]:not(.bk-stars-ready) .bk-name { opacity: 0; }
+
+/* ---------- 融 · Fusion: headings traced by a gold pen ---------- */
+.bk-goldtx { display: none; }
+html[data-art="fusion"] .bk-golded .bk-goldtx { display: block; position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 2; }
+@media (max-width: 900px) { html[data-art="fusion"] .bk-rail.bk-golded { position: relative; } }
+html[data-art="fusion"] .bk-goldtx text { fill: transparent; stroke: #e2c27a; stroke-width: .9; stroke-linejoin: round;
+  stroke-dasharray: calc(var(--gl) * 1px); stroke-dashoffset: calc(var(--gl) * 1px); opacity: 0;
+  filter: drop-shadow(0 0 3px rgba(226, 194, 122, .75)); }
+html[data-art="fusion"] .bk-lit .bk-goldtx text { animation: bk-trace 2.2s cubic-bezier(.45,.05,.3,1) both, bk-gfill 1.6s ease both; }
+@keyframes bk-trace { 0% { opacity: 0; stroke-dashoffset: calc(var(--gl) * 1px); } 8% { opacity: 1; } 100% { opacity: 1; stroke-dashoffset: 0; } }
+@keyframes bk-gfill { 0% { fill: transparent; } 55% { fill: color-mix(in srgb, #e2c27a 55%, transparent); } 100% { fill: transparent; stroke-opacity: .32; } }
+html[data-art="fusion"] .bk-golded > h2, html[data-art="fusion"] .bk-golded > .bk-name { opacity: 0; transition: opacity 1.2s ease 2.2s; }
+html[data-art="fusion"] .bk-lit > h2, html[data-art="fusion"] .bk-lit > .bk-name { opacity: 1; }
+html.bk-js[data-art="fusion"]:not(.bk-stars-ready) .bk-rail h2, html.bk-js[data-art="fusion"]:not(.bk-stars-ready) .bk-name { opacity: 0; }
