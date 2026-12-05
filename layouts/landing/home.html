@@ -655,7 +655,7 @@
         var bx = W * .4, tr = [[bx - W * .03, H + 40]], yrs = [2021.5, 2022.9, 2023.9, 2024.6, 2025.25, 2025.75, 2026.3, 2026.75, Y1 - .02];
         var dxs = [.03, -.012, .022, -.02, .006, .03, .012, .026, .018];
         yrs.forEach(function (y, i) { tr.push([bx + W * dxs[i], yr(y)]); });
-        var trunk = mk(tr, 38, 5, 1);
+        var trunk = mk(tr, 54, 7, 1);
         function trunkAt(y) { // point on the trunk at a given year
           var best = 0, bd = 1e9; for (var d = 0; d <= trunk.len; d += 4) { var q = at(trunk, d), dd = Math.abs(q[1] - yr(y)); if (dd < bd) { bd = dd; best = d; } }
           return [at(trunk, best), best];
@@ -669,7 +669,7 @@
           for (var k = 0; k < seg; k++) { // plum wood turns sharply at each joint
             var a = ang + (k % 2 ? -1 : 1) * (.32 + .16 * hash(i * 5 + k)) - side * k * .1, sl = len / seg * (.7 + .6 * hash(i * 9 + k));
             x += Math.cos(a) * sl; y += Math.sin(a) * sl; pts.push([x, Math.max(H * .19, Math.min(y, pts[pts.length - 1][1] - 6))]); }
-          var st = mk(pts, 16, 2.4, 0), twigs = [];
+          var st = mk(pts, 24, 3.2, 0), twigs = [];
           branches.push({ r: r, st: st, twigs: twigs, side: side, end: end, ongoing: !r.e });
         });
         // papers bloom on the branch whose line they belong to (tensor papers on the tensor line), else on the trunk
@@ -689,8 +689,8 @@
           var n = sN++, up = -Math.PI / 2 + side * (.12 + .5 * hash(n * 3 + 1)), l = (50 + 120 * hash(n * 7 + 2)) * scale;
           if (y - l * .9 < H * .12) l = Math.max(30, (y - H * .12) / .95);
           var bend = (hash(n * 11) - .5) * .25, mid = [x + Math.cos(up) * l * .55, y + Math.sin(up) * l * .55], tip = [mid[0] + Math.cos(up + bend) * l * .45, mid[1] + Math.sin(up + bend) * l * .45];
-          var st = mk([[x, y], mid, tip], 3.6 * scale + .6, .5, 0);
-          shoots.push({ st: st, t0: t0, w0: 3.6 * scale + .6, n: n });
+          var st = mk([[x, y], mid, tip], 5.2 * scale + .8, .6, 0);
+          shoots.push({ st: st, t0: t0, w0: 5.2 * scale + .8, n: n });
           var k = 2 + Math.floor(hash(n * 5) * 3);
           for (var j = 0; j < k; j++) { // flowers sit at the joints, a little to either side of the shoot
             var fr = .25 + .7 * (j + hash(n * 13 + j) * .6) / k, q = at(st, st.len * Math.min(.97, fr)), o = (j % 2 ? 1 : -1) * (2 + 3 * hash(n + j));
@@ -742,12 +742,12 @@
         var trunkF = Math.max(0, Math.min(1, (H + 30 - yr(Y)) / (H + 30 - yr(Y1)))); // how far up the trunk has grown
         // the trunk's length grows by height: find the distance along it that reaches yr(Y)
         var dT = 0; for (var d = 0; d <= m.trunk.len; d += 4) { if (at(m.trunk, d)[1] >= yr(Y)) dT = d; }
-        brush(m.trunk, 38, 5, 1, 1, dT / m.trunk.len, .5);
+        brush(m.trunk, 54, 7, 1, 1, dT / m.trunk.len, .5);
         m.branches.forEach(function (b, i) {
           var f = (Y - b.r.s) / Math.max(.5, b.end - b.r.s); if (f <= 0) return;
-          brush(b.st, 16, 2.4, .92, 10 + i, f, .6);
+          brush(b.st, 24, 3.2, .92, 10 + i, f, .6);
         });
-        m.shoots.forEach(function (sh) { var f = (Y - sh.t0) / .3; if (f > 0) brush(sh.st, sh.w0, .5, .85, 60 + sh.n, f, .45); });
+        m.shoots.forEach(function (sh) { var f = (Y - sh.t0) / .3; if (f > 0) brush(sh.st, sh.w0, .6, .85, 60 + sh.n, f, .45); });
         // moss dots where the wood is oldest
         [2021.6, 2023.0, 2024.4, 2025.6].forEach(function (y, i) { if (Y > y + .2) { var q = m.trunkAt(y)[0]; moss(q[0] + (i % 2 ? 9 : -9), q[1], 6, 70 + i); } });
         // snow: the older the wood, the more snow has settled on it
