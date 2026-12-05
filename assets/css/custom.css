@@ -720,3 +720,31 @@ html[data-art="fusion"] .bk-projects .bk-proj { background: rgba(14, 14, 36, .5)
 html[data-art="fusion"] .bk-projects .bk-proj:hover { border-color: rgba(226, 190, 104, .55); box-shadow: 0 0 0 1px rgba(226,190,104,.15), 0 18px 40px -24px rgba(0,0,0,.8); }
 html[data-art="fusion"] .bk-pjn { color: #e2be68; }
 @media (max-width: 700px) { .bk-projects { grid-template-columns: 1fr; } .bk-projects .bk-proj summary { min-height: 0; } }
+
+/* =====================================================================
+   墨 · Ink: text bleeds into the paper like a drop of ink, and a dry-brush
+   stroke sweeps across where each chapter begins
+   ===================================================================== */
+@property --bk-s { syntax: "<length>"; inherits: false; initial-value: 0px; }
+html.bk-js[data-art="ink"] .bk-reveal {
+  --ox: 160px; --oy: 24px;
+  opacity: 1; transform: none; filter: blur(.6px);
+  -webkit-mask-image: url("/img/ink-blot.svg"); mask-image: url("/img/ink-blot.svg");
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: var(--bk-s) var(--bk-s); mask-size: var(--bk-s) var(--bk-s);
+  -webkit-mask-position: calc(var(--ox) - var(--bk-s) / 2) calc(var(--oy) - var(--bk-s) / 2);
+          mask-position: calc(var(--ox) - var(--bk-s) / 2) calc(var(--oy) - var(--bk-s) / 2);
+  transition: --bk-s 1.8s cubic-bezier(.3, .55, .15, 1), filter 2s ease;
+}
+html.bk-js[data-art="ink"] .bk-reveal:nth-child(even) { --ox: 420px; --oy: 30px; }
+html.bk-js[data-art="ink"] .bk-reveal.in { --bk-s: 3200px; filter: none; }
+
+.bk-feibai { display: none; }
+html[data-art="ink"] .bk-feibai { display: block; position: absolute; left: 6vw; right: 6vw; top: 34px; height: 34px; pointer-events: none; }
+.bk-feibai svg { width: 100%; height: 100%; overflow: visible; }
+.bk-feibai path { fill: none; stroke: var(--art-text); stroke-width: 18; stroke-linecap: round; opacity: .78; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.bk-feibai.in path { transition: stroke-dashoffset 1.5s cubic-bezier(.5, 0, .2, 1); stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) {
+  html.bk-js[data-art="ink"] .bk-reveal { -webkit-mask-image: none; mask-image: none; filter: none; }
+  .bk-feibai path { stroke-dashoffset: 0; }
+}

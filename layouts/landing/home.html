@@ -221,6 +221,19 @@
     }
     function onScroll() { root.classList.toggle("bk-scrolled", scrollY > innerHeight * 0.6); }
     addEventListener("scroll", onScroll, { passive: true }); onScroll();
+    // 墨: a dry-brush stroke at the head of each chapter, drawn when it comes into view
+    var FB = '<svg viewBox="0 0 1000 34" preserveAspectRatio="none"><defs><filter id="bk-dry" x="-2%" y="-60%" width="104%" height="220%">' +
+      '<feTurbulence type="fractalNoise" baseFrequency="0.004 0.55" numOctaves="3" seed="3" result="n"/>' +
+      '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.2 0 0 0 1.5" result="m"/>' +
+      '<feComposite in="SourceGraphic" in2="m" operator="in"/></filter></defs>' +
+      '<path pathLength="1" filter="url(#bk-dry)" d="M8 22 C 160 10, 380 6, 600 12 S 900 20, 992 14"/></svg>';
+    var fbs = [];
+    document.querySelectorAll(".bk-sheet").forEach(function (sec) { var d = document.createElement("div"); d.className = "bk-feibai"; d.setAttribute("aria-hidden", "true"); d.innerHTML = FB; sec.insertBefore(d, sec.firstChild); fbs.push(d); });
+    if ("IntersectionObserver" in window) {
+      var fio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); fio.unobserve(e.target); } }); }, { rootMargin: "0px 0px -20% 0px" });
+      fbs.forEach(function (d) { fio.observe(d); });
+    } else fbs.forEach(function (d) { d.classList.add("in"); });
+
     // a list settles line by line
     items.forEach(function (el) { var i = [].indexOf.call(el.parentNode.children, el); el.style.transitionDelay = Math.min(i, 6) * 60 + "ms"; });
 
