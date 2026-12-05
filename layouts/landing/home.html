@@ -1,0 +1,236 @@
+{{- define "main" -}}
+{{/*
+  The homepage as a book (replaces the Hugo Blox landing blocks).
+  Reads the same content as before: the author profile, the "My Research" text in
+  content/_index.md, the paper folders and the project folder. The painting lives in
+  #art-scene behind everything; sheets of paper carry the text and the painting shows
+  only in the first screen and in the gaps between chapters.
+*/}}
+{{- $zh := eq site.Language.Lang "zh" -}}
+{{- $L := dict
+  "about" (cond $zh "简介" "About")
+  "research" (cond $zh "研究" "Research")
+  "papers" (cond $zh "论文" "Papers")
+  "projects" (cond $zh "项目" "Projects")
+  "teaching" (cond $zh "教学与荣誉" "Teaching & Honors")
+  "education" (cond $zh "教育" "Education")
+  "teach" (cond $zh "教学" "Teaching")
+  "honors" (cond $zh "荣誉" "Honors")
+  "now" (cond $zh "今" "Present")
+  "cv" (cond $zh "下载简历" "Download CV")
+  "preprint" (cond $zh "预印本 · 在审" "Preprint · under review")
+  "more" (cond $zh "展开" "Read more")
+  "less" (cond $zh "收起" "Close")
+  "skills" (cond $zh "技能" "Skills")
+-}}
+{{- $nums := cond $zh (slice "壹" "贰" "叁" "肆" "伍" "陆") (slice "I" "II" "III" "IV" "V" "VI") -}}
+{{- $verses := cond $zh (slice "行到水穷处" "坐看云起时" "山高月小") (slice "Where the stream ends" "I sit and watch the clouds rise" "The mountain high, the moon small") -}}
+{{- $author := site.GetPage "authors/admin" -}}
+{{- $research := "" -}}
+{{- range .Params.sections -}}{{- if and (eq .block "markdown") (not $research) -}}{{- $research = .content.text -}}{{- end -}}{{- end -}}
+{{- $cv := "" -}}
+{{- range .Params.sections -}}{{- if eq .block "resume-biography-3" -}}{{- with .content.button -}}{{- $cv = .url -}}{{- end -}}{{- end -}}{{- end -}}
+
+<div class="book" data-book>
+<div class="bk-cord" id="bk-cord" aria-hidden="true"></div>
+<div class="bk-pendant" id="bk-pendant" aria-hidden="true"><svg viewBox="0 0 30 96">
+  <defs>
+    <radialGradient id="bk-jade" cx="38%" cy="32%" r="70%"><stop offset="0" stop-color="#f1f3ea"/><stop offset=".45" stop-color="#c9d3c0"/><stop offset="1" stop-color="#8f9d86"/></radialGradient>
+    <linearGradient id="bk-silk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8d2f25"/><stop offset=".7" stop-color="#a5453a"/><stop offset="1" stop-color="#a5453a" stop-opacity="0"/></linearGradient>
+  </defs>
+  <g fill="none" stroke="#8d2f25" stroke-width="1.3" stroke-linejoin="round">
+    <path d="M15 0 V6"/><path d="M15 6 L21 12 L15 18 L9 12 Z"/><path d="M12 9 L18 15 M18 9 L12 15"/><path d="M15 18 V23"/>
+    <path d="M9 12 C5 10 5 14 9 12 M21 12 C25 10 25 14 21 12"/>
+  </g>
+  <circle cx="15" cy="30" r="6.2" fill="url(#bk-jade)"/><circle cx="13" cy="27.8" r="1.6" fill="#fff" opacity=".55"/>
+  <rect x="11.5" y="36.5" width="7" height="4.2" rx="1.2" fill="#7c2a21"/>
+  <g stroke="url(#bk-silk)" stroke-width=".7" stroke-linecap="round" id="bk-tassel"></g>
+</svg></div>
+
+  {{/* ---------- first screen: the painting, the name as a colophon ---------- */}}
+  <header class="bk-hero" id="top">
+    <div class="bk-title">
+      <h1 class="bk-name">{{ $author.Title }}</h1>
+      <p class="bk-role">{{ $author.Params.role }}</p>
+      <div class="bk-seal">{{ partial "art/seal.html" (dict "id" "hero-seal") }}</div>
+    </div>
+    <div class="bk-line">
+      {{- with $author.Params.interests -}}
+      <p class="bk-motto">{{ if $zh }}张量、超图，与推理的几何。{{ else }}Tensors, hypergraphs, and the geometry of reasoning.{{ end }}</p>
+      {{- end -}}
+      <ul class="bk-links">
+        {{- range $author.Params.profiles -}}
+          {{- $u := .url -}}{{- if strings.Contains $u "@" -}}{{- if not (hasPrefix $u "mailto:") -}}{{- $u = printf "mailto:%s" $u -}}{{- end -}}{{- end -}}
+          {{- $name := "" -}}
+          {{- if strings.Contains .icon "at-symbol" -}}{{- $name = .url | replaceRE "^mailto:" "" -}}
+          {{- else if strings.Contains .icon "github" -}}{{- $name = "GitHub" -}}
+          {{- else if strings.Contains .icon "linkedin" -}}{{- $name = "LinkedIn" -}}
+          {{- else if strings.Contains .icon "orcid" -}}{{- $name = "ORCID" -}}
+          {{- else -}}{{- $name = .label | default .url -}}{{- end -}}
+          <li><a href="{{ $u }}"{{ if hasPrefix $u "http" }} target="_blank" rel="noopener"{{ end }}>{{ $name }}</a></li>
+        {{- end -}}
+        {{- with $cv -}}<li><a href="{{ . | relURL }}" class="bk-cv">{{ index $L "cv" }}</a></li>{{- end -}}
+      </ul>
+    </div>
+    <div class="bk-hint" aria-hidden="true"></div>
+  </header>
+
+  {{/* ---------- I. about ---------- */}}
+  <section class="bk-sheet" id="about">
+    <div class="bk-rail"><span class="bk-no">{{ index $nums 0 }}</span><h2>{{ index $L "about" }}</h2></div>
+    <div class="bk-col">
+      <div class="bk-lead bk-reveal">{{ $author.Content | replaceRE "<h2[^>]*>.*?</h2>" "" | safeHTML }}</div>
+      {{- with $author.Params.interests -}}
+      <ul class="bk-dirs bk-reveal">
+        {{- range . -}}<li>{{ . }}</li>{{- end -}}
+      </ul>
+      {{- end -}}
+      {{- with $research -}}
+      <div class="bk-prose bk-reveal">{{ . | replaceRE " ?😃" "" | $.Page.RenderString }}</div>
+      {{- end -}}
+    </div>
+  </section>
+
+  <div class="bk-gap" aria-hidden="true"><span class="bk-verse">{{ index $verses 0 }}</span>{{ partial "art/xianzhang.html" (dict "id" "xz1") }}</div>
+
+  {{/* ---------- II. research: one entry per research position ---------- */}}
+  <section class="bk-sheet" id="research">
+    <div class="bk-rail"><span class="bk-no">{{ index $nums 1 }}</span><h2>{{ index $L "research" }}</h2></div>
+    <div class="bk-col">
+      {{- range $author.Params.work -}}
+        {{- if or (strings.Contains (lower .position) "research") (strings.Contains .position "研究") -}}
+        {{- $lines := split (strings.TrimSpace .summary) "\n" -}}
+        {{- $head := index $lines 0 -}}
+        {{- $rest := after 1 $lines -}}
+        <article class="bk-entry bk-reveal">
+          <div class="bk-when">{{ (time .date_start).Year }} — {{ with .date_end }}{{ (time .).Year }}{{ else }}{{ index $L "now" }}{{ end }}</div>
+          <div class="bk-what">
+            <h3>{{ $head | replaceRE "[,，]\\s*(advised by|指导教授).*$" "" }}</h3>
+            <p class="bk-who">{{ .company_name }}{{ with findRE "(advised by|指导教授).*$" $head 1 }} · {{ index . 0 | replaceRE "^(advised by|指导教授)\\s*" "" }}{{ end }}</p>
+            {{- with $rest -}}<ul>{{ range . }}{{ with strings.TrimSpace (strings.TrimPrefix "- " (strings.TrimSpace .)) }}<li>{{ . | $.Page.RenderString }}</li>{{ end }}{{ end }}</ul>{{- end -}}
+          </div>
+        </article>
+        {{- end -}}
+      {{- end -}}
+    </div>
+  </section>
+
+  {{/* ---------- III. papers: year in the margin, numbered, every title a link ---------- */}}
+  {{- $papers := where site.RegularPages "Section" "in" (slice "published-papers" "submitted-papers") -}}
+  <section class="bk-sheet" id="papers">
+    <div class="bk-rail"><span class="bk-no">{{ index $nums 2 }}</span><h2>{{ index $L "papers" }}</h2></div>
+    <div class="bk-col">
+      <ol class="bk-papers">
+        {{- $prev := 0 -}}
+        {{- range $i, $p := $papers.ByDate.Reverse -}}
+          {{- $y := $p.Date.Year -}}
+          {{- $url := $p.RelPermalink -}}{{- with $p.Params.links -}}{{- with index . 0 -}}{{- $url = .url -}}{{- end -}}{{- end -}}
+          {{- $venue := $p.Params.publication_short | default $p.Params.publication -}}
+          {{- if $zh -}}{{- with $p.Params.publication_short_zh -}}{{- $venue = . -}}{{- end -}}{{- end -}}
+          {{- if eq $p.Section "submitted-papers" -}}{{- $venue = printf "%s · %s" $venue (cond $zh "在审" "Under review") -}}{{- end -}}
+          <li class="bk-paper bk-reveal">
+            <span class="bk-py">{{ if ne $y $prev }}{{ $y }}{{ end }}</span>
+            <span class="bk-pn">{{ printf "%02d" (add $i 1) }}</span>
+            <span class="bk-pt"><a href="{{ $url }}"{{ if hasPrefix $url "http" }} target="_blank" rel="noopener"{{ end }}>{{ $p.Title }}<i class="bk-arr" aria-hidden="true">↗</i></a>
+              <span class="bk-pa">{{ $p.Params.authors | replaceRE "Mei, Y\\.(\\*?)" "<b>Mei, Y.$1</b>" | safeHTML }}</span></span>
+            <span class="bk-pv">{{ $venue }}</span>
+          </li>
+          {{- $prev = $y -}}
+        {{- end -}}
+      </ol>
+    </div>
+  </section>
+
+  <div class="bk-gap" aria-hidden="true"><span class="bk-verse">{{ index $verses 1 }}</span>{{ partial "art/xianzhang.html" (dict "id" "xz2") }}</div>
+
+  {{/* ---------- IV. projects: folded slips; open one to read it ---------- */}}
+  {{- $projects := where site.RegularPages "Section" "project" -}}
+  <section class="bk-sheet" id="projects">
+    <div class="bk-rail"><span class="bk-no">{{ index $nums 3 }}</span><h2>{{ index $L "projects" }}</h2></div>
+    <div class="bk-col">
+      {{- range $projects.ByDate.Reverse -}}
+      <details class="bk-proj bk-reveal">
+        <summary>
+          <span class="bk-when">{{ .Date.Year }}</span>
+          <span class="bk-pj"><span class="bk-pjt">{{ .Title }}</span><span class="bk-who">{{ .Params.subtitle }}</span></span>
+          <span class="bk-tog" aria-hidden="true"></span>
+        </summary>
+        <div class="bk-pbody">{{ .Content | replaceRE "<p><strong>[^<]*</strong></p>" "" | safeHTML }}</div>
+      </details>
+      {{- end -}}
+    </div>
+  </section>
+
+  {{/* ---------- V. teaching, education and honors ---------- */}}
+  <section class="bk-sheet" id="teaching">
+    <div class="bk-rail"><span class="bk-no">{{ index $nums 4 }}</span><h2>{{ index $L "teaching" }}</h2></div>
+    <div class="bk-col">
+      <h4 class="bk-sub">{{ index $L "education" }}</h4>
+      {{- range $author.Params.education -}}
+      <article class="bk-entry bk-entry--s bk-reveal">
+        <div class="bk-when">{{ (time .date_start).Year }} — {{ (time .date_end).Year }}</div>
+        <div class="bk-what"><h3>{{ .institution }}</h3><p class="bk-who">{{ .area }}</p>{{ with .summary }}<p>{{ . | $.Page.RenderString }}</p>{{ end }}</div>
+      </article>
+      {{- end -}}
+      <h4 class="bk-sub">{{ index $L "teach" }}</h4>
+      {{- range $author.Params.work -}}
+        {{- if or (strings.Contains (lower .position) "teaching") (strings.Contains .position "助教") -}}
+        <article class="bk-entry bk-entry--s bk-reveal">
+          <div class="bk-when">{{ (time .date_start).Year }} — {{ with .date_end }}{{ (time .).Year }}{{ else }}{{ index $L "now" }}{{ end }}</div>
+          <div class="bk-what"><h3>{{ .company_name }}</h3><p>{{ .summary | strings.TrimSpace }}</p></div>
+        </article>
+        {{- end -}}
+      {{- end -}}
+      <h4 class="bk-sub">{{ index $L "honors" }}</h4>
+      <ul class="bk-honors bk-reveal">
+        {{- range sort $author.Params.awards "date" "desc" -}}
+        <li><span class="bk-ht">{{ .title }}</span><span class="bk-who">{{ .awarder }} · {{ (time .date).Year }}</span></li>
+        {{- end -}}
+      </ul>
+    </div>
+  </section>
+
+  <div class="bk-end"><div class="bk-endseal">{{ partial "art/seal.html" (dict "id" "end-seal") }}</div></div>
+</div>
+<script>
+  (function () {
+    var root = document.documentElement;
+    root.classList.add("bk-js");
+    var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var items = document.querySelectorAll(".bk-reveal");
+    if (reduce || !("IntersectionObserver" in window)) { items.forEach(function (e) { e.classList.add("in"); }); }
+    else {
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+      }, { rootMargin: "0px 0px -8% 0px" });
+      items.forEach(function (e) { io.observe(e); });
+    }
+    function onScroll() { root.classList.toggle("bk-scrolled", scrollY > innerHeight * 0.6); }
+    addEventListener("scroll", onScroll, { passive: true }); onScroll();
+    // a list settles line by line
+    items.forEach(function (el) { var i = [].indexOf.call(el.parentNode.children, el); el.style.transitionDelay = Math.min(i, 6) * 60 + "ms"; });
+
+    // reading progress: a silk cord hangs from the top edge and lengthens as you read;
+    // a change of speed sets the tassel swinging and a damped spring brings it back.
+    var cord = document.getElementById("bk-cord"), pend = document.getElementById("bk-pendant"), tg = document.getElementById("bk-tassel");
+    var NS = "http://www.w3.org/2000/svg";
+    for (var i = 0; i < 26; i++) {
+      var t = i / 25, ln = document.createElementNS(NS, "path");
+      var x0 = 12 + t * 6, x1 = 15 + (t - .5) * 16 + Math.sin(i * 7.3) * 1.2, y1 = 88 + Math.sin(i * 3.1) * 4;
+      ln.setAttribute("d", "M" + x0 + " 40.5 Q" + (x0 + (x1 - x0) * .3) + " 64 " + x1 + " " + y1); tg.appendChild(ln);
+    }
+    var ang = 0, vel = 0, lastY = scrollY, settled = 0;
+    function frame() {
+      var y = scrollY, h = innerHeight, max = Math.max(1, document.documentElement.scrollHeight - h);
+      var len = 60 + (y / max) * (h - 200);
+      var dy = reduce ? 0 : y - lastY; lastY = y;
+      vel += -0.012 * ang - 0.06 * vel - dy * 0.0016;
+      ang += vel; ang = Math.max(-0.5, Math.min(0.5, ang));
+      cord.style.height = len + "px";
+      pend.style.transform = "translateY(" + len + "px) rotate(" + ang + "rad)";
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+</script>
+{{- end -}}

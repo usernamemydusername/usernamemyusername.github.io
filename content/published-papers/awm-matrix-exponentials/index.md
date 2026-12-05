@@ -4,7 +4,7 @@ authors: 'Emrick, R. E., Huang, E. H., Mei, Y., Drut, J. E., Huang, J., & Lou, Y
 date: '2025-04-01'
 publication_types: ['chapter']
 publication: 'Advances in Data Science (Garcia-Cardona, C., Lee, H., eds.), Association for Women in Mathematics Series, vol. 37, Springer, Cham'
-publication_short: ''
+publication_short: 'Springer AWM'
 featured: false
 links:
   - name: 'Link'
