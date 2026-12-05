@@ -701,7 +701,10 @@
     // twice like the strokes of 女; from its elbows one limb rises steeply and one runs out level,
     // and fine twigs (小枝) spring forward-up all along them, each tipped with a bud, flowers in clusters
     var ex = Math.max(170, Math.min(W * 0.22, reach * 1.3));
-    var M = plumLimb([[-14, H * 0.86], [ex * 0.28, H * 0.75], [ex * 0.46, H * 0.725], [ex * 0.6, H * 0.655], [ex * 0.8, H * 0.635], [ex, H * 0.6]], 22, 3, old, 1, 3.3);
+    var MP = []; // one easy, unbroken curve: rising from the corner, then leaning out level (no hard elbows)
+    for (var mi = 0; mi <= 9; mi++) { var u = mi / 9, bx = (1 - u) * (1 - u) * -14 + 2 * u * (1 - u) * (ex * 0.42) + u * u * ex, by = (1 - u) * (1 - u) * (H * 0.87) + 2 * u * (1 - u) * (H * 0.64) + u * u * (H * 0.615);
+      MP.push([bx, by + Math.sin(u * 7.5) * 4]); }
+    var M = plumLimb(MP, 22, 3, old, 1, 3.3);
     function tan(lb, i) { var a = lb.pts[Math.max(0, i - 2)], b = lb.pts[Math.min(lb.pts.length - 1, i + 2)]; return Math.atan2(b[1] - a[1], b[0] - a[0]); }
     function up(a) { return Math.max(-Math.PI + 0.3, Math.min(-0.25, a)); }
     function twigs(lb, from, to, w) {
@@ -713,8 +716,8 @@
       }
     }
     var j1 = M.pts[Math.floor(M.pts.length * 0.42)], j2 = M.pts[Math.floor(M.pts.length * 0.62)];
-    var S1 = plumLimb(angular(r, j1[0], j1[1], -1.2, ex * 0.32, 3, 0.6), 9, 1.4, old, 1, 7.1);   // rising steeply
-    var S2 = plumLimb(angular(r, j2[0], j2[1], -0.8, ex * 0.3, 3, 0.5), 7, 1.2, old, 1, 8.7);   // a second limb, between
+    var S1 = plumLimb(angular(r, j1[0], j1[1], -1.15, ex * 0.3, 3, 0.35), 9, 1.4, old, 1, 7.1);   // rising steeply
+    var S2 = plumLimb(angular(r, j2[0], j2[1], -0.75, ex * 0.26, 3, 0.35), 7, 1.2, old, 1, 8.7);   // a second limb, between
     twigs(M, 0.4, 0.98, 2.2); twigs(S1, 0.25, 0.95, 1.7); twigs(S2, 0.25, 0.95, 1.7);
     [[M, 0.6], [S1, 0.65], [S2, 0.8]].forEach(function (c) { // a small cluster at a few joints
       var p = c[0].pts[Math.floor(c[1] * (c[0].pts.length - 1))]; for (var q = 0; q < 2; q++) plumFlower(p[0] + (q ? 1 : -1) * (5 + r() * 5), p[1] - 4 - r() * 6, old, false, r);
