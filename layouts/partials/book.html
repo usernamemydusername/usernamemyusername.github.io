@@ -256,7 +256,18 @@
   {{/* ---------- II. research: one entry per research position ---------- */}}
   <section class="bk-sheet" id="research">
     {{- range $author.Params.education -}}{{- $es := time .date_start -}}{{- $ee := time .date_end -}}
-    <i class="bk-edu" hidden data-s="{{ add $es.Year (div (float $es.YearDay) 366.0) }}" data-e="{{ add $ee.Year (div (float $ee.YearDay) 366.0) }}" data-n="{{ .institution }}"></i>
+    <i class="bk-edu" hidden data-s="{{ add $es.Year (div (float $es.YearDay) 366.0) }}" data-e="{{ add $ee.Year (div (float $ee.YearDay) 366.0) }}" data-n="{{ .institution }}" data-a="{{ .area }}"></i>
+    {{- end }}
+    {{- /* what else the tree in 雪 carries now that papers, teaching and honors are not on this page with it */ -}}
+    {{- range where site.RegularPages "Section" "in" (slice "published-papers" "submitted-papers") -}}
+    {{- $u := .RelPermalink -}}{{- with .Params.links -}}{{- with index . 0 -}}{{- $u = .url -}}{{- end -}}{{- end -}}
+    <i class="bk-pp" hidden data-y="{{ add .Date.Year (div (float .Date.YearDay) 366.0) }}" data-k="{{ cond (findRE "(?i)hypergraph|超图" .Title | len | lt 0) "h" (cond (findRE "(?i)tensor|t-product|multilinear|t-svd|compressible|张量" .Title | len | lt 0) "t" "o") }}" data-t="{{ .Title }}" data-u="{{ $u }}"></i>
+    {{- end -}}
+    {{- range $author.Params.work -}}{{- if or (strings.Contains (lower .position) "teaching") (strings.Contains .position "助教") -}}{{- $ts := time .date_start -}}
+    <i class="bk-tch" hidden data-s="{{ add $ts.Year (div (float $ts.YearDay) 366.0) }}" data-e="{{ with .date_end }}{{ $te := time . }}{{ add $te.Year (div (float $te.YearDay) 366.0) }}{{ end }}" data-n="{{ .company_name }}" data-d="{{ .summary | strings.TrimSpace }}"></i>
+    {{- end -}}{{- end -}}
+    {{- range $author.Params.awards -}}{{- $ad := time .date -}}
+    <i class="bk-hon" hidden data-y="{{ add $ad.Year (div (float $ad.YearDay) 366.0) }}" data-n="{{ .title }}" data-w="{{ .awarder }}"></i>
     {{- end }}
     <div class="bk-rail"><span class="bk-no">{{ $n = add $n 1 }}{{ index $nums (sub $n 1) }}</span><h2>{{ index $L "research" }}</h2></div>
     <div class="bk-col">
@@ -290,6 +301,16 @@
     <div class="bk-hs-stage">
     <div class="bk-rail"><span class="bk-no">{{ $n = add $n 1 }}{{ index $nums (sub $n 1) }}</span><h2>{{ index $L "papers" }}</h2></div>
     <div class="bk-col">
+      {{- /* filter by kind: journal articles, conference papers, and the rest (preprints, chapter, thesis) */ -}}
+      {{- $kc := dict "j" 0 "c" 0 "o" 0 -}}
+      {{- range $papers -}}{{- $ty := index (.Params.publication_types | default (slice "")) 0 -}}{{- $k := cond (eq $ty "article-journal") "j" (cond (eq $ty "paper-conference") "c" "o") -}}{{- $kc = merge $kc (dict $k (add (index $kc $k) 1)) -}}{{- end -}}
+      <div class="bk-pf" role="group" aria-label="{{ cond $zh "按类别筛选" "Filter by kind" }}">
+        <button type="button" class="on" data-f="">{{ cond $zh "全部" "All" }}<sup>{{ len $papers }}</sup></button>
+        {{- range slice (slice "j" (cond $zh "期刊" "Journals")) (slice "c" (cond $zh "会议" "Conferences")) (slice "o" (cond $zh "预印本及其他" "Preprints & other")) -}}
+        {{- $k := index . 0 -}}
+        {{- if gt (index $kc $k) 0 }}<button type="button" data-f="{{ $k }}">{{ index . 1 }}<sup>{{ index $kc $k }}</sup></button>{{ end -}}
+        {{- end -}}
+      </div>
       <ol class="bk-papers">
         {{- $prev := 0 -}}
         {{- range $i, $p := $papers.ByDate.Reverse -}}
@@ -298,7 +319,8 @@
           {{- $venue := $p.Params.publication_short | default $p.Params.publication -}}
           {{- if $zh -}}{{- with $p.Params.publication_short_zh -}}{{- $venue = . -}}{{- end -}}{{- end -}}
           {{- if eq $p.Section "submitted-papers" -}}{{- $venue = printf "%s · %s" $venue (cond $zh "在审" "Under review") -}}{{- end -}}
-          <li class="bk-paper bk-reveal" data-y="{{ add $y (div (float $p.Date.YearDay) 366.0) }}" data-k="{{ cond (findRE "(?i)hypergraph|超图" $p.Title | len | lt 0) "h" (cond (findRE "(?i)tensor|t-product|multilinear|t-svd|compressible|张量" $p.Title | len | lt 0) "t" "o") }}">
+          {{- $pty := index ($p.Params.publication_types | default (slice "")) 0 -}}
+          <li class="bk-paper bk-reveal" data-yr="{{ $y }}" data-ty="{{ cond (eq $pty "article-journal") "j" (cond (eq $pty "paper-conference") "c" "o") }}" data-y="{{ add $y (div (float $p.Date.YearDay) 366.0) }}" data-k="{{ cond (findRE "(?i)hypergraph|超图" $p.Title | len | lt 0) "h" (cond (findRE "(?i)tensor|t-product|multilinear|t-svd|compressible|张量" $p.Title | len | lt 0) "t" "o") }}">
             <span class="bk-py">{{ if ne $y $prev }}{{ $y }}{{ end }}</span>
             <span class="bk-pn">{{ printf "%02d" (add $i 1) }}</span>
             <span class="bk-pt"><a href="{{ $url }}"{{ if hasPrefix $url "http" }} target="_blank" rel="noopener"{{ end }}>{{ $p.Title }}<i class="bk-arr" aria-hidden="true">↗</i></a>
@@ -404,6 +426,18 @@
       fbs.forEach(function (d) { fio.observe(d); });
     } else fbs.forEach(function (d) { d.classList.add("in"); });
 
+    /* the theme filter over the papers: the others fold away and the list closes up */
+    document.querySelectorAll(".bk-pf").forEach(function (bar) {
+      var list = bar.parentNode.querySelector(".bk-papers");
+      bar.addEventListener("click", function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        bar.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); });
+        list.querySelectorAll(".bk-paper").forEach(function (li) { li.classList.add("in"); li.hidden = !!b.dataset.f && li.dataset.ty !== b.dataset.f; });
+        list.dataset.f = b.dataset.f;
+        if (window.bkHsLayout) window.bkHsLayout();
+      });
+    });
+
     /* ---------- 青绿 · Blue-green: the papers and projects are a handscroll ----------
        The section pins and the scroll unrolls sideways as you read: right to
        left on the Chinese pages, as a handscroll is read. A long blue-green
@@ -469,26 +503,48 @@
         var pts = [];
         for (var x = -20; x <= W + 20; x += 4) {
           var y = 0;
-          peaks.forEach(function (p) { var w = x < p.x ? p.wl : p.wr, d = Math.abs(x - p.x) / w; if (d < 1) y = Math.max(y, p.h * Math.pow(Math.cos(d * Math.PI / 2), 1.9)); });
+          peaks.forEach(function (p) { var w = x < p.x ? p.wl : p.wr, d = Math.abs(x - p.x) / w; if (d < 1) y = Math.max(y, p.h * prof(p, d, x < p.x ? -1 : 1)); });
           var n = vn(x * .012, sd) + vn(x * .035, sd + 1) * .5 + vn(x * .09, sd + 2) * .28 + vn(x * .22, sd + 3) * .14;
           pts.push([x, base - y - (n - .95) * rough * (0.4 + y / H)]);
         }
         return pts;
       }
-      function massif(x, h, w) { // a main pinnacle with lesser peaks crowding it, lopsided
-        var ps = [{ x: x, h: h, wl: w * (.7 + r() * .5), wr: w * (.7 + r() * .5) }], k = 3 + Math.floor(r() * 4);
+      // peak shapes, so the range is not one cone repeated: 尖峰 a leaning pinnacle, 圆 a soft
+      // earth hill, 台 a flat-topped mesa with cut sides, 崖 a cliff dropping sheer on one side
+      function prof(p, d, side) {
+        var c = Math.cos(d * Math.PI / 2);
+        if (p.t === "pin") return Math.pow(c, 1.5);
+        if (p.t === "dome") return Math.pow(c, .65);
+        if (p.t === "mesa") return d < .4 ? 1 - d * .12 : .952 * Math.pow(Math.cos((d - .4) / .6 * Math.PI / 2), 1.25);
+        if (p.t === "cliff" && side === p.sheer) return d < .8 ? 1 - d * .18 : (1 - d) / .2 * .86;
+        return Math.pow(c, 1.9);
+      }
+      function massif(x, h, w, t) { // a main peak with lesser peaks crowding it, lopsided
+        var ps = [{ x: x, h: h, t: t, sheer: r() < .5 ? -1 : 1, wl: w * (.7 + r() * .5), wr: w * (.7 + r() * .5) }], k = t === "mesa" ? 1 + Math.floor(r() * 2) : 3 + Math.floor(r() * 4);
+        if (t === "pin") { ps[0].wl *= .66; ps[0].wr *= .66; if (r() < .5) ps[0].wl *= .6; else ps[0].wr *= .6; }
         for (var j = 0; j < k; j++) { var side = r() < .5 ? -1 : 1, off = side * w * (.25 + r() * .75);
-          ps.push({ x: x + off, h: h * (.3 + r() * .5) * (1 - Math.abs(off) / (w * 1.6)), wl: w * (.18 + r() * .3), wr: w * (.18 + r() * .3) }); }
+          ps.push({ x: x + off, t: t === "pin" ? "pin" : t === "dome" ? "dome" : "cone", h: h * (.3 + r() * .5) * (1 - Math.abs(off) / (w * 1.6)), wl: w * (.18 + r() * .3) * (t === "pin" ? .8 : 1), wr: w * (.18 + r() * .3) * (t === "pin" ? .8 : 1) }); }
         return ps;
       }
       function area(p) { return "M" + p.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join(" L") + " L" + (W + 20) + " " + (H + 5) + " L-20 " + (H + 5) + "Z"; }
       function line(p) { return "M" + p.map(function (q) { return q[0].toFixed(1) + " " + q[1].toFixed(1); }).join(" L"); }
-      var farP = [], midP = [], nearP = [];
+      var farP = [], midP = [], nearP = [], falls = [], trees = [], opens = [];
+      // the scroll is composed, not repeated: scenes follow one another with a rhythm of
+      // open water, soft hills, a crowd of pinnacles, a cliff with a fall, a mesa; and the
+      // whole rises toward a high range two-thirds along and settles again at the end (起承转合)
+      var plan = ["dome", "range", "open", "pin", "cliff", "range", "open", "mesa", "pin", "dome", "range", "open", "cliff"], off0 = sec.id === "papers" ? 0 : 3;
       gaps.forEach(function (x, i) {
-        farP = farP.concat(massif(x + (r() - .5) * 90, H * (.2 + r() * .16), 130 + r() * 90));
-        if (r() < .6) farP = farP.concat(massif(x + (r() < .5 ? -1 : 1) * (140 + r() * 60), H * (.1 + r() * .1), 90 + r() * 60));
-        var tall = r(); midP = midP.concat(massif(x + (r() - .5) * 30, H * (tall < .33 ? .56 : tall < .7 ? .44 : .34) * (.9 + r() * .2), 90 + r() * 70));
-        if (r() < .55) nearP = nearP.concat(massif(x + (r() - .5) * 60, H * (.12 + r() * .14), 70 + r() * 50));
+        var t = plan[(i + off0) % plan.length], u = gaps.length > 1 ? i / (gaps.length - 1) : .5, env = .72 + .38 * Math.sin(Math.min(1, u / .68) * Math.PI / 2) - (u > .68 ? (u - .68) * .7 : 0);
+        farP = farP.concat(massif(x + (r() - .5) * 90, H * (.16 + r() * .14), 130 + r() * 110, r() < .3 ? "dome" : "cone"));
+        if (r() < .6) farP = farP.concat(massif(x + (r() < .5 ? -1 : 1) * (140 + r() * 60), H * (.08 + r() * .1), 90 + r() * 60, "cone"));
+        if (t === "open") { opens.push(x); nearP.push({ x: x + (r() - .5) * 80, t: "dome", h: H * .045, wl: 120 + r() * 60, wr: 140 + r() * 60 }); trees.push([x + (r() - .5) * 60, "near"]); return; }
+        var h = t === "pin" ? .54 : t === "cliff" ? .52 : t === "mesa" ? .34 : t === "dome" ? .26 : .46, w = t === "mesa" ? 150 + r() * 50 : t === "dome" ? 140 + r() * 60 : 90 + r() * 70;
+        if (t === "pin") { [-1, 0, 1].forEach(function (k) { midP = midP.concat(massif(x + k * (38 + r() * 22), H * h * env * (k ? .62 + r() * .25 : 1), 70 + r() * 30, "pin")); }); }
+        else midP = midP.concat(massif(x + (r() - .5) * 30, H * h * env * (.9 + r() * .2), w, t === "range" ? (r() < .5 ? "cone" : "pin") : t));
+        if (t === "cliff") falls.push(x);
+        if (t === "dome" || t === "mesa") { trees.push([x - 30, "mid"]); trees.push([x + 26, "mid"]); }
+        if (r() < .55 || t === "dome") nearP = nearP.concat(massif(x + (r() - .5) * 60, H * (.1 + r() * .12), 70 + r() * 50, t === "dome" ? "dome" : "cone"));
+        if (r() < .5) trees.push([x + (r() - .5) * 90, "near"]);
       });
       var far = ridge(H * .7, farP, 16, 3), mid = ridge(H * .84, midP, 26, 7), near = ridge(H * 1.0, nearP, 12, 13);
       el("path", { d: area(far), fill: g3 });
@@ -507,6 +563,14 @@
         cun += "M" + q[0].toFixed(1) + " " + (q[1] + 4 + r() * 10).toFixed(1) + " q" + bend.toFixed(1) + " " + (len / 2).toFixed(1) + " " + (bend * .4).toFixed(1) + " " + len.toFixed(1); });
       el("path", { d: cun, fill: "none", stroke: "#173f4a", "stroke-width": .8, "stroke-linecap": "round", opacity: .32 }, lm);
       mid.forEach(function (q, j) { if (j % 4 || q[1] > H * .66 || r() < .4) return; el("circle", { cx: q[0] + (r() - .5) * 6, cy: q[1] + 1 + r() * 3, r: .9 + r() * 1.3, fill: "#123a34", opacity: .75 }, lm); });
+      // a fall dropping down the cliff face, in two broken white threads
+      falls.forEach(function (x) {
+        var top = mid.reduce(function (m, q) { return Math.abs(q[0] - x) < 60 && q[1] < m[1] ? q : m; }, [x, H]);
+        var fx0 = top[0] + 14, fy0 = top[1] + 30, fy1 = H * .8;
+        [0, 5].forEach(function (dx, k) { el("path", { d: "M" + (fx0 + dx) + " " + fy0 + " C" + (fx0 + dx - 2) + " " + (fy0 + (fy1 - fy0) * .4) + " " + (fx0 + dx + 3) + " " + (fy0 + (fy1 - fy0) * .7) + " " + (fx0 + dx + 1) + " " + fy1,
+          fill: "none", stroke: "#f8f2e2", "stroke-width": k ? 1.4 : 2.4, "stroke-dasharray": k ? "18 10 30 8" : "40 6 60 9", opacity: .85 }, lm); });
+        el("ellipse", { cx: fx0 + 3, cy: fy1, rx: 16, ry: 4, fill: "#f8f2e2", opacity: .55, filter: "url(#" + id + "m)" }, lm);
+      });
       el("rect", { x: -20, y: H * .8, width: W + 40, height: H * .06, fill: "#f6efdc", opacity: .6, filter: "url(#" + id + "m)" });
       var wt = el("g", {});
       el("rect", { x: -20, y: H * .82, width: W + 40, height: H * .2, fill: gw }, wt);
@@ -518,9 +582,21 @@
       var ln = el("g", {});
       el("path", { d: area(near), fill: g1, filter: "url(#" + id + "d)" }, ln);
       el("path", { d: line(near), fill: "none", stroke: "#b8924a", "stroke-width": 1, opacity: .7 }, ln);
+      // pines on the hills: a dark trunk and stacked tufts, smaller on the far slopes
+      function pine(x, y, sc, parent) {
+        el("path", { d: "M" + x + " " + y + " l" + (r() - .5) * 2 + " " + (-26 * sc), stroke: "#2b2a22", "stroke-width": 1.4 * sc, fill: "none" }, parent);
+        for (var k = 0; k < 4; k++) el("ellipse", { cx: x + (k % 2 ? 4 : -4) * sc, cy: y - (10 + k * 5.5) * sc, rx: (9 - k * 1.5) * sc, ry: 2.6 * sc, fill: k % 2 ? "#1d4a3f" : "#173c36", opacity: .92 }, parent);
+      }
+      trees.forEach(function (tr) {
+        var lay = tr[1] === "near" ? near : mid, q = lay.reduce(function (m, p) { return Math.abs(p[0] - tr[0]) < Math.abs(m[0] - tr[0]) ? p : m; }, lay[0]);
+        var n = 2 + Math.floor(r() * 3);
+        for (var k = 0; k < n; k++) { var qx = q[0] + k * 9 - n * 4, qq = lay.reduce(function (m, p) { return Math.abs(p[0] - qx) < Math.abs(m[0] - qx) ? p : m; }, q);
+          if (qq[1] < H * .99) pine(qx, qq[1] + 3, (tr[1] === "near" ? 1 : .7) * (.8 + r() * .4), tr[1] === "near" ? ln : lm); }
+      });
       col.insertBefore(svg, col.firstChild); col._land = svg;
     }
     addEventListener("resize", hsLayout); addEventListener("load", hsLayout);
+    window.bkHsLayout = function () { requestAnimationFrame(hsLayout); };
     if (document.fonts) document.fonts.ready.then(hsLayout);
     document.querySelectorAll(".bk-proj").forEach(function (d) { d.addEventListener("toggle", function () { requestAnimationFrame(hsLayout); }); });
     new MutationObserver(function () { hs.forEach(function (sec) { sec._dist = undefined; }); hsLayout(); }).observe(root, { attributes: true, attributeFilter: ["data-art"] });
@@ -614,7 +690,11 @@
     var mei = document.getElementById("research");
     if (mei && mei.querySelector(".bk-edu")) (function () {
       var stage = null, cv, g, labels, W = 0, H = 0, DPR = Math.min(2, devicePixelRatio || 1), built = false, lastY = -1;
-      var Y0 = 2020.9, Y1 = 2027.05, model = null;
+      var Y0 = 2020.9, Y1 = 2027.05, model = null, camX = 0, clampX0 = 0;
+      // two ways to finish the picture, to compare: "a" grows teaching and honors on the one
+      // tree; "b" walks on past it into a grove (梅林) where they are trees of their own
+      var MODE = (function () { try { return new URLSearchParams(location.search).get("mei") || localStorage.getItem("bk-mei-mode") || "a"; } catch (e) { return "a"; } })();
+      var GY = 1.7; // in "b", how much further the walk goes after the last year
       function hash(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
       function vnoise(x, sd) { var i = Math.floor(x), t = x - i; t = t * t * (3 - 2 * t); return hash(i + sd * 57.3) * (1 - t) + hash(i + 1 + sd * 57.3) * t; }
       function yr(y) { // the quiet early years take less height than the busy recent ones
@@ -656,7 +736,7 @@
           L.push([q[0] - q[3] * wl, q[1] + q[2] * wl]); R.push([q[0] + q[3] * wr, q[1] - q[2] * wr]); C.push([q[0], q[1], q[2], q[3], w]);
         }
         if (C.length < 2) return;
-        lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, lay.width, lay.height); lg.setTransform(DPR, 0, 0, DPR, 0, 0);
+        lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, lay.width, lay.height); lg.setTransform(DPR, 0, 0, DPR, -camX * DPR, 0);
         lg.globalCompositeOperation = "source-over";
         function shape(k, alpha) {
           lg.fillStyle = "rgba(24,21,19," + alpha + ")"; lg.beginPath();
@@ -747,6 +827,14 @@
         stage = document.createElement("div"); stage.className = "bk-mei";
         stage.innerHTML = '<div class="bk-mei__pin"><canvas></canvas><div class="bk-mei__labels"></div><div class="bk-mei__ti">' + rail.innerHTML + '</div><div class="bk-mei__ba"></div></div>';
         mei.appendChild(stage);
+        // a small switch to compare the two endings (to be removed once one is chosen)
+        var sw = document.createElement("div"); sw.className = "bk-mei__mode";
+        sw.innerHTML = '<button type="button" data-m="a">' + (rtl ? "一树" : "One tree") + '</button><button type="button" data-m="b">' + (rtl ? "梅林" : "Grove") + '</button>';
+        stage.querySelector(".bk-mei__pin").appendChild(sw);
+        function markMode() { sw.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.m === MODE); }); }
+        markMode();
+        sw.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b || b.dataset.m === MODE) return;
+          MODE = b.dataset.m; try { localStorage.setItem("bk-mei-mode", MODE); } catch (er) {} markMode(); mei.classList.toggle("bk-mei-b", MODE === "b"); requestAnimationFrame(layout); });
         cv = stage.querySelector("canvas"); g = cv.getContext("2d"); labels = stage.querySelector(".bk-mei__labels");
         built = true; layout();
       }
@@ -754,9 +842,12 @@
         if (!built) return;
         var pin = stage.querySelector(".bk-mei__pin"); W = pin.clientWidth; H = pin.clientHeight;
         cv.width = lay.width = W * DPR; cv.height = lay.height = H * DPR; cv.style.width = W + "px"; cv.style.height = H + "px"; g.setTransform(DPR, 0, 0, DPR, 0, 0);
-        var edu = [].slice.call(mei.querySelectorAll(".bk-edu")).map(function (e) { return { s: +e.dataset.s, e: +e.dataset.e, n: e.dataset.n }; }).sort(function (a, b) { return a.s - b.s; });
+        var edu = [].slice.call(mei.querySelectorAll(".bk-edu")).map(function (e) { return { s: +e.dataset.s, e: +e.dataset.e, n: e.dataset.n, a: e.dataset.a }; }).sort(function (a, b) { return a.s - b.s; });
         var res = [].slice.call(mei.querySelectorAll(".bk-entry")).map(function (a) { return { s: +a.dataset.s, e: a.dataset.e ? +a.dataset.e : null, el: a, t: a.querySelector("h3").textContent.trim() }; }).sort(function (a, b) { return a.s - b.s; });
         var papers = [].slice.call(document.querySelectorAll("#papers .bk-paper")).map(function (p) { var a = p.querySelector(".bk-pt a"); return { y: +p.dataset.y, k: p.dataset.k, t: a ? a.firstChild.textContent.trim() : "", u: a ? a.getAttribute("href") : "" }; });
+        if (!papers.length) papers = [].slice.call(mei.querySelectorAll(".bk-pp")).map(function (p) { return { y: +p.dataset.y, k: p.dataset.k, t: p.dataset.t, u: p.dataset.u }; });
+        var tch = [].slice.call(mei.querySelectorAll(".bk-tch")).map(function (e) { return { s: +e.dataset.s, e: e.dataset.e ? +e.dataset.e : null, n: e.dataset.n, d: e.dataset.d }; }).sort(function (a, b) { return a.s - b.s; });
+        var hon = [].slice.call(mei.querySelectorAll(".bk-hon")).map(function (e) { return { y: +e.dataset.y, n: e.dataset.n, w: e.dataset.w }; }).sort(function (a, b) { return a.y - b.y; });
         // trunk: angular, the way plum wood turns ("女"字 bends), from below the bottom edge to near the top
         var bx = W * .4, tr = [[bx - W * .03, H + 40]], yrs = [2021.5, 2022.9, 2023.9, 2024.6, 2025.25, 2025.75, 2026.3, 2026.75, Y1 - .02];
         var dxs = [.03, -.012, .022, -.02, .006, .03, .012, .026, .018];
@@ -832,7 +923,7 @@
           for (var k = 0; k < seg; k++) {
             var a = upAng(ang + (k % 2 ? -1 : 1) * (.28 + .2 * hash(n * 7 + k + 300))), sl = len / seg * (.75 + .5 * hash(n * 13 + k + 301));
             x += Math.cos(a) * sl; y += Math.sin(a) * sl;
-            x = Math.max(W * .04, Math.min(W * .9, x)); pts.push([x, Math.max(H * .14, Math.min(y, pts[pts.length - 1][1] - 4))]);
+            x = Math.max(clampX0 + W * .04, Math.min(clampX0 + W * .9, x)); pts.push([x, Math.max(H * .14, Math.min(y, pts[pts.length - 1][1] - 4))]);
           }
           var st = mk(pts, w0, w1, 0); limbs.push({ st: st, t0: t0, dur: dur, w0: w0, w1: w1, n: n });
           return st;
@@ -859,13 +950,62 @@
             var sc = d + near * 400 + (d < 25 ? 200 : 0); if (sc < bs) { bs = sc; best = sp; } });
           if (best) { bl.x = best[0] + (hash(i * 13) - .5) * 8; bl.y = best[1] - 3; }
         });
+        var hons = [], gtr = [], extra = []; // extra labels: [cls, x, y, html, when, side]
+        if (MODE !== "b") {
+          // "a" · one tree holds it all: each teaching post a slender limb of its own off the trunk,
+          // each honour a large open flower with a small red tag, opening in its year
+          tch.forEach(function (t, i) {
+            var side = i % 2 ? -1 : 1, q = trunkAt(t.s + .08)[0], a = -Math.PI / 2 + side * (1.05 - .15 * i);
+            var st = limb(q, a, W * (.2 + .04 * i), 11, 1.5, t.s + .04, .5, 0, side), tip = at(st, st.len);
+            shoot(tip[0], tip[1], t.s + .45, side, .55, [tip[2], tip[3]]);
+            extra.push(["bk-mei__tch", tip[0] + side * 12, tip[1] + 4, '<span>' + Math.floor(t.s) + ' — ' + (t.e ? Math.floor(t.e) : (rtl ? "今" : "now")) + '</span><b>' + (rtl ? "教" : "Teaching") + '</b> ' + t.n, t.s + .5, side > 0 ? "l" : "r"]);
+          });
+          var hspots = [];
+          shoots.concat(limbs).forEach(function (o) { for (var u = .3; u < 1; u += .15) { var q = at(o.st, o.st.len * u); hspots.push([q[0], q[1], u]); } });
+          hon.forEach(function (h, i) {
+            var tq = trunkAt(h.y)[0], best = null, bs = 1e9;
+            hspots.forEach(function (sp) { var d = Math.hypot(sp[0] - tq[0], sp[1] - tq[1]), near = 0;
+              blooms.concat(hons).forEach(function (o) { if (Math.hypot(o.x - sp[0], o.y - sp[1]) < 70) near++; });
+              var sc = d + near * 500 + (d < 30 ? 300 : 0) + Math.abs(sp[1] - tq[1]) * 1.5; if (sc < bs) { bs = sc; best = sp; } });
+            if (!best) best = [tq[0] + 20, tq[1]];
+            var hx = best[0], hy = best[1] - 4, side = hx > tq[0] ? 1 : -1;
+            hons.push({ x: hx, y: hy, y0: h.y, r: 12.5, rot: hash(i * 3 + 900) * 6.28, seed: 900 + i });
+            extra.push(["bk-mei__hon", hx + side * 16, hy, '<i aria-hidden="true"></i>' + h.n + '<span>' + h.w + ' · ' + Math.floor(h.y) + '</span>', h.y + .3, side > 0 ? "l" : "r"]);
+          });
+        } else {
+          // "b" · 梅林: past the old tree the walk goes on sideways into a grove; 求学, 教学 and 荣誉 are
+          // younger trees of their own, each grown as the view reaches it
+          var gx0 = W * 1.25;
+          var groves = [
+            { t: rtl ? "求学" : "Education", items: edu.slice().reverse().map(function (e) { return { y: e.s, h: '<span>' + Math.floor(e.s) + ' — ' + Math.floor(e.e) + '</span>' + e.n + '<em>' + (e.a || "") + '</em>' }; }) },
+            { t: rtl ? "教学" : "Teaching", items: tch.slice().reverse().map(function (t) { return { y: t.s, h: '<span>' + Math.floor(t.s) + ' — ' + (t.e ? Math.floor(t.e) : (rtl ? "今" : "now")) + '</span>' + t.n + '<em>' + t.d + '</em>' }; }) },
+            { t: rtl ? "荣誉" : "Honors", items: hon.slice().reverse().map(function (h) { return { y: h.y, h: '<span>' + Math.floor(h.y) + '</span>' + h.n + '<em>' + h.w + '</em>' }; }) }
+          ];
+          clampX0 = gx0 - W * .1;
+          groves.forEach(function (gv, gi) {
+            var cx = gx0 + W * [.1, .43, .76][gi], t0 = Y1 + .2 + gi * .45, top = H * (.36 + .06 * hash(gi + 40)), pts = [[cx - 10, H + 40]], n = 4;
+            for (var k = 1; k <= n; k++) pts.push([cx + (k % 2 ? 1 : -1) * W * (.012 + .012 * hash(gi * 9 + k)) + (k === n ? W * .01 : 0), H + 40 - (H + 40 - top) * k / n]);
+            var st = mk(pts, 30, 5, 1); gtr.push({ st: st, t0: t0, dur: .3 });
+            extra.push(["bk-mei__gt", cx + 4, top - 36, gv.t, t0 + .15, "c"]);
+            var m = gv.items.length;
+            gv.items.forEach(function (it, i) {
+              var side = 1, q = at(st, st.len * (.94 - .34 * i / Math.max(1, m - 1 || 1))), a = -Math.PI / 2 + (.95 - .1 * i); // limbs reach right, labels beside their tips
+              var ls = limb(q, a, W * (.05 + .02 * hash(gi * 7 + i)), 9, 1.4, t0 + .12 + .06 * i, .18, 0, side), tip = at(ls, ls.len);
+              shoot(tip[0], tip[1], t0 + .22 + .06 * i, side, .45, [tip[2], tip[3]]);
+              var mq = at(ls, ls.len * .6); shoot(mq[0], mq[1], t0 + .26 + .06 * i, -side, .4, [mq[2], mq[3]]);
+              extra.push(["bk-mei__gi", tip[0] + side * 10, tip[1] + 2, it.h, t0 + .3 + .06 * i, side > 0 ? "l" : "r"]);
+            });
+            for (var j = 0; j < 4; j++) { var sq = at(st, st.len * (.3 + .2 * j + .05 * hash(gi * 5 + j))); shoot(sq[0], sq[1], t0 + .15 + .06 * j, j % 2 ? 1 : -1, .55 + .15 * hash(gi + j), [sq[2], sq[3]]); }
+          });
+          clampX0 = 0;
+        }
         blooms.forEach(function (bl) { flowers = flowers.filter(function (f) { return Math.hypot(f.x - bl.x, f.y - bl.y) > bl.r + f.r + 4; }); });
         // keep the blossom 疏朗: drop a flower that would crowd a spot already holding flowers, so no patch reads as a heap
         flowers = flowers.filter(function (f, i, A) { var c = 0;
           for (var q = 0; q < i; q++) { var g = A[q]; if (g.gone) continue; var d = Math.hypot(g.x - f.x, g.y - f.y);
             if (d < (f.r + g.r) * .55) { f.gone = 1; return false; } if (!g.bud && d < 34) c++; }
           if (!f.bud && c >= 2) { f.gone = 1; return false; } return true; });
-        model = { trunk: trunk, limbs: limbs, branches: branches, blooms: blooms, edu: edu, trunkAt: trunkAt, shoots: shoots, flowers: flowers };
+        model = { trunk: trunk, limbs: limbs, branches: branches, blooms: blooms, edu: edu, trunkAt: trunkAt, shoots: shoots, flowers: flowers, hons: hons, gtr: gtr };
         // labels: years and places by the trunk, research lines at their branch tips, papers on hover
         labels.innerHTML = "";
         edu.forEach(function (e) { var q = trunkAt(e.s + .1)[0]; addLabel("bk-mei__edu", q[0] - 26, q[1], '<b>' + Math.floor(e.s) + '</b> ' + e.n, e.s + .1, "r"); });
@@ -880,15 +1020,18 @@
           a.style.left = bl.x + "px"; a.style.top = bl.y + "px"; a.dataset.y = bl.y0 + .25; a.setAttribute("aria-label", bl.p.t);
           a.innerHTML = '<span>' + bl.p.t + '</span>'; labels.appendChild(a);
         });
+        extra.forEach(function (x) { addLabel(x[0], x[1], x[2], x[3], x[4], x[5]); });
         ["is-l", "is-r"].forEach(function (side) { // keep labels on one side from sitting on each other
           var ls = [].slice.call(labels.querySelectorAll(".bk-mei__lab." + side)).sort(function (a, b) { return parseFloat(a.style.top) - parseFloat(b.style.top); });
-          for (var i = 1; i < ls.length; i++) { var p = ls[i - 1], c = ls[i], need = parseFloat(p.style.top) + (p.offsetHeight + c.offsetHeight) / 2 + 10;
-            if (parseFloat(c.style.top) < need) c.style.top = need + "px"; }
+          for (var i = 1; i < ls.length; i++) { var c = ls[i];
+            for (var j = i - 1; j >= 0; j--) { var p = ls[j]; if (Math.abs(parseFloat(p.style.left) - parseFloat(c.style.left)) > 260) continue; // only neighbours
+              var need = parseFloat(p.style.top) + (p.offsetHeight + c.offsetHeight) / 2 + 10;
+              if (parseFloat(c.style.top) < need) c.style.top = need + "px"; break; } }
         });
         lastY = -1;
       }
       function addLabel(cls, x, y, html, when, align) {
-        var d = document.createElement("div"); d.className = cls + " bk-mei__lab " + (align === "r" ? "is-r" : "is-l"); d.innerHTML = html;
+        var d = document.createElement("div"); d.className = cls + " bk-mei__lab " + (align === "r" ? "is-r" : align === "c" ? "is-c" : "is-l"); d.innerHTML = html;
         d.style.left = x + "px"; d.style.top = y + "px"; d.dataset.y = when; labels.appendChild(d); return d;
       }
       var baFor = null;
@@ -899,11 +1042,16 @@
         ba.classList.toggle("is-left", b.side < 0); ba.classList.add("on");
       }
       function draw(Y) {
-        var m = model; g.clearRect(0, 0, W, H);
+        var m = model;
+        camX = MODE === "b" ? W * 1.25 * (function (u) { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); })((Y - Y1 + .05) / (GY - .35)) : 0;
+        g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(DPR, 0, 0, DPR, -camX * DPR, 0);
+        labels.style.transform = camX ? "translate3d(" + (-camX).toFixed(1) + "px,0,0)" : "";
+        stage.querySelector(".bk-mei__ti").style.opacity = camX > W * .3 ? 0 : 1;
         var trunkF = Math.max(0, Math.min(1, (H + 30 - yr(Y)) / (H + 30 - yr(Y1)))); // how far up the trunk has grown
         // the trunk's length grows by height: find the distance along it that reaches yr(Y)
         var dT = 0; for (var d = 0; d <= m.trunk.len; d += 4) { if (at(m.trunk, d)[1] >= yr(Y)) dT = d; }
         brush(m.trunk, 54, 7, 1, 1, dT / m.trunk.len, .5);
+        m.gtr.forEach(function (gt, i) { brush(gt.st, 30, 5, .95, 200 + i, (Y - gt.t0) / gt.dur, .5); });
         m.branches.forEach(function (b, i) {
           var f = (Y - b.r.s) / Math.max(.5, b.end - b.r.s); if (f <= 0) return;
           brush(b.st, 24, 3.2, .92, 10 + i, f, .6);
@@ -915,6 +1063,7 @@
         m.branches.forEach(function (b, i) { [.08, .45].forEach(function (u, j) { if ((Y - b.r.s) / Math.max(.5, b.end - b.r.s) > u + .1) { var q = at(b.st, b.st.len * u); moss(q[0] - q[3] * 6, q[1] + q[2] * 6 - 4, 3 + j, 120 + i * 3 + j); } }); });
         m.flowers.forEach(function (fl) { var o = (Y - fl.t) / .25; if (fl.bud) bud(fl.x, fl.y, fl.r, o); else blossom(fl.x, fl.y, fl.r, o, fl.rot, fl.seed); });
         m.blooms.forEach(function (bl, i) { blossom(bl.x, bl.y, bl.r, (Y - bl.y0) / .35, bl.rot, i * 11); });
+        m.hons.forEach(function (h) { blossom(h.x, h.y, h.r, (Y - h.y0) / .35, h.rot, h.seed); });
         m.branches.forEach(function (b) { if (!b.ongoing) return; var tip = at(b.st, b.st.len); bud(tip[0] + 3, tip[1] - 4, 3.6, (Y - (b.end - .25)) / .2); bud(tip[0] - 6, tip[1] + 6, 2.8, (Y - (b.end - .15)) / .2); });
         [].forEach.call(labels.children, function (el) { el.classList.toggle("on", Y >= +el.dataset.y); });
       }
@@ -922,13 +1071,13 @@
         var on = root.dataset.art === "snow" && innerWidth > 900;
         if (on && !built) build();
         if (built) {
-          stage.style.display = on ? "" : "none"; mei.classList.toggle("bk-mei-on", on);
+          stage.style.display = on ? "" : "none"; mei.classList.toggle("bk-mei-on", on); mei.classList.toggle("bk-mei-b", MODE === "b");
           if (on) {
             // the tree finishes growing three-quarters of the way through the section and then
             // stands, whole, for the last stretch, so it is not scrolled away the moment it is
             // complete; it also eases after the scroll instead of jumping with a fast wheel
-            var r = mei.getBoundingClientRect(), span = Math.max(1, mei.offsetHeight - innerHeight), p = Math.max(0, Math.min(1, -r.top / span / .74));
-            var goal = Y0 + .2 + p * (Y1 - Y0 - .1); if (reduce) goal = Y1;
+            var hold = MODE === "b" ? .86 : .74, r = mei.getBoundingClientRect(), span = Math.max(1, mei.offsetHeight - innerHeight), p = Math.max(0, Math.min(1, -r.top / span / hold));
+            var Yend = MODE === "b" ? Y1 + GY : Y1, goal = Y0 + .2 + p * (Yend - Y0 - .1); if (reduce) goal = Yend;
             var Y = lastY < 0 ? goal : lastY + (goal - lastY) * .09;
             if (Math.abs(goal - Y) < .003) Y = goal;
             if (Math.abs(Y - lastY) > .0015) { lastY = Y; draw(Y); }

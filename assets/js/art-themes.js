@@ -714,15 +714,22 @@
     fl(P(108, 162), 0, 0, true, 0); fl(P(116, 150), 0, 0, true, 0); fl(P(20, 96), 0, 0, true, 0);
     fl(P(140, 121), 2, 6, false, 0.78); fl(P(158, 126), 3, 0, true, 0);                                  // near the tip
     // reaching in from the upper right; the first time the page opens it grows in like a stroke being painted
+    var intro = !plumIntro;
     branch(W + 12, H * 0.42, Math.PI - 0.38, reach * 1.05, 16, 3, plumIntro ? null : now() + 500); plumIntro = true;
+    // then the painter goes on: a handful of fresh shoots put out from both branches, the same
+    // ones every visit (seeded), drawn in after the first stroke on opening, already there later
+    var rs = rng(23), at = intro ? now() + 2900 : old + 1e6;
+    [[0.70, 0.27], [0.82, 0.23], [0.63, 0.38], [0.23, 0.60], [0.17, 0.55], [0.31, 0.63]].forEach(function (q, i) {
+      growPlum(q[0] * W, q[1] * H, rs, intro ? at + i * 380 : at);
+    });
     plum.limbs.forEach(function (l) { l.base = true; }); plum.flowers.forEach(function (f) { f.base = true; });
   }
-  function growPlum(x, y) {
+  function growPlum(x, y, rr, at) {
     // like a painter adding a stroke: start from somewhere along an existing limb (not
     // always the tip, and favouring the stronger wood), then zig-zag toward the click
-    var best = null, bs = 1e9, bw = 2, t = now(), r = Math.random;
+    var best = null, bs = 1e9, bw = 2, t = at == null ? now() : at, r = rr || Math.random, tc = Math.max(t, now());
     plum.limbs.forEach(function (lb) {
-      if (t - lb.born < lb.dur) return;
+      if (tc - lb.born < lb.dur) return; // only wood that is already painted can shoot
       for (var i = 2; i < lb.pts.length - 1; i += 3) {
         var w = lb.w0 + (lb.w1 - lb.w0) * i / (lb.pts.length - 1), d = Math.hypot(lb.pts[i][0] - x, lb.pts[i][1] - y);
         var rise = lb.pts[i][1] - y; // positive when the origin sits below the click
