@@ -32,6 +32,7 @@
 {{- range .Params.sections -}}{{- if eq .block "resume-biography-3" -}}{{- with .content.button -}}{{- $cv = .url -}}{{- end -}}{{- end -}}{{- end -}}
 
 <div class="book" data-book>
+<div class="bk-disc" aria-hidden="true"><svg viewBox="-1.08 -1.08 2.16 2.16"><g class="bk-disc__grid"></g><circle r="1" class="bk-disc__rim"/><path class="bk-disc__path"/><circle r=".045" class="bk-disc__dot"/></svg></div>
 <div class="bk-cord" id="bk-cord" aria-hidden="true"></div>
 <div class="bk-pendant" id="bk-pendant" aria-hidden="true"><svg viewBox="0 0 30 96">
   <defs>
@@ -55,6 +56,14 @@
       <div class="bk-seal">{{ partial "art/seal.html" (dict "id" "hero-seal") }}</div>
     </div>
     <div class="bk-line">
+      {{- with $author.Resources.GetMatch "avatar*" -}}
+      {{- $img := .Fill "240x240 Center q86" -}}
+      <figure class="bk-avatar">
+        <img src="{{ $img.RelPermalink }}" width="120" height="120" alt="{{ $author.Title }}" loading="eager">
+        {{- with $author.Params.status.icon -}}<span class="bk-status" title="{{ cond $zh "近况" "Status" }}">{{ . }}</span>{{- end -}}
+      </figure>
+      {{- end -}}
+      <div class="bk-line__text">
       {{- with $author.Params.interests -}}
       <p class="bk-motto">{{ if $zh }}张量、超图，与推理的几何。{{ else }}Tensors, hypergraphs, and the geometry of reasoning.{{ end }}</p>
       {{- end -}}
@@ -71,6 +80,7 @@
         {{- end -}}
         {{- with $cv -}}<li><a href="{{ . | relURL }}" class="bk-cv">{{ index $L "cv" }}</a></li>{{- end -}}
       </ul>
+      </div>
     </div>
     <div class="bk-hint" aria-hidden="true"></div>
   </header>
@@ -231,6 +241,69 @@
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
+
+    /* ---------- 融 · Fusion: geodesic progress in a Poincaré disc ---------- */
+    // Möbius map of the unit disc: rotate by a, then move 0 to c. Geodesics are images of the real axis.
+    function mob(x, y, cx, cy, a) {
+      var ca = Math.cos(a), sa = Math.sin(a), zx = x * ca - y * sa, zy = x * sa + y * ca;
+      var nx = zx + cx, ny = zy + cy;                       // z + c
+      var dx = 1 + cx * zx + cy * zy, dy = cx * zy - cy * zx; // 1 + conj(c) z
+      var d = dx * dx + dy * dy;
+      return [(nx * dx + ny * dy) / d, (ny * dx - nx * dy) / d];
+    }
+    function geo(cx, cy, a, s0, s1, n) { // points along a geodesic, hyperbolic arclength s0..s1
+      var pts = [];
+      for (var k = 0; k <= n; k++) { var t = Math.tanh((s0 + (s1 - s0) * k / n) / 2); pts.push(mob(t, 0, cx, cy, a)); }
+      return pts;
+    }
+    function d(pts) { return pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(4) + " " + p[1].toFixed(4); }).join(""); }
+    var disc = document.querySelector(".bk-disc");
+    if (disc) {
+      var grid = disc.querySelector(".bk-disc__grid"), gpath = disc.querySelector(".bk-disc__path"), dot = disc.querySelector(".bk-disc__dot");
+      [[.55, .2, .4], [-.3, .5, 1.9], [.1, -.62, 2.6], [-.6, -.25, 1.1], [.38, .58, 2.2], [-.12, .1, 2.9], [.7, -.3, .9]].forEach(function (g) {
+        var pth = document.createElementNS(NS, "path"); pth.setAttribute("d", d(geo(g[0], g[1], g[2], -9, 9, 60))); grid.appendChild(pth);
+      });
+      var C = [.18, -.12, -.5], S = 7;
+      var lastP = -1;
+      (function tick() {
+        var max = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = Math.min(1, scrollY / max);
+        if (Math.abs(p - lastP) > 1e-4) {
+          lastP = p;
+          var s1 = -S + p * 2 * S, pts = geo(C[0], C[1], C[2], -S, s1, 80), e = pts[pts.length - 1];
+          gpath.setAttribute("d", d(pts)); dot.setAttribute("cx", e[0]); dot.setAttribute("cy", e[1]);
+        }
+        requestAnimationFrame(tick);
+      })();
+    }
+
+    /* ---------- 融 · Fusion: headings decode out of symbols ---------- */
+    var GLY = (document.documentElement.lang.indexOf("zh") === 0 ? "格物觀象張量超圖曲率∑∂⊗∇∫λΩπ∞⊕" : "∑∂⊗∇∫λΩπ∞⊕αβγΔΛΣΦΨ01").split("");
+    function decode(el) {
+      if (el.dataset.dec === "1" || reduce) return;
+      var txt = el.dataset.txt || (el.dataset.txt = el.textContent), n = txt.length, t0 = performance.now(), dur = 520 + n * 45;
+      el.dataset.dec = "1";
+      (function step(now) {
+        var k = Math.min(1, (now - t0) / dur), lock = Math.floor(k * n * 1.15), out = "";
+        for (var i = 0; i < n; i++) out += (i < lock || txt[i] === " ") ? txt[i] : GLY[(Math.random() * GLY.length) | 0];
+        el.textContent = out;
+        if (k < 1) requestAnimationFrame(step); else { el.textContent = txt; }
+      })(t0);
+    }
+    var heads = document.querySelectorAll(".bk-rail h2, .bk-name");
+    if ("IntersectionObserver" in window) {
+      var hio = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          if (root.dataset.art === "fusion") decode(e.target);
+        });
+      }, { threshold: .6 });
+      heads.forEach(function (h) { hio.observe(h); });
+    }
+    // switching into Fusion replays the decode on what is on screen
+    new MutationObserver(function () {
+      if (root.dataset.art !== "fusion") return;
+      heads.forEach(function (h) { h.dataset.dec = ""; var r = h.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) decode(h); });
+    }).observe(root, { attributes: true, attributeFilter: ["data-art"] });
   })();
 </script>
 {{- end -}}

@@ -476,7 +476,7 @@ html[lang^="zh"][data-art="ink"] .bk-name, html[lang^="zh"][data-art="snow"] .bk
 html[lang^="zh"][data-art="ink"] .bk-role, html[lang^="zh"][data-art="snow"] .bk-role { writing-mode: vertical-rl; margin: 12px 0 0; font-size: 15px; letter-spacing: .32em; }
 html[lang^="zh"][data-art="ink"] .bk-seal, html[lang^="zh"][data-art="snow"] .bk-seal { align-self: flex-end; margin: 0; }
 /* 星 and 融: centred under the sky */
-html[data-art="night"] .bk-title, html[data-art="fusion"] .bk-title { left: 50%; transform: translateX(-50%); top: 30vh; text-align: center; max-width: 90vw; }
+html[data-art="night"] .bk-title, html[data-art="fusion"] .bk-title { left: 50%; transform: translateX(-50%); top: 22vh; text-align: center; max-width: 90vw; }
 html[data-art="night"] .bk-seal, html[data-art="fusion"] .bk-seal { margin: 30px auto 0; }
 html[data-art="night"] .bk-line, html[data-art="fusion"] .bk-line { left: 50%; transform: translateX(-50%); text-align: center; bottom: 13vh; width: max-content; max-width: 90vw; }
 html[data-art="night"] .bk-links, html[data-art="fusion"] .bk-links { justify-content: center; }
@@ -623,3 +623,93 @@ html.dark .bk-cord { background: linear-gradient(90deg, #8a7a66, #c8b79a, #8a7a6
 html[lang^="zh"][data-art="shanshui"] .bk-line { left: auto; right: 9vw; text-align: right; }
 html[lang^="zh"][data-art="shanshui"] .bk-links { justify-content: flex-end; }
 html[lang^="zh"][data-art="shanshui"] .bk-title { max-height: 62vh; }
+
+/* =====================================================================
+   融 · Fusion on the book: glass instead of paper, a scan line that develops
+   each block as it arrives, headings that decode, a Poincaré disc for progress.
+   ===================================================================== */
+.bk-disc { display: none; }
+html[data-art="fusion"] .bk-cord, html[data-art="fusion"] .bk-pendant { display: none; }
+html[data-art="fusion"] .bk-disc { display: block; position: fixed; left: 22px; top: 86px; width: 74px; height: 74px; z-index: 25; pointer-events: none; }
+.bk-disc svg { width: 100%; height: 100%; overflow: visible; }
+.bk-disc__rim { fill: color-mix(in srgb, var(--art-bg) 55%, transparent); stroke: color-mix(in srgb, var(--art-accent) 70%, transparent); stroke-width: .012; }
+.bk-disc__grid path { fill: none; stroke: color-mix(in srgb, var(--art-accent) 40%, transparent); stroke-width: .012; }
+.bk-disc__path { fill: none; stroke: var(--art-accent-2); stroke-width: .04; stroke-linecap: round; filter: drop-shadow(0 0 .03px var(--art-accent-2)); }
+.bk-disc__dot { r: .06; fill: #fff6e6; filter: drop-shadow(0 0 .06px var(--art-accent-2)); }
+
+html[data-art="fusion"] .bk-sheet::before {
+  background-color: color-mix(in srgb, var(--art-bg) 72%, transparent);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--art-accent) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--art-accent) 5%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-backdrop-filter: blur(16px) saturate(1.2); backdrop-filter: blur(16px) saturate(1.2);
+}
+html[data-art="fusion"] .book { --bk-hair: color-mix(in srgb, var(--art-accent) 18%, transparent); }
+html[data-art="fusion"] .bk-no { color: var(--art-accent-2); font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 11px; letter-spacing: .2em; }
+html[data-art="fusion"] .bk-when, html[data-art="fusion"] .bk-py, html[data-art="fusion"] .bk-pn { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 12px; letter-spacing: .04em; font-variant-numeric: normal; }
+html[data-art="fusion"] .bk-pt a:hover .bk-arr, html[data-art="fusion"] .bk-proj summary:hover .bk-pjt { color: var(--art-accent-2); }
+
+/* the scan: each block develops under a thin line of light */
+html.bk-js[data-art="fusion"] .bk-reveal { position: relative; opacity: 1; transform: none; transition: none; clip-path: inset(0 0 100% 0); }
+html.bk-js[data-art="fusion"] .bk-reveal.in { animation: bk-scan-clip 1.15s cubic-bezier(.55, 0, .25, 1) forwards; animation-delay: inherit; }
+html.bk-js[data-art="fusion"] .bk-reveal::after {
+  content: ""; position: absolute; left: -24px; right: -24px; top: 0; height: 1px; pointer-events: none; opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--art-accent) 20%, #fff 50%, var(--art-accent) 80%, transparent);
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--art-accent) 70%, transparent);
+}
+html.bk-js[data-art="fusion"] .bk-reveal.in::after { animation: bk-scan-line 1.15s cubic-bezier(.55, 0, .25, 1) forwards; }
+@keyframes bk-scan-clip { from { clip-path: inset(0 -30px calc(100% - 2px) -30px); } to { clip-path: inset(0 -30px -4px -30px); } }
+@keyframes bk-scan-line { 0% { top: 0; opacity: 0; } 8% { opacity: 1; } 85% { opacity: .9; } 100% { top: 100%; opacity: 0; } }
+/* text develops cool and then settles to its colour */
+html.bk-js[data-art="fusion"] .bk-reveal.in > * { animation: bk-develop 1.4s ease-out both; }
+@keyframes bk-develop { from { filter: brightness(1.8) saturate(0); } to { filter: none; } }
+html[data-art="fusion"] .bk-rail h2, html[data-art="fusion"] .bk-name { font-variant-ligatures: none; }
+@media (prefers-reduced-motion: reduce) {
+  html.bk-js[data-art="fusion"] .bk-reveal { clip-path: none; }
+  html.bk-js[data-art="fusion"] .bk-reveal.in, html.bk-js[data-art="fusion"] .bk-reveal.in::after, html.bk-js[data-art="fusion"] .bk-reveal.in > * { animation: none; }
+}
+
+/* ---------- hero: portrait, status and links, like an ex-libris at the foot of the painting ---------- */
+.bk-line { display: flex; align-items: center; gap: 26px; max-width: 640px; }
+.bk-avatar { position: relative; flex: none; width: 92px; height: 92px; margin: 0; }
+.bk-avatar img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+  box-shadow: 0 0 0 1px var(--art-border), 0 0 0 5px color-mix(in srgb, var(--art-bg) 55%, transparent), 0 0 0 6px var(--art-border);
+  transition: filter .8s ease; }
+html[data-art="ink"] .bk-avatar img, html[data-art="snow"] .bk-avatar img { filter: grayscale(.55) sepia(.12) contrast(1.02); }
+html[data-art="shanshui"] .bk-avatar img { filter: sepia(.18) saturate(.9); }
+.bk-avatar:hover img { filter: none; }
+.bk-status { position: absolute; right: -4px; bottom: -2px; width: 30px; height: 30px; display: grid; place-items: center; font-size: 15px; line-height: 1;
+  border-radius: 50%; background: var(--art-bg); box-shadow: 0 0 0 1px var(--art-border); }
+html[data-art="night"] .bk-line, html[data-art="fusion"] .bk-line { flex-direction: column; gap: 18px; }
+html[data-art="night"] .bk-avatar img, html[data-art="fusion"] .bk-avatar img { box-shadow: 0 0 0 1px var(--art-border), 0 0 28px 2px color-mix(in srgb, var(--art-accent) 35%, transparent); }
+html[lang^="zh"][data-art="shanshui"] .bk-line { flex-direction: row-reverse; }
+.bk-links .bk-cv { border: 1px solid color-mix(in srgb, var(--art-seal) 55%, transparent); padding: 3px 12px 4px; border-radius: 2px; }
+.bk-links .bk-cv::after { display: none; }
+.bk-links .bk-cv:hover { background: var(--art-seal); color: var(--art-seal-text) !important; }
+
+/* ---------- the painting keeps going past the first screen: the paper is laid only under the text
+   and thins towards both edges, so the landscape stays visible in the margins ---------- */
+.bk-sheet::before {
+  background-color: transparent;
+  background-image:
+    radial-gradient(color-mix(in srgb, var(--art-text) 6%, transparent) .6px, transparent .8px),
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--bk-sheet) 30%, transparent) 0%,
+      color-mix(in srgb, var(--bk-sheet) 88%, transparent) 16%,
+      var(--bk-sheet) 30%, var(--bk-sheet) 76%,
+      color-mix(in srgb, var(--bk-sheet) 82%, transparent) 88%,
+      color-mix(in srgb, var(--bk-sheet) 25%, transparent) 100%);
+  background-size: 4px 4px, 100% 100%;
+}
+html[data-art="fusion"] .bk-sheet::before {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--art-accent) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--art-accent) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--art-bg) 25%, transparent), color-mix(in srgb, var(--art-bg) 80%, transparent) 26%, color-mix(in srgb, var(--art-bg) 80%, transparent) 78%, color-mix(in srgb, var(--art-bg) 20%, transparent));
+  background-size: 48px 48px, 48px 48px, 100% 100%;
+}
+@media (max-width: 900px) {
+  .bk-sheet::before { background-image: radial-gradient(color-mix(in srgb, var(--art-text) 6%, transparent) .6px, transparent .8px), linear-gradient(color-mix(in srgb, var(--bk-sheet) 92%, transparent), color-mix(in srgb, var(--bk-sheet) 92%, transparent)); }
+  .bk-avatar { width: 72px; height: 72px; }
+}
