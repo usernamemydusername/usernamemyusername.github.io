@@ -661,7 +661,7 @@
   // 雪中墨梅: an ink plum branch already lives in the snow scene, entering from the edges of
   // the page (折枝). A click makes the nearest branch put out a new twig toward that point;
   // it flowers red at the tip and, over the next few seconds, gathers snow like the rest.
-  var plum = { limbs: [], flowers: [] };
+  var plum = { limbs: [], flowers: [] }, plumIntro = reduceMotion;
   function plumLimb(pts0, w0, w1, born, dur, seed) {
     var pts = [];
     for (var i = 0; i < pts0.length - 1; i++) for (var k = 0; k < 6; k++) {
@@ -683,19 +683,22 @@
   function buildPlum() {
     var r = rng(77), old = -1e9; plum = { limbs: [], flowers: [] };
     var reach = Math.max(170, Math.min(340, (W - 1100) / 2 + 160));
-    function branch(x0, y0, ang, len, w0, twigs) {
-      var main = plumLimb(angular(r, x0, y0, ang, len, 4), w0, w0 * 0.2, old, 1, r() * 10);
+    function branch(x0, y0, ang, len, w0, twigs, born) {
+      var b0 = born == null ? old : born, gd = born == null ? 1 : 2200;
+      var main = plumLimb(angular(r, x0, y0, ang, len, 4), w0, w0 * 0.2, b0, gd, r() * 10);
       for (var i = 0; i < twigs; i++) {
         var u = 0.35 + i * (0.55 / twigs), p = main.pts[Math.floor(u * (main.pts.length - 1))], side = i % 2 ? 1 : -1;
         var ta0 = ang + side * (0.75 + r() * 0.35); if (Math.sin(ta0) > -0.2) ta0 = ang - side * (0.75 + r() * 0.35); if (Math.sin(ta0) > -0.2) ta0 = -Math.PI / 2 + (r() - 0.5) * 0.8;
-        var tw = plumLimb(angular(r, p[0], p[1], ta0, 40 + r() * 45, 2), w0 * 0.34, 0.9, old, 1, r() * 10);
-        plumFlower(tw.pts[tw.pts.length - 1][0], tw.pts[tw.pts.length - 1][1], old, true, r);
-        if (r() < 0.7) plumFlower(tw.pts[Math.floor(tw.pts.length * 0.55)][0] + side * 3, tw.pts[Math.floor(tw.pts.length * 0.55)][1] - 3, old, false, r);
+        var tb = born == null ? old : b0 + gd * u, tw = plumLimb(angular(r, p[0], p[1], ta0, 40 + r() * 45, 2), w0 * 0.34, 0.9, tb, born == null ? 1 : 700, r() * 10), fb = born == null ? old : tb + 700;
+        plumFlower(tw.pts[tw.pts.length - 1][0], tw.pts[tw.pts.length - 1][1], fb, true, r);
+        if (r() < 0.7) plumFlower(tw.pts[Math.floor(tw.pts.length * 0.55)][0] + side * 3, tw.pts[Math.floor(tw.pts.length * 0.55)][1] - 3, fb + 200, false, r);
       }
-      [0.5, 0.78, 0.97].forEach(function (u, i) { var p = main.pts[Math.floor(u * (main.pts.length - 1))]; plumFlower(p[0] + (r() - 0.5) * 8, p[1] - 4 - r() * 3, old, i === 2, r); });
+      [0.5, 0.78, 0.97].forEach(function (u, i) { var p = main.pts[Math.floor(u * (main.pts.length - 1))]; plumFlower(p[0] + (r() - 0.5) * 8, p[1] - 4 - r() * 3, born == null ? old : b0 + gd * u + 300, i === 2, r); });
     }
     branch(-12, H * 0.8, -0.5, reach, 20, 3);              // rising in from the lower left
-    branch(W + 12, H * 0.42, Math.PI - 0.38, reach * 0.75, 15, 2); // hanging in from the upper right
+    // reaching in from the upper right; the first time the page opens it grows in like a stroke being painted
+    branch(W + 12, H * 0.42, Math.PI - 0.38, reach * 1.05, 16, 3, plumIntro ? null : now() + 500); plumIntro = true;
+    plum.limbs.forEach(function (l) { l.base = true; }); plum.flowers.forEach(function (f) { f.base = true; });
   }
   function growPlum(x, y) {
     // like a painter adding a stroke: start from somewhere along an existing limb (not
@@ -731,8 +734,8 @@
       plumFlower(tw.pts[tw.pts.length - 1][0], tw.pts[tw.pts.length - 1][1], t + dur + 300, r() < 0.5, r);
     }
     if (len > 90) plumFlower(lb.pts[Math.floor(lb.pts.length * 0.75)][0], lb.pts[Math.floor(lb.pts.length * 0.75)][1] - 3, t + dur + 250, true, r);
-    var grown = plum.limbs.filter(function (z) { return z.born > 0; });
-    while (grown.length > 16) { var o = grown.shift(); plum.limbs.splice(plum.limbs.indexOf(o), 1); plum.flowers = plum.flowers.filter(function (f) { return f.born < 0 || Math.abs(f.born - o.born) > o.dur + 400; }); }
+    var grown = plum.limbs.filter(function (z) { return z.born > 0 && !z.base; });
+    while (grown.length > 16) { var o = grown.shift(); plum.limbs.splice(plum.limbs.indexOf(o), 1); plum.flowers = plum.flowers.filter(function (f) { return f.born < 0 || f.base || Math.abs(f.born - o.born) > o.dur + 400; }); }
   }
   function pHash(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
   function pNoise(x, sd) { var i = Math.floor(x), t = x - i; t = t * t * (3 - 2 * t); return pHash(i + sd * 57.3) * (1 - t) + pHash(i + 1 + sd * 57.3) * t; }
@@ -813,7 +816,7 @@
         for (var s3 = 0; s3 < nn; s3++) {
           var up = L[s3][1] < R[s3][1] ? L[s3] : R[s3], pv = P[Math.max(0, s3 - 1)], nx = P[Math.min(P.length - 1, s3 + 1)];
           var level = Math.pow(Math.abs(Math.cos(Math.atan2(nx[1] - pv[1], nx[0] - pv[0]))), 1.5), ends = Math.min(1, s3 / 3, (nn - 1 - s3) / 3);
-          top.push(up); hgt.push((lb.w0 > 4 ? 5 : 3) * level * ends * snowT * (0.75 + 0.25 * Math.sin(s3 * 0.7 + lb.seed)));
+          top.push(up); hgt.push((lb.w0 > 4 ? 3.4 : 2.4) * level * ends * snowT * (0.75 + 0.25 * Math.sin(s3 * 0.7 + lb.seed)));
         }
         fx.save();
         fx.fillStyle = "rgba(250,252,255,0.96)"; fx.beginPath(); fx.moveTo(top[0][0], top[0][1] + 0.6);

@@ -510,7 +510,7 @@
        dropping out here and there (飞白), heavier where the brush is pressed. */
     var mei = document.getElementById("research");
     if (mei && mei.querySelector(".bk-edu")) (function () {
-      var stage = null, bgc = null, cv, g, labels, W = 0, H = 0, DPR = Math.min(2, devicePixelRatio || 1), built = false, lastY = -1;
+      var stage = null, cv, g, labels, W = 0, H = 0, DPR = Math.min(2, devicePixelRatio || 1), built = false, lastY = -1;
       var Y0 = 2020.9, Y1 = 2027.05, model = null;
       function hash(n) { var v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
       function vnoise(x, sd) { var i = Math.floor(x), t = x - i; t = t * t * (3 - 2 * t); return hash(i + sd * 57.3) * (1 - t) + hash(i + 1 + sd * 57.3) * t; }
@@ -606,22 +606,24 @@
         }
         g.lineWidth = thick; if (down) g.stroke(); g.restore();
       }
-      function blossom(x, y, r, open, rot, seed) { // a red plum in the boneless manner: soft petals, fine stamens
+      function blossom(x, y, r, open, rot, seed) { // 红梅 as agreed: five rouge petals (没骨, no outline), a paler heart,
+        // ink filaments tipped with pale-gold anthers, a dark calyx behind a side-on flower
         if (open <= 0) return;
-        var k = Math.min(1, open), rr = r * (.35 + .65 * k), np = hash(seed) < .25 ? 3 : 5;
-        for (var i = 0; i < np; i++) {
-          var a = rot + i * 6.283 / 5 + (hash(seed + i) - .5) * .3, pr = rr * (.48 + .14 * hash(seed * 2 + i)), px = x + Math.cos(a) * rr * .6, py = y + Math.sin(a) * rr * .6;
-          var gr = g.createRadialGradient(px - Math.cos(a) * pr * .3, py - Math.sin(a) * pr * .3, pr * .05, px, py, pr);
-          gr.addColorStop(0, "rgba(226,108,96," + (.3 * k) + ")"); gr.addColorStop(.7, "rgba(196,46,40," + (.5 * k) + ")"); gr.addColorStop(1, "rgba(190,40,36," + (.08 * k) + ")");
-          g.fillStyle = gr; g.beginPath(); g.ellipse(px, py, pr, pr * .92, a, 0, 6.283); g.fill();
+        var k = Math.min(1, open), e = 1 - Math.pow(1 - k, 3), Z = r / 9 * (.35 + .65 * e), tilt = .55 + .45 * hash(seed + 3);
+        if (tilt < .75) { g.fillStyle = "rgba(40,28,24," + (.85 * e) + ")"; for (var c = 0; c < 3; c++) { var ca = rot + 1.9 + c * .6; g.beginPath(); g.ellipse(x + Math.cos(ca) * 4.6 * Z, y + Math.sin(ca) * 4.6 * Z * tilt, 1.6 * Z, 1.1 * Z, ca, 0, 6.283); g.fill(); } }
+        for (var i = 0; i < 5; i++) {
+          var a = rot + i * 1.2566 + (hash(seed + i) - .5) * .15, cx = x + Math.cos(a) * 4.2 * Z, cy = y + Math.sin(a) * 4.2 * Z * tilt;
+          g.fillStyle = "rgba(204,30,46," + ((.78 + .14 * hash(seed * 7 + i)) * e).toFixed(3) + ")";
+          g.beginPath(); g.ellipse(cx, cy, 4.7 * Z, 4.3 * Z * (.75 + .25 * tilt), a, 0, 6.283); g.fill();
         }
-        if (k < .7) return;
-        g.strokeStyle = "rgba(60,30,22,.55)"; g.lineWidth = .5; g.fillStyle = "rgba(50,26,18,.7)";
-        for (var j = 0; j < 6; j++) {
-          var b = rot + j * 1.05 + hash(seed + j) * .5, l = rr * (.38 + hash(seed * 3 + j) * .22), ex = x + Math.cos(b) * l, ey = y + Math.sin(b) * l;
-          g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(b + .3) * l * .5, y + Math.sin(b + .3) * l * .5, ex, ey); g.stroke(); g.beginPath(); g.arc(ex, ey, .75, 0, 6.283); g.fill();
+        g.fillStyle = "rgba(246,214,196," + (.55 * e) + ")"; g.beginPath(); g.ellipse(x, y, 2.4 * Z, 2.4 * Z * tilt, 0, 0, 6.283); g.fill();
+        if (k < .6) return;
+        g.strokeStyle = "rgba(70,24,20,.9)"; g.lineWidth = .6;
+        for (var j = 0; j < 9; j++) {
+          var b = rot + j * .7, l = (3.2 + (j % 3) * .9) * Z, tx = x + Math.cos(b) * l, ty = y + Math.sin(b) * l * (.6 + .4 * tilt) - .8 * Z;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(tx, ty); g.stroke();
+          g.fillStyle = "rgba(244,206,104,.98)"; g.beginPath(); g.arc(tx, ty, .95 * Math.max(.8, Z * .8), 0, 6.283); g.fill();
         }
-        g.fillStyle = "rgba(220,196,120,.75)"; g.beginPath(); g.arc(x, y, rr * .1, 0, 6.283); g.fill();
       }
       function bud(x, y, r, open) {
         if (open <= 0) return;
@@ -652,8 +654,8 @@
         var res = [].slice.call(mei.querySelectorAll(".bk-entry")).map(function (a) { return { s: +a.dataset.s, e: a.dataset.e ? +a.dataset.e : null, el: a, t: a.querySelector("h3").textContent.trim() }; }).sort(function (a, b) { return a.s - b.s; });
         var papers = [].slice.call(document.querySelectorAll("#papers .bk-paper")).map(function (p) { var a = p.querySelector(".bk-pt a"); return { y: +p.dataset.y, k: p.dataset.k, t: a ? a.firstChild.textContent.trim() : "", u: a ? a.getAttribute("href") : "" }; });
         // trunk: angular, the way plum wood turns ("女"字 bends), from below the bottom edge to near the top
-        var bx = W * .4, tr = [[bx - W * .13, H + 40]], yrs = [2021.5, 2022.9, 2023.9, 2024.6, 2025.25, 2025.75, 2026.3, 2026.75, Y1 - .02];
-        var dxs = [-.085, -.05, -.012, .035, .06, .045, .085, .07, .095];
+        var bx = W * .4, tr = [[bx - W * .03, H + 40]], yrs = [2021.5, 2022.9, 2023.9, 2024.6, 2025.25, 2025.75, 2026.3, 2026.75, Y1 - .02];
+        var dxs = [.03, -.012, .022, -.02, .006, .03, .012, .026, .018];
         yrs.forEach(function (y, i) { tr.push([bx + W * dxs[i], yr(y)]); });
         var trunk = mk(tr, 54, 7, 1);
         function trunkAt(y) { // point on the trunk at a given year
@@ -685,11 +687,12 @@
         // new shoots (梅条): long, nearly straight whips springing upward from the old wood,
         // with flowers and buds strung along them — this is what makes it read as plum
         var shoots = [], flowers = [], sN = 0;
-        function shoot(x, y, t0, side, scale) {
-          var n = sN++, up = -Math.PI / 2 + side * (.12 + .5 * hash(n * 3 + 1)), l = (50 + 120 * hash(n * 7 + 2)) * scale;
+        function shoot(x, y, t0, side, scale, pd) {
+          // a new shoot leaves its parent at an easy angle, halfway between the parent's way and straight up, never back like a thorn
+          var n = sN++, up = pd ? upAng((Math.atan2(pd[1], pd[0]) + -Math.PI / 2) / 2 + side * .12 * hash(n * 3 + 1)) : -Math.PI / 2 + side * (.12 + .4 * hash(n * 3 + 1)), l = (50 + 120 * hash(n * 7 + 2)) * scale;
           if (y - l * .9 < H * .12) l = Math.max(30, (y - H * .12) / .95);
           var bend = (hash(n * 11) - .5) * .25, mid = [x + Math.cos(up) * l * .55, y + Math.sin(up) * l * .55], tip = [mid[0] + Math.cos(up + bend) * l * .45, mid[1] + Math.sin(up + bend) * l * .45];
-          var st = mk([[x, y], mid, tip], 5.2 * scale + .8, .6, 0);
+          var st = mk([[x, y], mid, tip], 5.2 * scale + .8, 1.4, 0);
           shoots.push({ st: st, t0: t0, w0: 5.2 * scale + .8, n: n });
           var k = 2 + Math.floor(hash(n * 5) * 3);
           for (var j = 0; j < k; j++) { // flowers sit at the joints, a little to either side of the shoot
@@ -711,46 +714,19 @@
             x = Math.max(W * .04, Math.min(W * .9, x)); pts.push([x, Math.max(H * .14, Math.min(y, pts[pts.length - 1][1] - 4))]);
           }
           var st = mk(pts, w0, w1, 0); limbs.push({ st: st, t0: t0, dur: dur, w0: w0, w1: w1, n: n });
-          if (!depth) { // a smaller fork off this limb
-            var fq = at(st, st.len * (.45 + .2 * hash(n + 302)));
-            var dir = Math.atan2(pts[pts.length - 1][1] - p0[1], pts[pts.length - 1][0] - p0[0]);
-            limb(fq, upAng(dir - side * (.55 + .3 * hash(n + 303))), len * .45, w0 * .45 + .6, .6, t0 + dur * .5, dur * .6, 1, -side);
-          }
           return st;
         }
         // limbs off the trunk between the research branches, alternating sides
         [[2021.05, 1, .36, 1.15], [2021.5, -1, .1, .7], [2022.7, -1, .2, 1.0], [2023.7, 1, .13, .6]].forEach(function (L, i) {
           var q = trunkAt(L[0])[0], a = -Math.PI / 2 + L[1] * L[3];
           var st = limb(q, a, W * L[2] * (.85 + .3 * hash(i + 311)), i < 2 ? 18 : 13, 1.8, L[0] + .05, i < 2 ? 1 : .5, 0, L[1]);
-          for (var j = 0; j < 2; j++) { var sq = at(st, st.len * (.4 + .4 * j)); shoot(sq[0], sq[1], L[0] + .2 + .15 * j, j % 2 ? -L[1] * .5 : L[1], .7); }
+          for (var j = 0; j < 2; j++) { var sq = at(st, st.len * (.4 + .4 * j)); shoot(sq[0], sq[1], L[0] + .2 + .15 * j, j % 2 ? -L[1] : L[1], .7, [sq[2], sq[3]]); }
         });
         // off the trunk, in the years before the research lines
         [2021.9, 2022.6, 2023.3, 2023.8, 2024.9, 2025.4, 2026.0, 2026.6].forEach(function (y, i) { var q = trunkAt(y)[0]; shoot(q[0], q[1], y, i % 2 ? 1 : -1, i < 4 ? .8 : 1); });
         branches.forEach(function (b, i) {
-          for (var j = 0; j < 4; j++) { var fr = .2 + .2 * j + .08 * hash(i * 7 + j), q = at(b.st, b.st.len * fr); shoot(q[0], q[1], b.r.s + fr * (b.end - b.r.s), j % 2 ? b.side : -b.side * .4, .9); }
+          for (var j = 0; j < 4; j++) { var fr = .2 + .2 * j + .08 * hash(i * 7 + j), q = at(b.st, b.st.len * fr); shoot(q[0], q[1], b.r.s + fr * (b.end - b.r.s), j % 2 ? 1 : -1, .9, [q[2], q[3]]); }
         });
-        // two far plums in pale ink behind (远梅), painted once and laid in faint and soft
-        bgc = bgc || document.createElement("canvas"); bgc.width = W * DPR; bgc.height = H * DPR;
-        var gS = g; g = bgc.getContext("2d"); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
-        function farLimb(p, ang, len, w, depth, sd) {
-          var pts = [[p[0], p[1]]], x = p[0], y = p[1], seg = 3;
-          for (var k = 0; k < seg; k++) { var a = upAng(ang + (k % 2 ? -1 : 1) * (.25 + .2 * hash(sd + k))), sl = len / seg * (.75 + .5 * hash(sd * 3 + k));
-            x += Math.cos(a) * sl; y += Math.sin(a) * sl; pts.push([x, Math.min(y, pts[pts.length - 1][1] - 3)]); }
-          var st = mk(pts, w, Math.max(.6, w * .15), 0); brush(st, w, Math.max(.6, w * .15), 1, sd, 1, .55);
-          var tip = pts[pts.length - 1];
-          if (depth < 2) [.35, .7].forEach(function (u, j) { var q = at(st, st.len * u), sd2 = sd * 7 + j * 13 + 1;
-            farLimb(q, upAng(ang + (j ? 1 : -1) * (.5 + .3 * hash(sd2))), len * (.5 + .15 * hash(sd2 + 1)), w * .5, depth + 1, sd2); });
-          else { blossom(tip[0], tip[1], 6, 1, hash(sd) * 6.28, sd); var q2 = at(st, st.len * .55); blossom(q2[0] + 3, q2[1] - 2, 5, 1, hash(sd + 1) * 6.28, sd + 1); bud(tip[0] + 6, tip[1] + 4, 2.4, 1); }
-        }
-        function farTree(x, h, lean, w, sd) {
-          var pts = [[x, H + 30]], cx = x;
-          for (var k = 1; k <= 4; k++) { cx += lean * h * (.05 + .06 * hash(sd + k)) * (k % 2 ? 1 : .3); pts.push([cx, H + 30 - h * k / 4]); }
-          var st = mk(pts, w, w * .3, 1); brush(st, w, w * .3, 1, sd, 1, .5);
-          [.38, .6, .82, 1].forEach(function (u, j) { var q = at(st, st.len * Math.min(.98, u)), sd2 = sd * 5 + j * 17;
-            farLimb(q, -Math.PI / 2 + (j % 2 ? 1 : -1) * (.55 + .35 * hash(sd2)) + lean * .15, h * (.42 - .06 * j), w * (.5 - .07 * j), 0, sd2); });
-        }
-        farTree(W * .86, H * .62, -1, 22, 401); farTree(W * .07, H * .46, 1, 16, 433);
-        g = gS;
         model = { trunk: trunk, limbs: limbs, branches: branches, blooms: blooms, edu: edu, trunkAt: trunkAt, shoots: shoots, flowers: flowers };
         // labels: years and places by the trunk, research lines at their branch tips, papers on hover
         labels.innerHTML = "";
@@ -786,7 +762,6 @@
       }
       function draw(Y) {
         var m = model; g.clearRect(0, 0, W, H);
-        if (bgc) { g.save(); g.globalAlpha = .15 * Math.max(0, Math.min(1, (Y - Y0 - .1) / .5)); g.filter = "blur(1.3px)"; g.drawImage(bgc, 0, 0, W, H); g.restore(); }
         var trunkF = Math.max(0, Math.min(1, (H + 30 - yr(Y)) / (H + 30 - yr(Y1)))); // how far up the trunk has grown
         // the trunk's length grows by height: find the distance along it that reaches yr(Y)
         var dT = 0; for (var d = 0; d <= m.trunk.len; d += 4) { if (at(m.trunk, d)[1] >= yr(Y)) dT = d; }
@@ -796,7 +771,7 @@
           brush(b.st, 24, 3.2, .92, 10 + i, f, .6);
         });
         m.limbs.forEach(function (l) { var f = (Y - l.t0) / l.dur; if (f > 0) brush(l.st, l.w0, l.w1, .9, 40 + l.n, f, .55); });
-        m.shoots.forEach(function (sh) { var f = (Y - sh.t0) / .3; if (f > 0) brush(sh.st, sh.w0, .6, .85, 60 + sh.n, f, .45); });
+        m.shoots.forEach(function (sh) { var f = (Y - sh.t0) / .3; if (f > 0) brush(sh.st, sh.w0, 1.4, .85, 60 + sh.n, f, .45); });
         // moss dots where the wood is oldest
         [2021.6, 2023.0, 2024.4, 2025.6].forEach(function (y, i) { if (Y > y + .2) { var q = m.trunkAt(y)[0]; moss(q[0] + (i % 2 ? 9 : -9), q[1], 6, 70 + i); } });
         // snow: the older the wood, the more snow has settled on it
