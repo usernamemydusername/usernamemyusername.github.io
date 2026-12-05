@@ -128,7 +128,8 @@
 
   {{/* ---------- III. papers: year in the margin, numbered, every title a link ---------- */}}
   {{- $papers := where site.RegularPages "Section" "in" (slice "published-papers" "submitted-papers") -}}
-  <section class="bk-sheet" id="papers">
+  <section class="bk-sheet bk-hs" id="papers">
+    <div class="bk-hs-stage">
     <div class="bk-rail"><span class="bk-no">{{ index $nums 2 }}</span><h2>{{ index $L "papers" }}</h2></div>
     <div class="bk-col">
       <ol class="bk-papers">
@@ -150,13 +151,15 @@
         {{- end -}}
       </ol>
     </div>
+    </div>
   </section>
 
   <div class="bk-gap" aria-hidden="true"><span class="bk-verse">{{ index $verses 1 }}</span>{{ partial "art/xianzhang.html" (dict "id" "xz2") }}</div>
 
   {{/* ---------- IV. projects: folded slips; open one to read it ---------- */}}
   {{- $projects := where site.RegularPages "Section" "project" -}}
-  <section class="bk-sheet" id="projects">
+  <section class="bk-sheet bk-hs" id="projects">
+    <div class="bk-hs-stage">
     <div class="bk-rail"><span class="bk-no">{{ index $nums 3 }}</span><h2>{{ index $L "projects" }}</h2></div>
     <div class="bk-col">
       <div class="bk-projects">
@@ -172,6 +175,7 @@
       </details>
       {{- end -}}
       </div>
+    </div>
     </div>
   </section>
 
@@ -233,6 +237,39 @@
       var fio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); fio.unobserve(e.target); } }); }, { rootMargin: "0px 0px -20% 0px" });
       fbs.forEach(function (d) { fio.observe(d); });
     } else fbs.forEach(function (d) { d.classList.add("in"); });
+
+    /* 青绿: papers and projects unroll sideways, like a handscroll. The section is made as tall
+       as the track is long; while it passes, the stage stays pinned and the track slides left. */
+    var hs = [].slice.call(document.querySelectorAll(".bk-hs"));
+    function hsLayout() {
+      var on = root.dataset.art === "shanshui" && innerWidth > 900 && !reduce;
+      hs.forEach(function (sec) {
+        var col = sec.querySelector(".bk-col");
+        if (!on) { sec.style.height = ""; col.style.transform = ""; col.style.removeProperty("--hs-clip"); sec._dist = 0; return; }
+        var stage = sec.querySelector(".bk-hs-stage");
+        var dist = Math.max(0, col.scrollWidth + col.offsetLeft - innerWidth + innerWidth * .08);
+        sec._dist = dist; sec.style.height = (innerHeight + dist) + "px";
+      });
+    }
+    function hsFrame() {
+      var on = root.dataset.art === "shanshui" && innerWidth > 900 && !reduce, tot = 0;
+      if (on && hs.some(function (sec) { return sec._dist === undefined || (!sec._dist && !sec.style.height); })) hsLayout();
+      if (!on && hs.some(function (sec) { return sec.style.height; })) hsLayout();
+      hs.forEach(function (sec) {
+        if (!on || !sec._dist) return;
+        var r = sec.getBoundingClientRect(), k = Math.max(0, Math.min(1, -r.top / sec._dist));
+        var c = sec.querySelector(".bk-col"); c.style.transform = "translate3d(" + (-k * sec._dist).toFixed(1) + "px,0,0)";
+        c.style.setProperty("--hs-clip", (k * sec._dist).toFixed(1) + "px");
+        if (r.top < innerHeight && r.bottom > 0) tot = k;
+      });
+      root.style.setProperty("--hs", tot.toFixed(4));
+      requestAnimationFrame(hsFrame);
+    }
+    addEventListener("resize", hsLayout); addEventListener("load", hsLayout);
+    if (document.fonts) document.fonts.ready.then(hsLayout);
+    document.querySelectorAll(".bk-proj").forEach(function (d) { d.addEventListener("toggle", function () { requestAnimationFrame(hsLayout); }); });
+    new MutationObserver(function () { hs.forEach(function (sec) { sec._dist = undefined; }); hsLayout(); }).observe(root, { attributes: true, attributeFilter: ["data-art"] });
+    requestAnimationFrame(hsFrame);
 
     // a list settles line by line
     items.forEach(function (el) { var i = [].indexOf.call(el.parentNode.children, el); el.style.transitionDelay = Math.min(i, 6) * 60 + "ms"; });

@@ -748,3 +748,53 @@ html[data-art="ink"] .bk-feibai { display: block; position: absolute; left: 6vw;
   html.bk-js[data-art="ink"] .bk-reveal { -webkit-mask-image: none; mask-image: none; filter: none; }
   .bk-feibai path { stroke-dashoffset: 0; }
 }
+
+/* =====================================================================
+   青绿 · Blue-green: papers and projects unroll sideways like a handscroll
+   ===================================================================== */
+.bk-hs-stage { display: contents; }
+@media (min-width: 901px) {
+  html[data-art="shanshui"] .bk-hs { display: block; padding: 0; }
+  html[data-art="shanshui"] .bk-hs .bk-hs-stage { display: flex; position: sticky; top: 0; height: 100vh; align-items: center; gap: 56px; padding: 64px 0 0 7vw; overflow: hidden; box-sizing: border-box; }
+  html[data-art="shanshui"] .bk-hs .bk-rail { position: static; flex: none; align-self: center; }
+  html[data-art="shanshui"] .bk-hs .bk-col { flex: none; will-change: transform; display: flex; align-items: center; }
+  html[data-art="shanshui"] .bk-hs .bk-feibai { display: none; }
+  /* papers become a row of hanging slips */
+  html[data-art="shanshui"] .bk-hs .bk-papers { display: flex; gap: 22px; border: 0; }
+  html[data-art="shanshui"] .bk-hs .bk-paper {
+    display: flex; flex-direction: column; gap: 10px; width: 250px; height: 58vh; min-height: 380px; padding: 26px 22px 20px; border: 1px solid var(--art-accent-2);
+    outline: 1px solid color-mix(in srgb, var(--art-accent-2) 40%, transparent); outline-offset: 4px;
+    background: color-mix(in srgb, var(--art-bg) 82%, transparent); box-shadow: 0 20px 40px -30px rgba(60, 40, 10, .6);
+  }
+  html[data-art="shanshui"] .bk-hs .bk-paper:hover { background: color-mix(in srgb, var(--art-bg) 95%, transparent); transform: translateY(-4px); transition: transform .5s cubic-bezier(.2,.7,.2,1), background .4s; }
+  html[data-art="shanshui"] .bk-hs .bk-py { order: 0; font-size: 13px; letter-spacing: .2em; color: var(--art-accent-2); min-height: 1em; }
+  html[data-art="shanshui"] .bk-hs .bk-pn { order: 1; font-size: 30px; line-height: 1; color: color-mix(in srgb, var(--art-accent) 70%, transparent); font-family: var(--bk-display); }
+  html[data-art="shanshui"] .bk-hs .bk-pt { order: 2; flex: 1; font-size: 18px; }
+  html[data-art="shanshui"] .bk-hs .bk-pv { order: 3; text-align: left; border-top: 1px solid color-mix(in srgb, var(--art-accent-2) 50%, transparent); padding-top: 10px; color: var(--art-accent); }
+  /* projects: wide folded slips in a row; an opened one widens */
+  html[data-art="shanshui"] .bk-hs .bk-projects { display: flex; gap: 26px; align-items: stretch; }
+  html[data-art="shanshui"] .bk-hs .bk-proj { width: 340px; flex: none; border-color: var(--art-accent-2); transition: width .7s cubic-bezier(.2,.7,.2,1); }
+  html[data-art="shanshui"] .bk-hs .bk-proj summary { min-height: 52vh; }
+  html[data-art="shanshui"] .bk-hs .bk-proj[open] { width: 620px; }
+  html[data-art="shanshui"] .bk-hs .bk-proj[open] summary { min-height: 0; }
+  html[data-art="shanshui"] .bk-hs .bk-pjn { color: var(--art-accent-2); font-size: 30px; letter-spacing: 0; }
+  /* the painting drifts a little the other way while the scroll unrolls */
+  html[data-art="shanshui"] #art-mountains .m-qing .far { translate: calc(var(--hs, 0) * 60px) 0; }
+  html[data-art="shanshui"] #art-mountains .m-qing .mid { translate: calc(var(--hs, 0) * 120px) 0; }
+  html[data-art="shanshui"] #art-mountains .m-qing .near { translate: calc(var(--hs, 0) * 220px) 0; }
+}
+@media (min-width: 901px) {
+  /* the chapter title is a gold-ruled slip pinned at the head of the scroll; the slips pass under it */
+  html[data-art="shanshui"] .bk-hs .bk-rail { position: relative; top: 0; z-index: 3; padding: 22px 16px; border: 1px solid var(--art-accent-2); outline: 1px solid color-mix(in srgb, var(--art-accent-2) 45%, transparent); outline-offset: 4px;
+    background: var(--art-bg); box-shadow: 18px 0 30px -12px color-mix(in srgb, var(--art-bg) 90%, transparent); }
+  html[data-art="shanshui"] .bk-hs .bk-col { position: relative; z-index: 1; }
+}
+@media (min-width: 901px) {
+  html[data-art="shanshui"] .bk-hs .bk-rail, html[lang^="zh"][data-art="shanshui"] .bk-hs .bk-rail { height: 58vh; min-height: 380px; box-sizing: border-box; justify-content: center; align-items: center; width: 110px; }
+}
+@media (min-width: 901px) {
+  /* slips that pass the title slip are rolled up into it: they fade at the col's original left edge */
+  html[data-art="shanshui"] .bk-hs .bk-col { --hs-clip: 0px;
+    -webkit-mask-image: linear-gradient(to right, transparent calc(var(--hs-clip) - 30px), #000 calc(var(--hs-clip) + 40px));
+            mask-image: linear-gradient(to right, transparent calc(var(--hs-clip) - 30px), #000 calc(var(--hs-clip) + 40px)); }
+}
