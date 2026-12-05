@@ -713,3 +713,7 @@ html[data-art="fusion"] .bk-sheet::before {
   .bk-sheet::before { background-image: radial-gradient(color-mix(in srgb, var(--art-text) 6%, transparent) .6px, transparent .8px), linear-gradient(color-mix(in srgb, var(--bk-sheet) 92%, transparent), color-mix(in srgb, var(--bk-sheet) 92%, transparent)); }
   .bk-avatar { width: 72px; height: 72px; }
 }
+
+/* Fusion: gold geometry drawn on the painting (see layouts/landing/home.html) */
+.bk-gold { display: none; }
+html[data-art="fusion"] .bk-gold { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }

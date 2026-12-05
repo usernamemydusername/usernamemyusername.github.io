@@ -32,6 +32,7 @@
 {{- range .Params.sections -}}{{- if eq .block "resume-biography-3" -}}{{- with .content.button -}}{{- $cv = .url -}}{{- end -}}{{- end -}}{{- end -}}
 
 <div class="book" data-book>
+<canvas class="bk-gold" aria-hidden="true"></canvas>
 <div class="bk-disc" aria-hidden="true"><svg viewBox="-1.08 -1.08 2.16 2.16"><g class="bk-disc__grid"></g><circle r="1" class="bk-disc__rim"/><path class="bk-disc__path"/><circle r=".045" class="bk-disc__dot"/></svg></div>
 <div class="bk-cord" id="bk-cord" aria-hidden="true"></div>
 <div class="bk-pendant" id="bk-pendant" aria-hidden="true"><svg viewBox="0 0 30 96">
@@ -275,6 +276,123 @@
         requestAnimationFrame(tick);
       })();
     }
+
+
+    /* ---------- 融 · Fusion: gold-line geometry drawn on the painting ----------
+       The ridges of whichever mountains are showing get a gold contour and two
+       fainter topographic lines above it, drawn in from left to right; the sky
+       gathers stars into a hypergraph, one hyperedge more for each stretch read. */
+    var gc = document.querySelector(".bk-gold"), svgM = null;
+    if (gc && gc.getContext) (function () {
+      var g = gc.getContext("2d"), DPR = Math.min(2, devicePixelRatio || 1), W = 0, H = 0;
+      function size() { W = innerWidth; H = innerHeight; gc.width = W * DPR; gc.height = H * DPR; }
+      size(); addEventListener("resize", size);
+      var BINS = 170, groups = null;
+      function ridgeOf(el) { // top edge of a filled shape, in the 1600×900 viewBox
+        var paths = el.tagName.toLowerCase() === "path" ? [el] : [].slice.call(el.querySelectorAll("path"));
+        var top = new Array(BINS).fill(Infinity);
+        paths.forEach(function (pth) {
+          var L = 0; try { L = pth.getTotalLength(); } catch (e) { return; }
+          var n = Math.min(1400, Math.max(200, L / 4));
+          for (var i = 0; i <= n; i++) {
+            var pt = pth.getPointAtLength(L * i / n), b = Math.round((pt.x + 50) / 1700 * (BINS - 1));
+            if (b >= 0 && b < BINS && pt.y < top[b] && pt.y < 895) top[b] = pt.y;
+          }
+        });
+        for (var b = 1; b < BINS; b++) if (!isFinite(top[b])) top[b] = top[b - 1];
+        for (b = BINS - 2; b >= 0; b--) if (!isFinite(top[b])) top[b] = top[b + 1];
+        return top;
+      }
+      function build() {
+        svgM = document.getElementById("art-mountains");
+        if (!svgM || !svgM.querySelector(".layer")) return;
+        groups = ["m-night", "m-ink", "m-qing"].map(function (cls) {
+          var grp = svgM.querySelector("." + cls);
+          if (!grp) return null;
+          var layers = [].slice.call(grp.querySelectorAll(":scope > .layer")).map(function (l) { return { el: l, top: ridgeOf(l) }; });
+          return { el: grp, layers: layers, reveal: 0, t0: 0 };
+        }).filter(Boolean);
+      }
+      // the sky: stars and hyperedges, seeded so every visit draws the same constellations
+      var seed = 11; function R() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+      // four small constellations, each a handful of stars joined by overlapping hyperedges
+      var stars = [], edges = [];
+      [[.78, .2, 6], [.9, .38, 5], [.12, .14, 5], [.62, .1, 4]].forEach(function (cl) {
+        var base = stars.length;
+        for (var i = 0; i < cl[2]; i++) { var a = R() * 6.283, r = .02 + R() * .055; stars.push([cl[0] + Math.cos(a) * r, cl[1] + Math.sin(a) * r * 1.5, .5 + R() * .9]); }
+        for (var e = 0; e < cl[2] - 2; e++) {
+          var k = 3 + (e % 2), ids = [];
+          for (var t = 0; t < k; t++) ids.push(base + (e + t * (t + 1)) % cl[2]);
+          edges.push(ids.filter(function (v, i, arr) { return arr.indexOf(v) === i; }));
+        }
+      });
+      // interleave so every constellation starts early
+      edges.sort(function (x, y) { return (x[0] * 7 % 5) - (y[0] * 7 % 5); });
+      var mx = -1e4, my = -1e4; addEventListener("pointermove", function (e) { mx = e.clientX; my = e.clientY; }, { passive: true });
+      var shown = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        if (root.dataset.art !== "fusion") { if (W) g.clearRect(0, 0, gc.width, gc.height); return; }
+        if (!groups) build();
+        if (!groups) return;
+        g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+        var s = Math.max(W / 1600, H / 900), ox = (W - 1600 * s) / 2, oy = H - 900 * s;
+        var max = Math.max(1, document.documentElement.scrollHeight - innerHeight), p = scrollY / max;
+        // ridges
+        groups.forEach(function (G) {
+          var op = parseFloat(getComputedStyle(G.el).opacity) || 0;
+          if (op < .04) { G.reveal = 0; G.t0 = 0; return; }
+          if (!G.t0) G.t0 = now;
+          G.reveal = reduce ? 1 : Math.min(1, (now - G.t0) / 2600);
+          var rv = G.reveal < .5 ? 2 * G.reveal * G.reveal : 1 - Math.pow(-2 * G.reveal + 2, 2) / 2;
+          G.layers.forEach(function (L, li) {
+            var m = new DOMMatrix(getComputedStyle(L.el).transform === "none" ? undefined : getComputedStyle(L.el).transform);
+            var upto = Math.max(2, Math.round(BINS * rv));
+            for (var c = 0; c < 3; c++) {
+              var off = c * (7 + li * 3);
+              g.beginPath();
+              for (var b = 0; b < upto; b++) {
+                var x = ox + (b / (BINS - 1) * 1700 - 50) * s, y = oy + (L.top[b] + m.f) * s - off;
+                b ? g.lineTo(x, y) : g.moveTo(x, y);
+              }
+              var al = Math.min(1, op * 1.6) * (c === 0 ? .9 : c === 1 ? .42 : .22) * (.65 + .35 * li / Math.max(1, G.layers.length - 1));
+              g.strokeStyle = "rgba(226,190,104," + al.toFixed(3) + ")"; g.lineWidth = c === 0 ? 1.2 : .8; g.shadowColor = "rgba(226,190,104,.8)"; g.shadowBlur = c === 0 ? 6 : 0;
+              if (c) g.setLineDash([2, 5]); else g.setLineDash([]);
+              g.stroke();
+            }
+            // the pen tip while it draws
+            if (rv < 1) {
+              var bt = upto - 1, tx = ox + (bt / (BINS - 1) * 1700 - 50) * s, ty = oy + (L.top[bt] + m.f) * s;
+              g.fillStyle = "rgba(255,236,190," + (op * .9).toFixed(3) + ")"; g.beginPath(); g.arc(tx, ty, 1.8, 0, 7); g.fill();
+            }
+          });
+        });
+        g.setLineDash([]); g.shadowBlur = 0;
+        // constellations: one more hyperedge every stretch of reading
+        var want = Math.min(edges.length, 2 + Math.floor(p * (edges.length - 1) * 1.15));
+        shown += (want - shown) * .04;
+        var skyFade = Math.max(.25, 1 - p * .9);
+        var hot = -1, hd = 46;
+        stars.forEach(function (st, j) { var d = Math.hypot(st[0] * W - mx, st[1] * H - my); if (d < hd) { hd = d; hot = j; } });
+        edges.forEach(function (e, ei) {
+          var vis = Math.max(0, Math.min(1, shown - ei)); if (vis <= 0) return;
+          var pts = e.map(function (j) { return [stars[j][0] * W, stars[j][1] * H]; });
+          var cx = 0, cy = 0; pts.forEach(function (q) { cx += q[0]; cy += q[1]; }); cx /= pts.length; cy /= pts.length;
+          pts.sort(function (A, B) { return Math.atan2(A[1] - cy, A[0] - cx) - Math.atan2(B[1] - cy, B[0] - cx); });
+          var lit = hot >= 0 && e.indexOf(hot) >= 0 ? 1 : 0;
+          g.beginPath(); pts.forEach(function (q, t) { var x = cx + (q[0] - cx) * vis, y = cy + (q[1] - cy) * vis; t ? g.lineTo(x, y) : g.moveTo(x, y); }); g.closePath();
+          g.shadowBlur = 0; g.fillStyle = "rgba(226,190,104," + ((.06 + .08 * lit) * vis * skyFade).toFixed(3) + ")"; g.fill();
+          g.strokeStyle = "rgba(226,190,104," + ((.55 + .4 * lit) * vis * skyFade).toFixed(3) + ")"; g.lineWidth = .9 + .5 * lit; g.shadowColor = "rgba(226,190,104,.7)"; g.shadowBlur = 4; g.stroke(); g.shadowBlur = 0;
+        });
+        stars.forEach(function (st, j) {
+          var x = st[0] * W, y = st[1] * H, tw = .75 + .25 * Math.sin(now / 900 + j * 1.7), r = st[2] * (j === hot ? 2.2 : 1.3);
+          g.fillStyle = "rgba(255,240,205," + (.85 * tw * skyFade).toFixed(3) + ")";
+          g.beginPath(); g.moveTo(x, y - r * 2.4); g.lineTo(x + r * .5, y - r * .5); g.lineTo(x + r * 2.4, y); g.lineTo(x + r * .5, y + r * .5);
+          g.lineTo(x, y + r * 2.4); g.lineTo(x - r * .5, y + r * .5); g.lineTo(x - r * 2.4, y); g.lineTo(x - r * .5, y - r * .5); g.closePath(); g.fill();
+        });
+      }
+      requestAnimationFrame(frame);
+    })();
 
     /* ---------- 融 · Fusion: headings decode out of symbols ---------- */
     var GLY = (document.documentElement.lang.indexOf("zh") === 0 ? "格物觀象張量超圖曲率∑∂⊗∇∫λΩπ∞⊕" : "∑∂⊗∇∫λΩπ∞⊕αβγΔΛΣΦΨ01").split("");
