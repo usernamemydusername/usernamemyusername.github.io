@@ -696,32 +696,21 @@
       }
       [0.5, 0.78, 0.97].forEach(function (u, i) { var p = main.pts[Math.floor(u * (main.pts.length - 1))]; plumFlower(p[0] + (r() - 0.5) * 8, p[1] - 4 - r() * 3, born == null ? old : b0 + gd * u + 300, i === 2, r); });
     }
-    // reaching in from the lower left: rises, turns at an elbow (折角), then runs on low and nearly level
-    // lower left, laid out the way a 折枝 plum is painted: an old limb enters from the edge and turns
-    // twice like the strokes of 女; from its elbows one limb rises steeply and one runs out level,
-    // and fine twigs (小枝) spring forward-up all along them, each tipped with a bud, flowers in clusters
-    var ex = Math.max(170, Math.min(W * 0.22, reach * 1.3));
-    var MP = []; // one easy, unbroken curve: rising from the corner, then leaning out level (no hard elbows)
-    for (var mi = 0; mi <= 9; mi++) { var u = mi / 9, bx = (1 - u) * (1 - u) * -14 + 2 * u * (1 - u) * (ex * 0.42) + u * u * ex, by = (1 - u) * (1 - u) * (H * 0.87) + 2 * u * (1 - u) * (H * 0.64) + u * u * (H * 0.615);
-      MP.push([bx, by + Math.sin(u * 7.5) * 4]); }
-    var M = plumLimb(MP, 22, 3, old, 1, 3.3);
-    function tan(lb, i) { var a = lb.pts[Math.max(0, i - 2)], b = lb.pts[Math.min(lb.pts.length - 1, i + 2)]; return Math.atan2(b[1] - a[1], b[0] - a[0]); }
-    function up(a) { return Math.max(-Math.PI + 0.3, Math.min(-0.25, a)); }
-    function twigs(lb, from, to, w) {
-      for (var i = Math.floor(lb.pts.length * from), k = 0; i < lb.pts.length * to; i += 2 + Math.floor(r() * 2), k++) {
-        var p = lb.pts[i], a = up(tan(lb, i) + (k % 2 ? 1 : -1) * (0.5 + r() * 0.35)), l = 22 + r() * 24, m = [p[0] + Math.cos(a) * l * 0.5, p[1] + Math.sin(a) * l * 0.5 - 1.5], e = [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l];
-        plumLimb([p, m, e], w, 0.7, old, 1, r() * 10);
-        plumFlower(e[0], e[1], old, true, r);
-        if (r() < 0.45) plumFlower(m[0] + (r() - 0.5) * 4, m[1] - 2, old, r() < 0.3, r);
-      }
-    }
-    var j1 = M.pts[Math.floor(M.pts.length * 0.42)], j2 = M.pts[Math.floor(M.pts.length * 0.62)];
-    var S1 = plumLimb(angular(r, j1[0], j1[1], -1.15, ex * 0.3, 3, 0.35), 9, 1.4, old, 1, 7.1);   // rising steeply
-    var S2 = plumLimb(angular(r, j2[0], j2[1], -0.75, ex * 0.26, 3, 0.35), 7, 1.2, old, 1, 8.7);   // a second limb, between
-    twigs(M, 0.4, 0.98, 2.2); twigs(S1, 0.25, 0.95, 1.7); twigs(S2, 0.25, 0.95, 1.7);
-    [[M, 0.6], [S1, 0.65], [S2, 0.8]].forEach(function (c) { // a small cluster at a few joints
-      var p = c[0].pts[Math.floor(c[1] * (c[0].pts.length - 1))]; for (var q = 0; q < 2; q++) plumFlower(p[0] + (q ? 1 : -1) * (5 + r() * 5), p[1] - 4 - r() * 6, old, false, r);
-    });
+    // lower left, a short 折枝 in the ink-painting way: an old limb enters low from the edge, rises hard,
+    // knots and turns out, then turns up again (遒劲, with real 转角); one thin limb shoots up from the knot,
+    // a few straight 梅条 stand off it, and the flowers are few and spaced (疏朗), gathered at the joints
+    var k = Math.max(1, Math.min(1.35, W / 1100));
+    function P(x, y) { return [x * k - 14, H * 0.86 - y * k]; }
+    var M = plumLimb([P(0, 0), P(38, 62), P(52, 74), P(104, 86), P(126, 116), P(158, 126)], 21, 3, old, 1, 3.3);
+    var S1 = plumLimb([P(52, 74), P(60, 124), P(78, 142), P(82, 178)], 7.5, 1.2, old, 1, 7.1);
+    function twig(a, b, w) { plumLimb([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 1], b], w, 0.7, old, 1, r() * 10); }
+    function fl(p, dx, dy, bud, sz) { plum.flowers.push({ x: p[0] + dx * k, y: p[1] - dy * k, born: old, bud: bud, r: r() * 6.283, tilt: 0.55 + r() * 0.45, sz: sz, tier: r() }); }
+    twig(P(92, 84), P(100, 128), 2.4); twig(P(78, 142), P(108, 162), 1.8); twig(P(126, 116), P(116, 150), 1.8); twig(P(36, 60), P(20, 96), 2);
+    fl(P(52, 74), 6, 8, false, 1.3); fl(P(52, 74), -8, 2, false, 0.62); fl(P(52, 74), 12, -3, true, 0);  // at the knot: one large, one small, a bud
+    fl(P(70, 134), 5, 0, false, 0.75); fl(P(82, 178), 0, 0, true, 0);                                     // up the thin limb
+    fl(P(100, 128), 0, 0, true, 0); fl(P(97, 112), -4, 0, false, 0.55);
+    fl(P(108, 162), 0, 0, true, 0); fl(P(116, 150), 0, 0, true, 0); fl(P(20, 96), 0, 0, true, 0);
+    fl(P(146, 123), 2, 6, false, 1.15); fl(P(158, 126), 3, 0, true, 0);                                  // near the tip
     // reaching in from the upper right; the first time the page opens it grows in like a stroke being painted
     branch(W + 12, H * 0.42, Math.PI - 0.38, reach * 1.05, 16, 3, plumIntro ? null : now() + 500); plumIntro = true;
     plum.limbs.forEach(function (l) { l.base = true; }); plum.flowers.forEach(function (f) { f.base = true; });

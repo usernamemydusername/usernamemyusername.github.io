@@ -136,7 +136,12 @@
           {{- else if strings.Contains .icon "linkedin" -}}{{- $name = "LinkedIn" -}}
           {{- else if strings.Contains .icon "orcid" -}}{{- $name = "ORCID" -}}
           {{- else -}}{{- $name = .label | default .url -}}{{- end -}}
-          <li><a href="{{ $u }}"{{ if hasPrefix $u "http" }} target="_blank" rel="noopener"{{ end }}>{{ $name }}</a></li>
+          {{- $ico := "" -}}
+          {{- if strings.Contains .icon "at-symbol" -}}{{- $ico = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="M3.6 6.4 12 13l8.4-6.6"/></svg>` -}}
+          {{- else if strings.Contains .icon "github" -}}{{- $ico = `<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>` -}}
+          {{- else if strings.Contains .icon "linkedin" -}}{{- $ico = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 3h15A1.5 1.5 0 0 1 21 4.5v15a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5v-15A1.5 1.5 0 0 1 4.5 3zm1.9 6.9v8h2.5v-8zm1.25-4a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9zM10.9 9.9v8h2.5v-4.2c0-1.1.4-1.9 1.5-1.9s1.4.8 1.4 1.9v4.2h2.5v-4.7c0-2.3-1.2-3.5-3-3.5-1.2 0-2 .6-2.4 1.2v-1z"/></svg>` -}}
+          {{- else if strings.Contains .icon "orcid" -}}{{- $ico = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8.3 7a.95.95 0 1 1 0 1.9.95.95 0 0 1 0-1.9zM7.6 9.9h1.4v7.3H7.6zm3.3 0h3.1c2.6 0 3.9 1.8 3.9 3.65 0 2-1.5 3.65-3.9 3.65h-3.1zm1.4 1.25v4.8h1.6c1.6 0 2.5-1 2.5-2.4 0-1.3-.8-2.4-2.5-2.4z"/></svg>` -}}{{- end -}}
+          <li><a href="{{ $u }}"{{ if hasPrefix $u "http" }} target="_blank" rel="noopener"{{ end }}{{ with $ico }} class="bk-ico" title="{{ $name }}" aria-label="{{ $name }}"{{ end }}>{{ with $ico }}{{ . | safeHTML }}{{ else }}{{ $name }}{{ end }}</a></li>
         {{- end -}}
         {{- with $cv -}}<li><a href="{{ . | relURL }}" class="bk-cv">{{ index $L "cv" }}</a></li>{{- end -}}
       </ul>
@@ -695,14 +700,21 @@
           var bend = (hash(n * 11) - .5) * .25, mid = [x + Math.cos(up) * l * .55, y + Math.sin(up) * l * .55], tip = [mid[0] + Math.cos(up + bend) * l * .45, mid[1] + Math.sin(up + bend) * l * .45];
           var st = mk([[x, y], mid, tip], 4.6 * scale + .8, 1.2, 0);
           shoots.push({ st: st, t0: t0, w0: 4.6 * scale + .8, n: n });
-          var k = 2 + Math.floor(hash(n * 5) * 3);
-          for (var j = 0; j < k; j++) { // flowers sit at the joints, a little to either side of the shoot
-            var fr = .25 + .7 * (j + hash(n * 13 + j) * .6) / k, q = at(st, st.len * Math.min(.97, fr)), o = (j % 2 ? 1 : -1) * (2 + 3 * hash(n + j));
-            var kind = hash(n * 17 + j), big = kind > .42;
-            var fx0 = q[0] - q[3] * o, fy0 = q[1] + q[2] * o, hz = hash(n * 19 + j), fr0 = big ? (hz > .68 ? 11 + 5 * hash(n * 89 + j) : 3.8 + 4 * hz) : 1.8 + 1.6 * hash(n + j * 3); // a few large open flowers among many small ones
-            flowers.push({ x: fx0, y: fy0, t: t0 + .12 + fr * .3, r: fr0, bud: !big, rot: hash(n * 23 + j) * 6.28, seed: n * 31 + j });
-            if (big && hash(n * 37 + j) > .55) { var ca = hash(n * 41 + j) * 6.28, cd = fr0 * (.9 + .4 * hash(n * 43 + j)); // flowers come in little clusters, one larger, one smaller
-              flowers.push({ x: fx0 + Math.cos(ca) * cd, y: fy0 + Math.sin(ca) * cd * .8, t: t0 + .16 + fr * .3, r: fr0 * (.5 + .3 * hash(n * 47 + j)), bud: false, rot: hash(n * 53 + j) * 6.28, seed: n * 59 + j }); }
+          // flowers gather at a few uneven joints (节) with bare stretches between, never a regular ladder:
+          // one joint may hold a big open flower with a half-open one and a bud tucked against it, the next only a bud
+          var k = 1 + Math.floor(hash(n * 5) * 3), fr = .18 + .3 * hash(n * 9);
+          for (var j = 0; j < k; j++) {
+            var q = at(st, st.len * Math.min(.96, fr)), sd = hash(n * 13 + j) > .5 ? 1 : -1;
+            var kind = hash(n * 17 + j), big = kind > .38, hz = hash(n * 19 + j);
+            var r0 = big ? (hz > .62 ? 14 + 7 * hash(n * 89 + j) : 4.5 + 5 * hz) : 1.8 + 1.8 * hash(n + j * 3);
+            var m = big ? 1 + Math.floor(hash(n * 37 + j) * 3) : 1, ca = hash(n * 41 + j) * 6.28;
+            for (var c = 0; c < m; c++) {
+              var rr = c ? r0 * (.35 + .35 * hash(n * 47 + j * 5 + c)) : r0, o = sd * (c ? r0 * (.6 + .5 * hash(n * 43 + j + c)) : 1 + r0 * .45 * hash(n + j));
+              var aa = ca + c * (1.6 + hash(n * 49 + c));
+              var fx = q[0] - q[3] * o + (c ? Math.cos(aa) * r0 * .5 : 0), fy = q[1] + q[2] * o + (c ? Math.sin(aa) * r0 * .4 : 0);
+              flowers.push({ x: fx, y: fy, t: t0 + .12 + fr * .3 + c * .04, r: rr, bud: !big || (c && rr < 3.2), rot: hash(n * 23 + j * 3 + c) * 6.28, seed: n * 31 + j * 7 + c });
+            }
+            fr += .2 + .42 * hash(n * 51 + j); if (fr > .97) break;
           }
           // fine twiglets (小枝) off the shoot, leaning forward and up, each ending in a bud
           for (var tj = 0; tj < 2; tj++) { if (hash(n * 61 + tj) < .35) continue;

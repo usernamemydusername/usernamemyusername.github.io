@@ -465,6 +465,14 @@ html[lang^="zh"] .bk-motto { font-style: normal; font-size: 18px; letter-spacing
 .bk-links a:hover { color: var(--art-heading) !important; }
 .bk-links a:hover::after { transform: scaleX(1); }
 .bk-links .bk-cv { color: var(--art-seal); }
+.bk-links { align-items: center; }
+.bk-links:has(.bk-ico) { column-gap: 14px; }
+.bk-links .bk-cv { margin-left: 10px; }
+.bk-links .bk-ico { display: inline-flex; width: 30px; height: 30px; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); transition: color .3s, border-color .3s, transform .4s; }
+.bk-links .bk-ico svg { width: 15px; height: 15px; display: block; }
+.bk-links .bk-ico::after { display: none; }
+.bk-links .bk-ico:hover { color: var(--art-seal) !important; border-color: color-mix(in srgb, var(--art-seal) 60%, transparent); transform: translateY(-2px); }
+html[data-art="snow"] .bk-links .bk-ico { color: #3a4654; background: rgba(250,252,255,.35); border-color: rgba(58,70,84,.28); }
 .bk-hint { position: absolute; left: 50%; bottom: 26px; width: 1px; height: 56px; background: linear-gradient(var(--art-text), transparent); opacity: .45; animation: bk-hint 2.6s ease-in-out infinite; }
 @keyframes bk-hint { 0% { transform: scaleY(0); transform-origin: top; } 45% { transform: scaleY(1); transform-origin: top; } 55% { transform: scaleY(1); transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
 
