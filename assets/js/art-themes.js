@@ -677,8 +677,10 @@
     for (var i = 0; i < segs; i++) { a += (r() - 0.5) * (jit || 0.8); if (Math.sin(a) > 0.1) a = Math.atan2(-0.15, Math.cos(a)); x0 += Math.cos(a) * step; y0 += Math.sin(a) * step; out.push([x0, y0]); }
     return out;
   }
-  function plumFlower(x, y, born, bud, r) {
-    var t = r(), sz = t > 0.75 ? 1.05 + r() * 0.3 : 0.5 + r() * 0.4; // a few large open flowers among smaller ones
+  function plumFlower(x, y, born, bud, r, tip) {
+    // a few large open flowers among smaller ones, and only on older wood: the end of a
+    // shoot carries a bud or a small half-open flower, never the biggest bloom
+    var t = r(), sz = tip ? 0.42 + r() * 0.2 : t > 0.75 ? 0.95 + r() * 0.25 : 0.5 + r() * 0.4;
     plum.flowers.push({ x: x, y: y, born: born, bud: bud, r: r() * 6.283, tilt: 0.55 + r() * 0.45, sz: sz, tier: r() });
   }
   function buildPlum() {
@@ -706,11 +708,11 @@
     function twig(a, b, w) { plumLimb([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 1], b], w, 0.7, old, 1, r() * 10); }
     function fl(p, dx, dy, bud, sz) { plum.flowers.push({ x: p[0] + dx * k, y: p[1] - dy * k, born: old, bud: bud, r: r() * 6.283, tilt: 0.55 + r() * 0.45, sz: sz, tier: r() }); }
     twig(P(92, 84), P(100, 128), 2.4); twig(P(78, 142), P(108, 162), 1.8); twig(P(126, 116), P(116, 150), 1.8); twig(P(36, 60), P(20, 96), 2);
-    fl(P(52, 74), 6, 8, false, 1.3); fl(P(52, 74), -8, 2, false, 0.62); fl(P(52, 74), 12, -3, true, 0);  // at the knot: one large, one small, a bud
+    fl(P(52, 74), 6, 8, false, 1.12); fl(P(52, 74), -8, 2, false, 0.62); fl(P(52, 74), 12, -3, true, 0);  // at the knot: one large, one small, a bud
     fl(P(70, 134), 5, 0, false, 0.75); fl(P(82, 178), 0, 0, true, 0);                                     // up the thin limb
     fl(P(100, 128), 0, 0, true, 0); fl(P(97, 112), -4, 0, false, 0.55);
     fl(P(108, 162), 0, 0, true, 0); fl(P(116, 150), 0, 0, true, 0); fl(P(20, 96), 0, 0, true, 0);
-    fl(P(146, 123), 2, 6, false, 1.15); fl(P(158, 126), 3, 0, true, 0);                                  // near the tip
+    fl(P(140, 121), 2, 6, false, 0.78); fl(P(158, 126), 3, 0, true, 0);                                  // near the tip
     // reaching in from the upper right; the first time the page opens it grows in like a stroke being painted
     branch(W + 12, H * 0.42, Math.PI - 0.38, reach * 1.05, 16, 3, plumIntro ? null : now() + 500); plumIntro = true;
     plum.limbs.forEach(function (l) { l.base = true; }); plum.flowers.forEach(function (f) { f.base = true; });
@@ -741,14 +743,15 @@
     pts0.push([ex, ey]);
     var dur = 600 + len * 3.2;
     var lb = plumLimb(pts0, Math.max(3.4, Math.min(8, bw * 0.85)), 1.1, t, dur, r() * 10);
-    plumFlower(ex, ey, t + dur, false, r);
+    plumFlower(ex, ey, t + dur, r() < 0.55, r, true);
     // a short side twiglet partway along, the way a painter flicks one off the stroke
     if (len > 100) {
       var j0 = lb.pts[Math.floor(lb.pts.length * (0.45 + r() * 0.2))], ta = ang + (r() < 0.5 ? -1 : 1) * (0.7 + r() * 0.4), tl = 22 + r() * 26;
       var tw = plumLimb([j0, [j0[0] + Math.cos(ta) * tl * 0.55, j0[1] + Math.sin(ta) * tl * 0.55 - 3], [j0[0] + Math.cos(ta) * tl, j0[1] + Math.sin(ta) * tl]], 1.8, 0.8, t + dur * 0.6, 400, r() * 10);
-      plumFlower(tw.pts[tw.pts.length - 1][0], tw.pts[tw.pts.length - 1][1], t + dur + 300, r() < 0.5, r);
+      plumFlower(tw.pts[tw.pts.length - 1][0], tw.pts[tw.pts.length - 1][1], t + dur + 300, r() < 0.5, r, true);
     }
-    if (len > 90) plumFlower(lb.pts[Math.floor(lb.pts.length * 0.75)][0], lb.pts[Math.floor(lb.pts.length * 0.75)][1] - 3, t + dur + 250, true, r);
+    if (len > 90) plumFlower(lb.pts[Math.floor(lb.pts.length * 0.62)][0], lb.pts[Math.floor(lb.pts.length * 0.62)][1] - 3, t + dur + 250, false, r);
+    plumFlower(lb.pts[Math.floor(lb.pts.length * 0.86)][0], lb.pts[Math.floor(lb.pts.length * 0.86)][1] - 2, t + dur + 150, true, r);
     var grown = plum.limbs.filter(function (z) { return z.born > 0 && !z.base; });
     while (grown.length > 16) { var o = grown.shift(); plum.limbs.splice(plum.limbs.indexOf(o), 1); plum.flowers = plum.flowers.filter(function (f) { return f.born < 0 || f.base || Math.abs(f.born - o.born) > o.dur + 400; }); }
   }

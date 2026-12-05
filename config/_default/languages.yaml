@@ -32,9 +32,6 @@ zh:
       - name: 论文
         url: publications/
         weight: 11
-      - name: 动态
-        url: /#news
-        weight: 13
       - name: 经历
         url: experience/
         weight: 20
