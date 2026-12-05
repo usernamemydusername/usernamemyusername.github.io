@@ -678,7 +678,8 @@
     return out;
   }
   function plumFlower(x, y, born, bud, r) {
-    plum.flowers.push({ x: x, y: y, born: born, bud: bud, r: r() * 6.283, tilt: 0.55 + r() * 0.45, sz: 0.8 + r() * 0.4 });
+    var t = r(), sz = t > 0.75 ? 1.05 + r() * 0.3 : 0.5 + r() * 0.4; // a few large open flowers among smaller ones
+    plum.flowers.push({ x: x, y: y, born: born, bud: bud, r: r() * 6.283, tilt: 0.55 + r() * 0.45, sz: sz, tier: r() });
   }
   function buildPlum() {
     var r = rng(77), old = -1e9; plum = { limbs: [], flowers: [] };
@@ -696,8 +697,28 @@
       [0.5, 0.78, 0.97].forEach(function (u, i) { var p = main.pts[Math.floor(u * (main.pts.length - 1))]; plumFlower(p[0] + (r() - 0.5) * 8, p[1] - 4 - r() * 3, born == null ? old : b0 + gd * u + 300, i === 2, r); });
     }
     // reaching in from the lower left: rises, turns at an elbow (折角), then runs on low and nearly level
-    var ex = Math.max(150, Math.min(W * 0.2, reach * 1.25));
-    branch(-12, H * 0.82, -0.6, [[-12, H * 0.82], [ex * 0.3, H * 0.715], [ex * 0.58, H * 0.665], [ex * 0.7, H * 0.615], [ex * 0.84, H * 0.625], [ex, H * 0.592]], 20, 3);
+    // lower left, laid out the way a 折枝 plum is painted: an old limb enters from the edge and turns
+    // twice like the strokes of 女; from its elbows one limb rises steeply and one runs out level,
+    // and fine twigs (小枝) spring forward-up all along them, each tipped with a bud, flowers in clusters
+    var ex = Math.max(170, Math.min(W * 0.22, reach * 1.3));
+    var M = plumLimb([[-14, H * 0.86], [ex * 0.28, H * 0.75], [ex * 0.46, H * 0.725], [ex * 0.6, H * 0.655], [ex * 0.8, H * 0.635], [ex, H * 0.6]], 22, 3, old, 1, 3.3);
+    function tan(lb, i) { var a = lb.pts[Math.max(0, i - 2)], b = lb.pts[Math.min(lb.pts.length - 1, i + 2)]; return Math.atan2(b[1] - a[1], b[0] - a[0]); }
+    function up(a) { return Math.max(-Math.PI + 0.3, Math.min(-0.25, a)); }
+    function twigs(lb, from, to, w) {
+      for (var i = Math.floor(lb.pts.length * from), k = 0; i < lb.pts.length * to; i += 2 + Math.floor(r() * 2), k++) {
+        var p = lb.pts[i], a = up(tan(lb, i) + (k % 2 ? 1 : -1) * (0.5 + r() * 0.35)), l = 22 + r() * 24, m = [p[0] + Math.cos(a) * l * 0.5, p[1] + Math.sin(a) * l * 0.5 - 1.5], e = [p[0] + Math.cos(a) * l, p[1] + Math.sin(a) * l];
+        plumLimb([p, m, e], w, 0.7, old, 1, r() * 10);
+        plumFlower(e[0], e[1], old, true, r);
+        if (r() < 0.45) plumFlower(m[0] + (r() - 0.5) * 4, m[1] - 2, old, r() < 0.3, r);
+      }
+    }
+    var j1 = M.pts[Math.floor(M.pts.length * 0.42)], j2 = M.pts[Math.floor(M.pts.length * 0.62)];
+    var S1 = plumLimb(angular(r, j1[0], j1[1], -1.2, ex * 0.32, 3, 0.6), 9, 1.4, old, 1, 7.1);   // rising steeply
+    var S2 = plumLimb(angular(r, j2[0], j2[1], -0.8, ex * 0.3, 3, 0.5), 7, 1.2, old, 1, 8.7);   // a second limb, between
+    twigs(M, 0.4, 0.98, 2.2); twigs(S1, 0.25, 0.95, 1.7); twigs(S2, 0.25, 0.95, 1.7);
+    [[M, 0.6], [S1, 0.65], [S2, 0.8]].forEach(function (c) { // a small cluster at a few joints
+      var p = c[0].pts[Math.floor(c[1] * (c[0].pts.length - 1))]; for (var q = 0; q < 2; q++) plumFlower(p[0] + (q ? 1 : -1) * (5 + r() * 5), p[1] - 4 - r() * 6, old, false, r);
+    });
     // reaching in from the upper right; the first time the page opens it grows in like a stroke being painted
     branch(W + 12, H * 0.42, Math.PI - 0.38, reach * 1.05, 16, 3, plumIntro ? null : now() + 500); plumIntro = true;
     plum.limbs.forEach(function (l) { l.base = true; }); plum.flowers.forEach(function (f) { f.base = true; });
@@ -813,7 +834,7 @@
       // a pressed start, dry streaks (飞白) wiped out of it and paper grain. A finished limb is
       // painted once into its own small canvas and reused every frame.
       inkLimb(lb, g0);
-      if (snowT > 0 && nn > 3) {
+      if (snowT > 0 && nn > 3 && lb.w0 > 4) {
         var top = [], hgt = [];
         for (var s3 = 0; s3 < nn; s3++) {
           var up = L[s3][1] < R[s3][1] ? L[s3] : R[s3], pv = P[Math.max(0, s3 - 1)], nx = P[Math.min(P.length - 1, s3 + 1)];
@@ -840,7 +861,8 @@
         if (fl.tilt < 0.75) { fx.fillStyle = "rgba(40,28,24,0.85)"; for (var cy = 0; cy < 3; cy++) { var ca = fl.r + 1.9 + cy * 0.6; fx.beginPath(); fx.ellipse(fl.x + Math.cos(ca) * 4.6 * Z, fl.y + Math.sin(ca) * 4.6 * Z * fl.tilt, 1.6 * Z, 1.1 * Z, ca, 0, 6.283); fx.fill(); } }
         for (var pp = 0; pp < 5; pp++) {
           var a4 = fl.r + pp * 1.2566, cx4 = fl.x + Math.cos(a4) * 4.2 * Z, cy4 = fl.y + Math.sin(a4) * 4.2 * Z * fl.tilt;
-          fx.fillStyle = "rgba(204,30,46," + (0.78 + 0.14 * ((pp * 7 + fl.r * 3) % 1)).toFixed(3) + ")";
+          var PC = fl.tier < 0.18 ? "236,150,148" : fl.tier < 0.45 ? "222,70,68" : "198,24,42", PA = fl.tier < 0.18 ? 0.55 : 0.8; // 有浓有淡
+          fx.fillStyle = "rgba(" + PC + "," + (PA + 0.12 * ((pp * 7 + fl.r * 3) % 1)).toFixed(3) + ")";
           fx.beginPath(); fx.ellipse(cx4, cy4, 4.7 * Z, 4.3 * Z * (0.75 + 0.25 * fl.tilt), a4, 0, 6.283); fx.fill();
         }
         fx.fillStyle = "rgba(246,214,196,0.55)"; fx.beginPath(); fx.ellipse(fl.x, fl.y, 2.4 * Z, 2.4 * Z * fl.tilt, 0, 0, 6.283); fx.fill();
