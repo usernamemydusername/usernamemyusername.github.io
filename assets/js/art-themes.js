@@ -811,11 +811,11 @@
   // where in the picture it lands, and the sign then turns into the thing it names, which
   // stays in the painting: a vermilion sun, a drift of cloud, a pine, a peak, a boat.
   var painted = [];
-  var REGIONS = [["ri", "yun", "niao", "niao", "yu"], ["shan", "mu", "yun", "niao"], ["shui", "zhou", "mu", "shan"]];
+  var REGIONS = [["ri", "yun", "niao", "yu"], ["shan", "mu", "yun", "niao"], ["shui", "zhou", "mu", "shan"]];
   function pickSign(x, y) {
     // boats and ripples only where there is water: the river opens low in the middle
     var onWater = y > H * 0.78 && x > W * 0.3 && x < W * 0.7;
-    var list = (y < H * 0.35 ? REGIONS[0] : onWater ? ["shui", "zhou"] : ["shan", "mu", "mu", "yun", "niao"]).filter(function (g) {
+    var list = (y < H * 0.35 ? REGIONS[0] : onWater ? ["shui", "zhou"] : ["shan", "mu", "mu", "yun"]).filter(function (g) {
       var has = function (k) { return painted.some(function (p) { return p.g === k; }); };
       return !(g === "ri" && has("ri")) && !(g === "yu" && has("ri")) && !(g === "ri" && has("yu"));
     });
